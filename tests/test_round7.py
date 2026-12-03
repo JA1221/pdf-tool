@@ -229,3 +229,180 @@ def test_bw_count_label(app):
     assert app.inner_text("#ixBwCount") == "（3 頁）"
     app.fill("#ixPages", "2")
     app.wait_for_function("document.getElementById('ixBwLabel').classList.contains('dim')", timeout=60000)
+
+
+# ---------- Task 4: automatic estimate, option rows ----------
+import re  # noqa: E402
+
+from test_round6 import zip_names  # noqa: E402,F401
+
+
+def wait_est(app, timeout=180000):
+    app.wait_for_function("document.querySelectorAll('#ixOpts .ix-opt').length > 0 && document.getElementById('ixEstCancel').hidden",
+                          timeout=timeout)
+
+
+def opts(app):
+    return app.eval_on_selector_all("#ixOpts .ix-opt", "els => els.map(e => e.dataset.opt)")
+
+
+def pct_text(size, base):
+    p = round((size / base - 1) * 100)
+    return "差不多" if p == 0 else (f"+{p}%" if p > 0 else f"−{-p}%")
+
+
+def test_estimate_starts_on_open_and_lists_options(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_est(app)
+    assert opts(app) == ["orig", "rec", "small", "sharp"]
+    assert app.locator("#ixOpts .ix-opt.star").count() == 1
+    base = int(app.get_attribute("#ixBase", "data-pdf-size"))
+    for row in app.locator("#ixOpts .ix-opt").all():
+        assert pct_text(int(row.get_attribute("data-size")), base) in row.locator(".pct").inner_text()
+    spec = app.inner_text("#ixOpts .ix-opt[data-opt=orig] .spec")
+    assert "1 頁原圖" in spec and "3 頁黑白 PNG" in spec
+    assert not app.is_visible("#ixFindBest") and app.locator(".ixBdpi").count() == 0
+
+
+def test_estimate_not_rerun_on_reopen(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_est(app)
+    app.evaluate("() => { window.__n = 0; const o = PE.imgx.measure; PE.imgx.measure = (...a) => { window.__n++; return o(...a); }; }")
+    app.click("#ixClose")
+    open_panel(app)
+    app.wait_for_timeout(1500)
+    assert app.evaluate("() => window.__n") == 0
+    assert opts(app) == ["orig", "rec", "small", "sharp"]
+
+
+def test_estimate_reruns_after_scope_change(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_est(app)
+    app.fill("#ixPages", "2")
+    app.wait_for_function("""(() => { const s = document.querySelector('#ixOpts .ix-opt[data-opt=orig] .spec');
+      return s && s.textContent.includes('1 頁原圖') && !s.textContent.includes('黑白') && document.getElementById('ixEstCancel').hidden; })""",
+                          timeout=120000)
+
+
+def test_estimate_cancel_on_scope_typing(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.wait_for_timeout(300)
+    app.fill("#ixPages", "1-")
+    app.fill("#ixPages", "1-2")
+    app.wait_for_function("""(() => { const s = document.querySelector('#ixOpts .ix-opt[data-opt=orig] .spec');
+      return s && s.textContent.includes('1 頁原圖') && s.textContent.includes('1 頁黑白') && document.getElementById('ixEstCancel').hidden; })""",
+                          timeout=120000)
+    assert app.console_errors == []
+
+
+def test_convert_during_estimate_cancels_it(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.click("#ixConvert")
+    wait_results(app, 4)
+    wait_est(app)                       # the estimate runs again after the conversion
+    assert app.console_errors == []
+
+
+def test_use_this_during_conversion_restarts(app):
+    imp(app, "big_linked_50p.pdf")
+    wait_thumbs(app, 50, timeout=30000)
+    open_panel(app)
+    wait_est(app, timeout=300000)
+    app.select_option("#ixFmt", "jpg")
+    app.select_option("#ixDpi", "300")
+    app.click("#ixConvert")
+    app.wait_for_selector("#ixCancel:not([hidden])")
+    app.click("#ixOpts .ix-opt[data-opt=small] button")
+    app.wait_for_function("document.getElementById('ixMeta').textContent.includes('150 DPI') && document.querySelectorAll('#ixResults .ixthumb:not(.pending)').length === 50 && document.getElementById('ixCancel').hidden",
+                          timeout=300000)
+    assert app.input_value("#ixDpi") == "150"
+
+
+def test_all_bw_single_row(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.fill("#ixPages", "1,3")
+    app.wait_for_function("""(() => { const r = [...document.querySelectorAll('#ixOpts .ix-opt')].map(e => e.dataset.opt);
+      return r.length === 1 && r[0] === 'bw' && document.getElementById('ixEstCancel').hidden; })""", timeout=120000)
+
+
+def total_out(app):
+    return app.evaluate("() => PE.imgxUI.state.job.outputs.reduce((a, o) => a + o.blob.size, 0)")
+
+
+def test_orig_row_matches_conversion(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_est(app)
+    size = int(app.get_attribute("#ixOpts .ix-opt[data-opt=orig]", "data-size"))
+    app.click("#ixOpts .ix-opt[data-opt=orig] button")
+    wait_results(app, 4)
+    assert abs(total_out(app) - size) <= size * 0.01
+    assert app.input_value("#ixFmt") == "orig"
+
+
+def test_rec_row_matches_conversion(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_est(app)
+    size = int(app.get_attribute("#ixOpts .ix-opt[data-opt=rec]", "data-size"))
+    app.click("#ixOpts .ix-opt[data-opt=rec] button")
+    wait_results(app, 4)
+    assert abs(total_out(app) - size) <= size * 0.01
+    assert app.input_value("#ixDpi") == "200"
+
+
+def test_estimate_sampling_status(app):
+    imp(app, "big_linked_50p.pdf")
+    wait_thumbs(app, 50, timeout=30000)
+    open_panel(app)
+    wait_est(app, timeout=300000)
+    assert "30/50" in app.inner_text("#ixEstStatus")
+
+
+def test_rows_follow_language(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_est(app)
+    app.evaluate("() => PE.i18n.setLang('en')")
+    names = app.eval_on_selector_all("#ixOpts .ix-opt .name", "els => els.map(e => e.textContent).join(' ')")
+    assert not re.search(r"[㐀-鿿]", names), names
+    assert app.inner_text("#ixBase").startswith("Original")
+
+
+def test_first_estimate_uses_worker_pool(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    app.evaluate("""() => { window.__slots = new Set(); const o = PE.engine.open;
+      PE.engine.open = (b, slot = 0) => { window.__slots.add(slot); return o(b, slot); }; }""")
+    open_panel(app)
+    wait_est(app)
+    # the estimate decides how many runners to start from workerOk(): the workers must be up by then
+    assert app.evaluate("() => Math.max(...window.__slots)") >= 1
+
+
+def test_convert_asked_then_panel_closed_never_starts(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.wait_for_selector("#ixEstCancel:not([hidden])")
+    app.click("#ixConvert")                 # waits for the estimate to stop…
+    app.keyboard.press("Escape")            # …but the panel is closed first
+    app.wait_for_selector("#imgPanel", state="hidden")
+    open_panel(app)
+    app.wait_for_timeout(2500)
+    assert app.evaluate("() => PE.imgxUI.state.job") is None and not app.evaluate("() => PE.imgxUI.isRunning()")

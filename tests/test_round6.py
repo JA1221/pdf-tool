@@ -439,9 +439,9 @@ def test_results_go_stale_after_wall_edit(app):
     assert app.locator("#ixResults .ixthumb").count() == 1      # kept
     assert app.is_visible("#ixStale")
     assert app.inner_text("#ixConvert") in ("重新轉換", "Convert again")
-    app.click("#ixConvert")
+    app.click("#ixConvert")                                     # (the running estimate gives way first)
+    app.wait_for_function("document.getElementById('ixStale').hidden && document.getElementById('ixCancel').hidden", timeout=60000)
     wait_results(app, 1)
-    assert app.is_hidden("#ixStale")
 
 
 def test_cancel_mid_conversion_recovers(app):
@@ -454,7 +454,7 @@ def test_cancel_mid_conversion_recovers(app):
     app.wait_for_function("document.querySelectorAll('#ixResults .ixthumb:not(.pending)').length >= 1", timeout=60000)
     app.click("#ixCancel")
     app.wait_for_function("!document.getElementById('ixCancel').checkVisibility()", timeout=60000)
-    assert app.is_enabled("#ixConvert") and app.is_enabled("#ixFindBest")
+    assert app.is_enabled("#ixConvert")
     assert re.search(r"\d+/50", app.inner_text("#ixStatus"))
     assert app.locator("#ixResults .ixthumb.pending").count() == 0
     app.click("#ixClose")
@@ -486,36 +486,10 @@ def test_panel_english(app):
     assert not re.search(r"[㐀-鿿]", txt.replace("scan_jpeg_3p", "")), txt
 
 
-# ---------- Task 6: find best settings and single-page compare ----------
-def wait_batch(app, timeout=120000):
-    app.wait_for_function("!document.getElementById('ixBatchResult').hidden && !document.getElementById('ixBatchCancel').checkVisibility()", timeout=timeout)
-
-
-def test_find_best_cards_and_apply(app):
-    imp(app, "scan_jpeg_3p.pdf")
-    wait_thumbs(app, 3)
-    open_panel(app)
-    app.uncheck(".ixBdpi[value='300']")
-    app.click("#ixFindBest")
-    wait_batch(app)
-    cards = app.locator("#ixBatchCards .ix-c")
-    assert cards.count() >= 2
-    assert app.locator("#ixBatchCards .ix-c.orig").count() == 1
-    assert app.locator("#ixBatchBody tr").count() >= 9
-    assert app.locator("#ixBdBody tr").count() == 1
-    app.select_option("#ixFmt", "png")
-    app.locator("#ixBatchCards .ix-c.orig button").click()
-    wait_results(app, 3)
-    assert app.input_value("#ixFmt") == "orig"
-    assert app.locator("#ixResults .ixthumb.orig").count() == 3
-
-
-def test_batch_sampling_label(app):
-    imp(app, "big_linked_50p.pdf")
-    wait_thumbs(app, 50, timeout=30000)
-    open_panel(app)
-    assert "30/50" in app.inner_text("#ixBatchInfo")
-    assert app.is_visible("#ixFullTestLabel")
+# ---------- Task 6: comparison (reworked in round 7: automatic estimate, advanced section) ----------
+def wait_est(app, timeout=180000):
+    app.wait_for_function("document.querySelectorAll('#ixOpts .ix-opt').length > 0 && document.getElementById('ixEstCancel').hidden",
+                          timeout=timeout)
 
 
 def test_breakdown_by_source_with_blank_row(app):
@@ -526,24 +500,20 @@ def test_breakdown_by_source_with_blank_row(app):
     wait_thumbs(app, 9)
     app.evaluate("() => PE.app.setSelection([])")
     open_panel(app)
-    for d in ("150", "200", "300"):
-        app.uncheck(f".ixBdpi[value='{d}']")
-    app.check(".ixBdpi[value='100']")
-    app.click("#ixBatchBtn")
-    wait_batch(app)
-    app.click("#ixBatchMore summary")
+    wait_est(app)
+    app.click("#ixAdv > summary")
     names = app.eval_on_selector_all("#ixBdBody td.name", "els => els.map(e => e.textContent)")
     assert names == ["a4_5p.pdf", "空白頁", "letter_land_3p.pdf"]
-    app.locator("#ixBdBody button").first.click()          # "look closer" → single-page tab
+    app.locator("#ixBdBody button").first.click()          # "look closer" → single page below
     app.wait_for_function("!document.getElementById('ixCmpResult').hidden", timeout=120000)
-    assert not app.is_visible("#ixPaneBatch")
+    assert app.evaluate("() => document.getElementById('ixAdv').open")
 
 
 def test_single_compare_table_and_diff(app):
     imp(app, "a4_5p.pdf")
     wait_thumbs(app, 5)
     open_panel(app)
-    app.click("#ixTabSingle")
+    app.click("#ixAdv > summary")
     app.select_option("#ixCmpPage", "2")
     app.click("#ixCompareBtn")
     app.wait_for_function("!document.getElementById('ixCmpResult').hidden", timeout=120000)
@@ -565,12 +535,12 @@ def test_compare_cancel_recovers(app):
     imp(app, "big_linked_50p.pdf")
     wait_thumbs(app, 50, timeout=30000)
     open_panel(app)
-    app.check("#ixFullTest")
-    app.click("#ixBatchBtn")
-    app.wait_for_selector("#ixBatchCancel:not([hidden])")
-    app.click("#ixBatchCancel")
-    app.wait_for_function("!document.getElementById('ixBatchCancel').checkVisibility()", timeout=120000)
-    assert app.is_enabled("#ixBatchBtn") and app.is_enabled("#ixConvert") and app.is_enabled("#ixFindBest")
+    app.wait_for_selector("#ixEstCancel:not([hidden])")
+    app.click("#ixEstCancel")
+    app.wait_for_function("document.getElementById('ixEstCancel').hidden", timeout=120000)
+    assert app.is_enabled("#ixConvert") and app.is_enabled("#ixCompareBtn")
+    app.wait_for_timeout(1500)
+    assert app.is_hidden("#ixEstCancel")                   # stopping is not undone by itself
 
 
 def test_compare_english(app):
@@ -578,32 +548,14 @@ def test_compare_english(app):
     imp(app, "a4_5p.pdf")
     wait_thumbs(app, 5)
     open_panel(app)
-    for d in ("150", "300"):
-        app.uncheck(f".ixBdpi[value='{d}']")
-    app.click("#ixBatchBtn")
-    wait_batch(app)
-    app.click("#ixBatchMore summary")
-    app.click("#ixCompare details:last-of-type summary")
+    wait_est(app)
+    app.click("#ixAdv > summary")
+    app.click("#ixAdv details summary")
     txt = app.inner_text("#ixCompare")
     assert not re.search(r"[㐀-鿿]", txt.replace("a4_5p", "")), txt
 
 
 # ---------- final review fixes ----------
-def test_first_find_best_uses_worker_pool(app):
-    imp(app, "a4_5p.pdf")
-    wait_thumbs(app, 5)
-    app.evaluate("""() => { window.__ok = []; const o = PE.imgx.prepare;
-      PE.imgx.prepare = (...a) => { window.__ok.push(PE.imgx.workerOk()); return o(...a); }; }""")
-    open_panel(app)
-    for d in ("150", "200", "300"):
-        app.uncheck(f".ixBdpi[value='{d}']")
-    app.check(".ixBdpi[value='100']")
-    app.click("#ixFindBest")
-    wait_batch(app)
-    # the comparison's runners decide how many run in parallel from workerOk(): it must be ready
-    assert app.evaluate("() => window.__ok")[0] is True
-
-
 def test_reopen_keeps_scope_and_results_fresh(app):
     imp(app, "a4_5p.pdf")
     wait_thumbs(app, 5)

@@ -122,9 +122,8 @@
     // buttons
     const b = $("ixConvert");
     b.textContent = S.running ? t("ix.converting") : fresh && !job.partial ? t("ix.done") : job ? t("ix.reconvert") : t("ix.convert");
-    b.disabled = S.running || S.comparing || sc.bad || !sc.items.length || (fresh && !job.partial);
+    b.disabled = S.running || sc.bad || !sc.items.length || (fresh && !job.partial);   // an estimate gives way to it
     $("ixCancel").hidden = !S.running;
-    $("ixFindBest").disabled = S.running || S.comparing || sc.bad || !sc.items.length;
     $("ixReset").disabled = S.running;
     // results
     $("ixResultsCard").hidden = !job;
@@ -195,8 +194,19 @@
     return settingsLabel(job.settings) + origNote + (bw ? " · " + t("ix.bwSome", { n: bw }) : "") + (job.clamped ? " · " + t("ix.clamped") : "");
   }
 
+  // Convert with the current settings. A running estimate or compare is stopped first; a running
+  // conversion is stopped and replaced (e.g. "use this" on an option while converting).
+  let runP = null;
+  let closes = 0;   // counts panel closes: a conversion asked for before a close doesn't start after it
   async function convert() {
-    if (S.running || S.comparing) return;
+    const seen = closes;
+    if (S.comparing && PE.imgxCompare) await PE.imgxCompare.cancel();
+    if (S.running) { S.cancel = true; await runP; }
+    if (S.running || S.comparing || seen !== closes || !panel().open) return;   // another call got there first, or the panel was closed
+    runP = runConvert();
+    await runP;
+  }
+  async function runConvert() {
     const sc = scope();
     if (sc.bad || !sc.items.length) return;
     const set = settings(), key = jobKey(sc, set), base = PE.export.defaultBaseName(PE.app.state().items);
@@ -306,6 +316,7 @@
     if (!S.job) document.querySelector(`input[name=ixScope][value=${s.sel.length ? "sel" : "all"}]`).checked = true;
     panel().showModal();
     update();
+    if (PE.imgxCompare) PE.imgxCompare.estimate();
     X().startWorkers().then(update);   // time estimates depend on the worker pool
     if (!S.job && !S.running && !isDefault()) status(t("ix.restored", { label: settingsLabel() }));
     else if (!S.running) status("");
@@ -317,7 +328,7 @@
     $("btnImages").addEventListener("click", open);
     $("ixClose").addEventListener("click", close);
     // closing stops a running conversion (finished pages are kept)
-    panel().addEventListener("close", () => { if (S.running) S.cancel = true; if (PE.imgxCompare) PE.imgxCompare.cancel(); });
+    panel().addEventListener("close", () => { closes++; if (S.running) S.cancel = true; if (PE.imgxCompare) PE.imgxCompare.cancel(); });
     for (const id of Object.values(FIELDS)) $(id).addEventListener("input", () => { saveSettings(); update(); });
     document.querySelectorAll("input[name=ixScope]").forEach(r => r.addEventListener("change", update));
     $("ixPages").addEventListener("input", () => { document.querySelector("input[name=ixScope][value=pages]").checked = true; update(); });

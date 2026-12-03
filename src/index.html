@@ -308,38 +308,28 @@
       <div class="ix-row">
         <button id="ixConvert"></button>
         <button id="ixCancel" class="plain danger-text" data-i18n="ix.cancel" hidden></button>
-        <button id="ixFindBest" class="plain" data-i18n="ix.findBest" data-i18n-title="ix.findBestTip"></button>
       </div>
       <div class="ix-progress" id="ixProgress" hidden><div></div></div>
       <p class="ix-status" id="ixStatus" aria-live="polite"></p>
     </section>
     <section class="ix-card" id="ixCompare" aria-labelledby="ixCmpH">
-      <div class="ix-head"><h3 id="ixCmpH"><span class="step">2</span><span data-i18n="ix.cmp.title"></span><span class="muted small" data-i18n="ix.cmp.optional"></span></h3>
-        <div class="seg" role="tablist"><button role="tab" id="ixTabBatch" aria-selected="true" data-i18n="ix.cmp.tabBatch"></button><button role="tab" id="ixTabSingle" aria-selected="false" data-i18n="ix.cmp.tabSingle"></button></div></div>
+      <div class="ix-head"><h3 id="ixCmpH"><span class="step">2</span><span data-i18n="ix.est.title"></span></h3>
+        <button id="ixEstCancel" class="link" data-i18n="ix.est.stop" hidden></button></div>
       <p class="ix-base" id="ixBase"></p>
-      <div id="ixPaneBatch" role="tabpanel">
-        <div class="ix-row"><span class="lbl" data-i18n="ix.cmp.dpis"></span>
-          <label><input type="checkbox" class="ixBdpi" value="100"> 100</label><label><input type="checkbox" class="ixBdpi" value="150" checked> 150</label>
-          <label><input type="checkbox" class="ixBdpi" value="200" checked> 200</label><label><input type="checkbox" class="ixBdpi" value="300" checked> 300 DPI</label>
-          <label class="muted small" id="ixFullTestLabel" hidden><input type="checkbox" id="ixFullTest"> <span data-i18n="ix.cmp.fullTest"></span></label>
-          <button id="ixBatchBtn" data-i18n="ix.cmp.batchBtn"></button>
-          <button id="ixBatchCancel" class="plain danger-text" data-i18n="ix.cancel" hidden></button></div>
-        <p class="muted small" id="ixBatchInfo"></p>
-        <div class="ix-progress" id="ixBatchProgress" hidden><div></div></div>
-        <p class="ix-status" id="ixBatchStatus" aria-live="polite"></p>
+      <div class="ix-progress" id="ixEstProgress" hidden><div></div></div>
+      <div class="ix-opts" id="ixOpts"></div>
+      <p class="ix-status muted small" id="ixEstStatus" aria-live="polite"></p>
+      <details class="ix-more" id="ixAdv"><summary data-i18n="ix.adv"></summary>
+        <label class="muted small" id="ixFullTestLabel" hidden><input type="checkbox" id="ixFullTest"> <span data-i18n="ix.cmp.fullTest"></span></label>
         <div id="ixBatchResult" hidden>
-          <p class="banner warn" id="ixBatchStale" hidden data-i18n="ix.cmp.stale"></p>
-          <div class="ix-cards" id="ixBatchCards" data-i18n-title="ix.cmp.cardsTip"></div>
-          <p class="muted small" id="ixBatchSummary"></p>
-          <details class="ix-more" id="ixBatchMore"><summary data-i18n="ix.cmp.table"></summary>
+          <h4 data-i18n="ix.cmp.table"></h4>
             <div class="tablewrap"><table class="ixgrid"><thead id="ixBatchHead"></thead><tbody id="ixBatchBody"></tbody></table></div>
             <div class="ix-legend"><span><i class="hi"></i><span data-i18n="ix.rank2"></span></span><span><i class="mid"></i><span data-i18n="ix.rank1"></span></span><span><i class="lo"></i><span data-i18n="ix.rank0"></span></span><span data-i18n="ix.cmp.legend.batch"></span></div>
             <h4 id="ixBdTitle"></h4>
             <div class="tablewrap"><table class="ixbd"><thead><tr><th data-i18n="ix.cmp.bd.file"></th><th id="ixBdPagesHead"></th><th data-i18n="ix.cmp.bd.size"></th><th data-i18n="ix.cmp.bd.worst"></th><th></th></tr></thead><tbody id="ixBdBody"></tbody></table></div>
-          </details>
         </div>
-      </div>
-      <div id="ixPaneSingle" role="tabpanel" hidden>
+        <h4 data-i18n="ix.cmp.tabSingle"></h4>
+        <div id="ixPaneSingle">
         <div class="ix-row"><label><span class="lbl" data-i18n="ix.cmp.page"></span> <select id="ixCmpPage"></select></label>
           <button id="ixCompareBtn" data-i18n="ix.cmp.compareBtn"></button><span class="muted small" data-i18n="ix.cmp.singleHint"></span></div>
         <div class="ix-progress" id="ixCmpProgress" hidden><div></div></div>
@@ -357,7 +347,8 @@
           </div>
         </div>
       </div>
-      <details class="ix-more"><summary data-i18n="ix.cmp.howTitle"></summary><ul id="ixRules"></ul></details>
+        <details class="ix-more"><summary data-i18n="ix.cmp.howTitle"></summary><ul id="ixRules"></ul></details>
+      </details>
     </section>
     <section class="ix-card" id="ixResultsCard" aria-labelledby="ixResH" hidden>
       <div class="ix-head"><h3 id="ixResH"><span class="step">3</span><span data-i18n="ix.results"></span>

@@ -14,12 +14,6 @@
   let comparing = false;
   const setComparing = v => { comparing = v; UI().setComparing(v); };
 
-  function setTab(name) {
-    const b = name === "batch";
-    $("ixPaneBatch").hidden = !b; $("ixPaneSingle").hidden = b;
-    $("ixTabBatch").setAttribute("aria-selected", b); $("ixTabSingle").setAttribute("aria-selected", !b);
-  }
-
   function makeCell(k, band, html, onPick, selected) {
     const td = document.createElement("td");
     td.className = `ixcell ${band}${selected ? " sel" : ""}`;
@@ -37,18 +31,17 @@
     $("ixFmt").value = v.auto ? "auto" : v.id === "png" ? "png" : v.id === "orig" ? "orig" : "jpg";
     if (v.q) $("ixQ").value = Math.round(v.q * 100);
     $("ixColor").value = gray ? "gray" : "rgb";
+    if (batch.ready) $("ixBw").checked = batch.bw;
     UI().saveSettings();
     UI().update();
     UI().convert();
     setTimeout(() => $("ixResultsCard").scrollIntoView({ behavior: "smooth", block: "start" }), 100);
   }
-  // Original image first: pages without an original become the suggested JPG (or auto); the
-  // resolution is raised so the originals aren't more than ORIG_MAX_RATIO above it
-  function applyOrig(rec, origDpi = 0) {
-    if (rec.v.q) { $("ixDpi").value = rec.dpi; $("ixQ").value = Math.round(rec.v.q * 100); }
-    const need = [...$("ixDpi").options].map(o => +o.value).find(v => v * X().ORIG_MAX_RATIO + 1 >= origDpi);
-    if (need && need > +$("ixDpi").value) $("ixDpi").value = need;
-    applySpec(+$("ixDpi").value, { id: "orig" }, batch.gray);
+  // Original image first, as the "orig" row worked it out: other pages become PNG or JPG
+  // (whichever is smaller) at quality q and resolution dpi
+  function applyOrig(dpi, q) {
+    $("ixQ").value = q;
+    applySpec(dpi, { id: "orig" }, batch.gray);
   }
 
   // ---------- the pages as a temporary PDF, and what each one holds ----------
@@ -104,11 +97,11 @@
     }, 300);
   }
 
-  // ---------- all pages ----------
+  // ---------- automatic estimate (all pages) ----------
   const batch = { ready: false };
-  let batchCancel = false;
-  const batchSig = sc => JSON.stringify([sc.numbers, itemKey(sc), UI().settings().gray]);
-  const batchDpis = () => [...document.querySelectorAll(".ixBdpi:checked")].map(x => +x.value);
+  let job = null;           // what is running: {kind: "est"|"cmp", sig, done}
+  let batchCancel = false, estTimer = 0, estToken = 0, stoppedSig = null;
+  const estSig = sc => { const s = UI().settings(); return JSON.stringify([prepSig(sc), s.gray, s.bw, $("ixFullTest").checked]); };
   const groupName = gid => (gid === "blank" ? t("ix.cmp.blank") : (PE.sources.get(gid) || {}).name || t("ix.cmp.removed"));
 
   // Pages grouped by source file; with many pages, each group gets a share of SAMPLE_MAX by size,
@@ -135,41 +128,50 @@
     }
     return { jobs, all, tested: jobs.reduce((n, j) => n + j.pages.length, 0), sampled };
   }
-  function updateBatchInfo(sc) {
-    const plan = batchPlan(sc), dpis = batchDpis();
-    $("ixFullTestLabel").hidden = plan.all <= X().SAMPLE_MAX;
-    // rough estimate: 2 s per page at 200 dpi, scaled by pixels, divided by the workers
-    const pool = X().workerOk() ? PE.engine.POOL : 0.5;
-    const est = pages => {
-      const secs = pages * dpis.reduce((a, d) => a + 2 * (d / 200) ** 2, 0) / pool;
-      return secs < 60 ? t("ix.cmp.sec", { n: Math.max(1, Math.round(secs)) }) : t("ix.cmp.min", { n: Math.round(secs / 60) });
-    };
-    $("ixBatchInfo").textContent = !dpis.length ? t("ix.cmp.needDpi")
-      : plan.sampled ? t("ix.cmp.infoSampled", { tested: plan.tested, all: plan.all, k: dpis.length, est: est(plan.tested), estAll: est(plan.all) })
-        : t("ix.cmp.info", { tested: plan.tested, k: dpis.length, est: est(plan.tested) });
-    $("ixBatchBtn").disabled = comparing || UI().isRunning() || sc.bad || !sc.items.length || !dpis.length;
-    $("ixBatchInfo").hidden = comparing || (batch.ready && batch.sig === batchSig(sc));
-  }
   function resetBatch() {
     for (const k of Object.keys(batch)) delete batch[k];
     batch.ready = false;
     $("ixBatchResult").hidden = true;
-    status($("ixBatchStatus"), "");
+    $("ixOpts").replaceChildren();
+    optsKey = "";
   }
   const batchVariants = () => (batch.showAuto ? [...X().VARIANTS, ...X().AUTO_VARIANTS] : X().VARIANTS);
+  const canEstimate = sc => $("imgPanel").open && !UI().isRunning() && !sc.bad && sc.items.length > 0;
 
-  async function compareAll() {
-    if (comparing || UI().isRunning()) return;
-    const sc = UI().scope(), dpis = batchDpis(), st = $("ixBatchStatus");
-    if (!dpis.length) { status(st, t("ix.cmp.needDpi"), true); return; }
-    if (sc.bad || !sc.items.length) { status(st, t("ix.cmp.noPages"), true); return; }
-    const gray = UI().settings().gray, plan = batchPlan(sc), jobs = plan.jobs, jobOf = new Map(jobs.map(j => [j.gid, j]));
+  // called on every change: (re)start the estimate a moment after things settle
+  function scheduleEstimate(sc, delay = 600) {
+    clearTimeout(estTimer);
+    if (!canEstimate(sc)) return;
+    const sig = estSig(sc);
+    if ((batch.ready && batch.sig === sig) || (job && job.sig === sig) || sig === stoppedSig) return;
+    estTimer = setTimeout(estimate, delay);
+  }
+  async function estimate() {
+    clearTimeout(estTimer);
+    const my = ++estToken;
+    if (job) {
+      if (job.kind !== "est") return;   // a single-page compare: the estimate follows when it ends
+      await cancel();
+      if (my !== estToken) return;
+    }
+    const sc = UI().scope();
+    if (!canEstimate(sc)) return;
+    const sig = estSig(sc);
+    if (batch.ready && batch.sig === sig) return;
+    stoppedSig = null;
+    let resolve;
+    job = { kind: "est", sig, done: new Promise(r => { resolve = r; }) };
+    try { await runEstimate(sc, sig); } finally { job = null; resolve(); UI().update(); }
+  }
+
+  async function runEstimate(sc, sig) {
+    const st = $("ixEstStatus"), s = UI().settings(), gray = s.gray, bwOn = s.bw, dpis = X().DPIS;
+    const plan = batchPlan(sc), jobs = plan.jobs, jobOf = new Map(jobs.map(j => [j.gid, j]));
     const VARIANTS = X().VARIANTS, AUTO = X().AUTO_VARIANTS;
-    const total = plan.tested * dpis.length * VARIANTS.length;
     setComparing(true); batchCancel = false;
-    $("ixBatchCancel").hidden = false;
-    updateBatchInfo(sc);
-    const sig = batchSig(sc), agg = {};
+    resetBatch();
+    $("ixEstCancel").hidden = false;
+    const agg = {};
     // "worst" = lowest grade, then lowest PSNR
     const worse = (rank, p, o) => rank < o.rank || (rank === o.rank && p < o.min);
     const add = (k, dpi, v, gid, n, m, rank, base, w) => {
@@ -181,44 +183,67 @@
       pf.size += m.size * w; pf.pages++;
       if (worse(rank, m.psnr, pf)) { pf.rank = rank; pf.min = m.psnr; pf.minPage = n; pf.base = base; }
     };
-    let step = 0, pagesDone = 0;
-    const t0 = performance.now(), failedTasks = [], measured = [], okPages = new Set(), origs = new Map();
+    const t0 = performance.now(), failedTasks = [], measured = [], okPages = new Set();
+    const origs = new Map(), bwSizes = new Map(), byPage = new Map(), gidOf = new Map();
     try {
       status(st, t("ix.preparing"));
       await X().startWorkers();   // the runner count below depends on whether the workers are up
-      const { bytes } = await X().prepare(sc.items);
-      const tasks = jobs.flatMap(j => j.pages.flatMap(n => dpis.map(dpi => ({ gid: j.gid, n, dpi }))));
-      let next = 0, miniP = null;
+      const p = await ensurePrep(sc);
+      if (batchCancel) throw new Error("cancelled");
+      renderBase();
+      const bytes = p.bytes, info = n => p.pages[n - 1];
+      // a black-and-white page is one render + one PNG, whatever the resolution
+      const tasks = jobs.flatMap(j => j.pages.flatMap(n => (bwOn && info(n).bw ? [{ gid: j.gid, n, bw: true }]
+        : dpis.map(dpi => ({ gid: j.gid, n, dpi })))));
+      for (const x of tasks) gidOf.set(x.n, x.gid);
+      const total = tasks.reduce((a, x) => a + (x.bw ? 1 : VARIANTS.length), 0), left = new Map();
+      for (const x of tasks) left.set(x.n, (left.get(x.n) || 0) + 1);
+      let step = 0, next = 0, pagesDone = 0, miniP = null;
+      const tick = () => progress($("ixEstProgress"), ++step / total);
+      status(st, t("ix.est.running", { i: 0, n: plan.tested }));
       const runner = async i => {
         const doc = await PE.engine.open(bytes, i);
         try {
           while (next < tasks.length && !batchCancel) {
-            const { gid, n, dpi } = tasks[next++];
-            let r;
+            const task = tasks[next++], { gid, n, dpi } = task;
             try {
-              const c = await X().renderPage(doc, n, dpi, gray);
-              try { r = await X().measure(c, { onStep: () => progress($("ixBatchProgress"), ++step / total) }); } finally { c.width = c.height = 0; }
-              // can this page hand out its original JPEG? (checked once per page)
-              if (dpi === dpis[0]) { miniP ||= X().openOriginals(bytes, doc); origs.set(n, await X().extractOriginal(await miniP, doc, n, gray)); }
+              if (task.bw) {
+                const c = await X().renderPage(doc, n, X().bwDpi(info(n).dpi), false);
+                try { bwSizes.set(n, (await X().encodeBw(c)).size); } finally { c.width = c.height = 0; }
+                tick();
+              } else {
+                const c = await X().renderPage(doc, n, dpi, gray);
+                let r;
+                try { r = await X().measure(c, { onStep: tick }); } finally { c.width = c.height = 0; }
+                // can this page hand out its original JPEG? (checked once per page)
+                if (dpi === dpis[0] && info(n).kind === "jpg") {
+                  miniP ||= X().openOriginals(bytes, doc);
+                  const o = await X().extractOriginal(await miniP, doc, n, gray);
+                  origs.set(n, o ? { size: o.blob.size, dpi: o.dpi } : null);
+                }
+                measured.push({ gid, n, dpi, r });
+                if (!byPage.has(n)) byPage.set(n, {});
+                byPage.get(n)[dpi] = r;
+              }
             } catch (err) {
               console.error(err);
-              failedTasks.push({ gid, n, dpi, label: t("ix.cmp.failLabel", { page: sc.numbers[n - 1], dpi }) });
-              continue;
+              failedTasks.push({ gid, n, dpi, bw: !!task.bw, label: t("ix.cmp.failLabel", { page: sc.numbers[n - 1], dpi: task.bw ? X().bwDpi(info(n).dpi) : dpi }) });
             }
-            measured.push({ gid, n, dpi, r });
-            pagesDone++;
-            if (!batchCancel) status(st, t("ix.cmp.testing", { i: pagesDone, n: tasks.length, page: sc.numbers[n - 1], dpi }));
+            left.set(n, left.get(n) - 1);
+            if (!left.get(n)) pagesDone++;
+            if (!batchCancel) status(st, t("ix.est.running", { i: pagesDone, n: plan.tested }));
           }
         } finally { doc.destroy(); }
       };
       await Promise.all(Array.from({ length: X().workerOk() ? PE.engine.POOL : 1 }, (_, i) => runner(i)));
       // a resolution where everything failed is dropped; pages that failed at another resolution are
       // left out everywhere, so every column compares the same pages
-      const okDpis = dpis.filter(d => measured.some(m => m.dpi === d));
-      const badPages = new Set(failedTasks.filter(x => okDpis.includes(x.dpi)).map(x => x.n));
+      const okDpis = tasks.some(x => !x.bw) ? dpis.filter(d => measured.some(m => m.dpi === d)) : dpis.slice();
+      const badPages = new Set(failedTasks.filter(x => x.bw || okDpis.includes(x.dpi)).map(x => x.n));
       const usable = m => okDpis.includes(m.dpi) && !badPages.has(m.n);
       for (const m of measured) if (usable(m)) okPages.add(m.n);
-      const okCount = {}, gidOf = new Map(measured.map(m => [m.n, m.gid]));
+      for (const n of bwSizes.keys()) if (!badPages.has(n)) okPages.add(n);
+      const okCount = {};
       for (const n of okPages) { const g = gidOf.get(n); okCount[g] = (okCount[g] || 0) + 1; }
       const weight = gid => (plan.sampled ? jobOf.get(gid).all / okCount[gid] : 1);
       for (const { gid, n, dpi, r } of measured.filter(usable)) {
@@ -230,24 +255,26 @@
           else add(key(dpi, v.id), dpi, v, gid, n, j, jr["j" + v.id.slice(1)], base, w);
         }
       }
-      const orig = { ok: 0, tested: okPages.size, size: 0, dpis: [] };
-      for (const n of okPages) {
-        const o = origs.get(n);
-        if (!o) continue;
-        orig.ok++; orig.size += o.blob.size * weight(gidOf.get(n)); orig.dpis.push(Math.round(o.dpi));
+      for (const [n, size] of bwSizes) {
+        if (!okPages.has(n)) continue;
+        const gid = gidOf.get(n), w = weight(gid);
+        for (const d of okDpis) for (const v of [...VARIANTS, ...AUTO]) add(key(d, v.id), d, v, gid, n, { size, psnr: Infinity }, 2, Infinity, w);
       }
       if (!batchCancel && okDpis.length && !okPages.size) okDpis.length = 0;
       if (batchCancel) status(st, t("ix.cmp.cancelled"));
       else if (!okDpis.length) status(st, t("ix.cmp.allFailed", { first: failedTasks[0] ? failedTasks[0].label : "" }), true);
       else {
-        resetBatch();
         // show the "PNG/JPG" rows only where auto is really smaller than plain JPG
         const showAuto = okDpis.some(d => AUTO.some(v => agg[key(d, v.id)].total < agg[key(d, "j" + v.id.slice(1))].total));
         const gids = jobs.map(j => j.gid).filter(g => okDpis.some(d => agg[key(d, "png")].perFile[g]));
-        Object.assign(batch, { ready: true, dpis: okDpis, agg, pageCount: okPages.size, gray, sig, showAuto, gids, selected: null, userPicked: false,
-          sample: plan.sampled ? { tested: okPages.size, all: plan.all } : null, orig, numbers: sc.numbers.slice() });
+        const pages = [...okPages].sort((a, b) => a - b).map(n => ({
+          n, w: weight(gidOf.get(n)), bw: bwSizes.has(n) ? bwSizes.get(n) : null, orig: origs.get(n) || null, r: byPage.get(n) || {} }));
+        Object.assign(batch, { ready: true, dpis: okDpis, agg, pageCount: okPages.size, gray, bw: bwOn, sig, showAuto, gids, selected: null,
+          userPicked: false, sample: plan.sampled ? { tested: okPages.size, all: plan.all } : null, numbers: sc.numbers.slice(),
+          pages, allBw: pages.every(x => x.bw != null), pdfSize: p.pdfSize });
         $("ixBatchResult").hidden = false;
         buildBatch();
+        buildOpts();
         const secs = ((performance.now() - t0) / 1000).toFixed(0);
         status(st, failedTasks.length
           ? t("ix.cmp.doneSome", { secs, n: failedTasks.length, list: failedTasks.slice(0, 3).map(x => x.label).join(t("duplex.sep")) + (failedTasks.length > 3 ? "…" : "") }) +
@@ -256,11 +283,11 @@
             : t("ix.cmp.done", { n: okPages.size, secs }), failedTasks.length > 0);
       }
     } catch (err) {
-      console.error(err);
-      status(st, t("ix.cmp.failed", { msg: PE.i18n.err(err) }), true);
+      if (batchCancel) status(st, t("ix.cmp.cancelled"));
+      else { console.error(err); status(st, t("ix.cmp.failed", { msg: PE.i18n.err(err) }), true); }
     }
-    progress($("ixBatchProgress"), null);
-    $("ixBatchCancel").hidden = true;
+    progress($("ixEstProgress"), null);
+    $("ixEstCancel").hidden = true;
     setComparing(false);
   }
 
@@ -273,40 +300,92 @@
     }));
   }
 
-  function buildCards(recs, sumDpi, est) {
-    const o = batch.orig, SLACK = X().SIZE_SLACK, R = X().ORIG_MAX_RATIO;
-    const cards = batch.dpis.map(d => ({ dpi: d, a: batch.agg[recs[d]] }));
-    // originals: a card only when every page has one; if it matches a resolution card and isn't bigger
-    // (5% slack), it replaces that card (same resolution, and lossless)
-    let origCard = null;
-    const maxDpi = Math.max(...[...$("ixDpi").options].map(x => +x.value));
-    if (o && o.ok && o.ok === o.tested && Math.max(...o.dpis) <= maxDpi * R + 1) {
-      const lo = Math.min(...o.dpis), hi = Math.max(...o.dpis);
-      origCard = { orig: true, lo, hi, size: o.size };
-      const same = lo === hi && cards.find(c => Math.abs(c.dpi - lo) <= lo * 0.05 && o.size <= c.a.total * (1 + SLACK));
-      if (same) { Object.assign(same, { orig: true, lo, hi, size: o.size, replaced: same.a }); origCard = null; }
+  // ---------- option rows ----------
+  // q of the "orig" row when the suggestion is PNG: the chosen quality, down to a measured one
+  const floorQ = q => X().JPG_QS.find(x => x <= q) || X().JPG_QS[X().JPG_QS.length - 1];
+  // Original image first, as convert() does it: originals up to ORIG_MAX_RATIO × dpi are handed out,
+  // black-and-white pages are PNG, other pages the smaller of PNG and JPG q at dpi (raised to 300
+  // when the originals need it)
+  function origRow(recA) {
+    const pages = batch.pages, withOrig = pages.filter(p => p.orig);
+    if (!withOrig.length) return null;
+    const R = X().ORIG_MAX_RATIO, q = recA && recA.v.q ? Math.round(recA.v.q * 100) : floorQ(+$("ixQ").value);
+    const maxO = Math.max(...withOrig.map(p => p.orig.dpi)), need = X().DPIS.find(d => d * R + 1 >= maxO);
+    const dpi = Math.max(200, need || 200);
+    let size = 0, origN = 0, bwN = 0, rest = 0, rank = 2, minP = Infinity;
+    for (const p of pages) {
+      if (p.bw != null) { size += p.bw * p.w; bwN += p.w; continue; }
+      if (p.orig && p.orig.dpi <= dpi * R + 1) { size += p.orig.size * p.w; origN += p.w; continue; }
+      const r = p.r[dpi];
+      if (!r) return null;
+      rest += p.w;
+      const png = r.png, j = r["j" + q];
+      if (png.size <= j.size) { size += png.size * p.w; continue; }
+      size += j.size * p.w;
+      rank = Math.min(rank, X().jpgRanks(r, X().jpgBase(r))["j" + q]);
+      minP = Math.min(minP, j.psnr);
     }
-    if (origCard) cards.push(origCard);
-    $("ixBatchCards").replaceChildren(...cards.map(c => {
-      const div = document.createElement("div");
-      const isRec = c.dpi === sumDpi;
-      div.className = "ix-c" + (isRec ? " rec" : "") + (c.orig ? " orig" : "");
-      const dpiText = c.orig ? (c.lo === c.hi ? `${c.lo} DPI` : `${c.lo}–${c.hi} DPI`) : `${c.dpi} DPI`;
-      const use = c.dpi ? t("ix.cmp.use." + c.dpi) : t("ix.cmp.use.orig");
-      const spec = c.orig ? t("ix.cmp.origSpec", { dpi: dpiText }) : `${dpiText} · ${c.a.v.label}`;
-      const note = c.orig
-        ? (c.replaced ? t(c.size < c.replaced.total ? "ix.cmp.noteOrigSmaller" : "ix.cmp.noteOrigSame", { label: c.replaced.v.label, size: est(c.replaced.total) }) : t("ix.cmp.noteOrig"))
-        : c.a.v.id === "png" ? t("ix.cmp.notePng") : t("ix.cmp.noteOk");
-      div.innerHTML = `<div class="use"></div><div class="spec"></div><div class="size"></div><div class="note"></div><button></button>`;
-      div.querySelector(".use").textContent = use;
-      if (isRec) { const b = document.createElement("b"); b.textContent = " · " + t("ix.cmp.rec"); div.querySelector(".use").append(b); }
-      div.querySelector(".spec").textContent = spec;
-      div.querySelector(".size").textContent = est(c.orig ? c.size : c.a.total);
-      div.querySelector(".note").textContent = note;
+    return { opt: "orig", dpi, q, size, rank, minP, origN: Math.round(origN), bwN: Math.round(bwN), rest: Math.round(rest) };
+  }
+  const fmtOf = v => (v.auto ? "auto" : v.id === "png" ? "png" : "jpg");
+  function isCurrent(r, s) {
+    if (s.bw !== batch.bw) return false;
+    if (r.opt === "bw") return true;
+    if (r.opt === "orig") return s.fmt === "orig" && s.dpi === r.dpi && Math.round(s.q * 100) === r.q;
+    return s.fmt === fmtOf(r.a.v) && s.dpi === r.dpi && (r.a.v.id === "png" || Math.round(s.q * 100) === Math.round(r.a.v.q * 100));
+  }
+  let optsKey = "";
+  function buildOpts(force = false) {
+    if (!batch.ready) return;
+    const s = UI().settings(), k = JSON.stringify([batch.sig, s, PE.i18n.lang]);
+    if (!force && k === optsKey) return;   // rebuilding under the pointer would swallow a click
+    optsKey = k;
+    const est = v => (batch.sample ? t("ix.cmp.about", { size: fmtSize(v) }) : fmtSize(v));
+    const rows = [], ROWS = [["rec", 200], ["small", 150], ["sharp", 300]];
+    if (batch.allBw) rows.push({ opt: "bw", size: batch.agg[key(batch.dpis[0], "png")].total, rank: 2, minP: Infinity });
+    else {
+      for (const [opt, dpi] of ROWS) {
+        if (!batch.dpis.includes(dpi)) continue;
+        const a = batch.agg[batchRec(dpi)];
+        rows.push({ opt, dpi, a, size: a.total, rank: a.rank, minP: a.min });
+      }
+      const rec = rows.find(r => r.opt === "rec"), o = origRow(rec && rec.a);
+      if (o) rows.unshift(o);
+    }
+    const rec = rows.find(r => r.opt === "rec"), orig = rows.find(r => r.opt === "orig");
+    const star = orig && rec && orig.size <= rec.size * (1 + X().SIZE_SLACK) ? orig : rec || rows[0];
+    const bwN = Math.round(batch.pages.filter(p => p.bw != null).reduce((a, p) => a + p.w, 0)), sep = t("ix.opt.sep");
+    $("ixOpts").replaceChildren(...rows.map(r => {
+      const div = document.createElement("div"), cur = isCurrent(r, s);
+      div.className = "ix-opt" + (r === star ? " star" : "") + (cur ? " cur" : "");
+      div.dataset.opt = r.opt; div.dataset.size = Math.round(r.size);
+      div.innerHTML = `<div class="name"></div><div class="spec"></div><div class="size"></div><div class="pct"></div><div class="q"></div><button></button>`;
+      const name = div.querySelector(".name");
+      name.textContent = t("ix.opt." + r.opt);
+      if (r === star) {   // "Suggested ★ Suggested" would say it twice
+        const b = document.createElement("span"); b.className = "tag";
+        b.textContent = r.opt === "rec" ? "★" : t("ix.cmp.rec"); b.title = t("ix.cmp.rec");
+        name.append(" ", b);
+      }
+      if (cur) { const b = document.createElement("span"); b.className = "tag cur"; b.textContent = t("ix.opt.cur"); name.append(" ", b); }
+      div.querySelector(".spec").textContent = r.opt === "bw" ? t("ix.opt.bwSpec")
+        : r.opt === "orig" ? [r.origN && t("ix.opt.origPart", { n: r.origN }), r.bwN && t("ix.opt.bwPart", { n: r.bwN }),
+          r.rest && t("ix.opt.restPart", { n: r.rest, dpi: r.dpi, q: r.q })].filter(Boolean).join(sep)
+          : `${r.dpi} DPI · ${r.a.v.label}` + (bwN ? t("ix.opt.bwNote") : "");
+      div.querySelector(".size").textContent = est(r.size);
+      const pct = Math.round((r.size / batch.pdfSize - 1) * 100), pe = div.querySelector(".pct");
+      pe.textContent = pct === 0 ? t("ix.opt.same") : t("ix.opt.pct", { pct: pct > 0 ? `+${pct}%` : `−${-pct}%` });
+      pe.classList.toggle("up", pct > 0);
+      div.querySelector(".q").textContent = r.opt === "orig" && r.rest && r.minP !== Infinity ? t("ix.opt.origQ", { rest: X().rankText(r.minP, r.rank) })
+        : X().rankText(r.minP, r.rank);
       const b = div.querySelector("button");
       b.textContent = t("ix.cmp.useThis");
-      b.className = isRec ? "small" : "small plain";
-      b.onclick = () => (c.orig ? applyOrig(batch.agg[recs[c.dpi || sumDpi]], c.hi) : applySpec(c.dpi, c.a.v, batch.gray));
+      b.className = r === star ? "small" : "small plain";
+      b.onclick = () => {
+        if (r.opt === "orig") applyOrig(r.dpi, r.q);
+        else if (r.opt === "bw") { $("ixBw").checked = true; UI().saveSettings(); UI().update(); UI().convert(); }
+        else applySpec(r.dpi, r.a.v, batch.gray);
+      };
       return div;
     }));
   }
@@ -317,14 +396,8 @@
     const recs = Object.fromEntries(dpis.map(d => [d, batchRec(d)]));
     const rec = recs[sumDpi];
     if (!batch.userPicked || !batch.agg[batch.selected]) batch.selected = rec;
-    $("ixBatchStale").hidden = batch.sig === batchSig(UI().scope());
     const est = v => (batch.sample ? t("ix.cmp.about", { size: fmtSize(v) }) : fmtSize(v));
     const tot = v => t(batch.sample ? "ix.cmp.about" : "ix.cmp.total", { size: fmtSize(v) });
-    buildCards(recs, sumDpi, est);
-    const o = batch.orig;
-    $("ixBatchSummary").textContent = (batch.sample ? t("ix.cmp.sumSampled") : "") +
-      (o && o.ok && o.ok < o.tested ? t("ix.cmp.sumOrig", { ok: o.ok, tested: o.tested }) : "") +
-      (!dpis.includes(curDpi) ? t("ix.cmp.sumUntested", { dpi: curDpi }) : "");
     // table
     const th = d => `<th class="${d === curDpi ? "curdpi" : ""}">${d} DPI${d === curDpi ? t("ix.cmp.cur") : ""}</th>`;
     $("ixBatchHead").innerHTML = `<tr><th>${t("ix.fmt")}</th>${dpis.map(th).join("")}</tr>`;
@@ -383,10 +456,10 @@
   }
 
   function openSingle(wallPage) {
-    setTab("single");
+    $("ixAdv").open = true;
     fillPages(UI().scope());
     $("ixCmpPage").value = wallPage;
-    $("ixCompare").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("ixPaneSingle").scrollIntoView({ behavior: "smooth", block: "start" });
     compare();
   }
 
@@ -413,6 +486,14 @@
   }
 
   async function compare() {
+    if ((job && job.kind === "cmp") || UI().isRunning()) return;
+    if (job) await cancel();   // an estimate gives way; it runs again afterwards
+    if (job) return;
+    let resolve;
+    job = { kind: "cmp", sig: "cmp", done: new Promise(r => { resolve = r; }) };
+    try { await runCompare(); } finally { job = null; resolve(); UI().update(); }
+  }
+  async function runCompare() {
     if (comparing || UI().isRunning()) return;
     const wallPage = +$("ixCmpPage").value, item = PE.app.state().items[wallPage - 1];
     if (!item) return;
@@ -613,32 +694,32 @@
   function update(sc) {
     scheduleBase(sc);
     fillPages(sc);
-    updateBatchInfo(sc);
-    $("ixCompareBtn").disabled = comparing || UI().isRunning() || !sc.numbers.length;
-    $("ixTabBatch").disabled = $("ixTabSingle").disabled = comparing;
+    $("ixFullTestLabel").hidden = sc.items.length <= X().SAMPLE_MAX;
+    $("ixCompareBtn").disabled = (job && job.kind === "cmp") || UI().isRunning() || !sc.numbers.length;
     if (batch.ready) {
-      $("ixBatchStale").hidden = batch.sig === batchSig(sc);
-      if (batch.builtDpi !== +$("ixDpi").value) buildBatch();   // the suggestion follows the chosen resolution
+      $("ixOpts").classList.toggle("stale", batch.sig !== estSig(sc));   // a new estimate follows shortly
+      if (batch.builtDpi !== +$("ixDpi").value) buildBatch();   // the table's suggestion follows the chosen resolution
+      buildOpts();   // the "current" mark follows the settings
     }
     if (cmp.ready && cmp.builtDpi !== +$("ixDpi").value) buildTable();
+    scheduleEstimate(sc);
   }
+  // stop whatever runs (estimate or single-page compare); resolves once it has stopped
   function cancel() {
-    if (!comparing) return;
+    clearTimeout(estTimer);
+    if (!job) return Promise.resolve();
     batchCancel = cmpCancel = true;
+    return job.done;
   }
 
   function bind() {
     rules();
-    $("ixTabBatch").addEventListener("click", () => setTab("batch"));
-    $("ixTabSingle").addEventListener("click", () => setTab("single"));
-    document.querySelectorAll(".ixBdpi").forEach(x => x.addEventListener("change", () => updateBatchInfo(UI().scope())));
-    $("ixFullTest").addEventListener("change", () => updateBatchInfo(UI().scope()));
-    $("ixBatchBtn").addEventListener("click", compareAll);
-    $("ixBatchCancel").addEventListener("click", () => { batchCancel = true; status($("ixBatchStatus"), t("ix.cmp.cancelling")); });
-    $("ixFindBest").addEventListener("click", () => {
-      setTab("batch");
-      $("ixCompare").scrollIntoView({ behavior: "smooth", block: "start" });
-      compareAll();
+    $("ixFullTest").addEventListener("change", () => UI().update());
+    $("ixEstCancel").addEventListener("click", () => {
+      if (!job || job.kind !== "est") return;
+      batchCancel = true; status($("ixEstStatus"), t("ix.cmp.cancelling"));
+      clearTimeout(estTimer);
+      stoppedSig = job.sig;   // not restarted by itself until something changes
     });
     $("ixCompareBtn").addEventListener("click", compare);
     const ov = $("ixOverview");
@@ -654,10 +735,10 @@
     document.addEventListener("pe:lang", () => {
       rules();
       renderBase();
-      if (batch.ready) buildBatch();
+      if (batch.ready) { buildBatch(); buildOpts(true); }
       if (cmp.ready) { buildTable(); drawCrops(); }
     });
   }
 
-  PE.imgxCompare = { bind, update, cancel, isComparing: () => comparing, setTab, ensurePrep };
+  PE.imgxCompare = { bind, update, cancel, estimate, isComparing: () => comparing, ensurePrep };
 })();
