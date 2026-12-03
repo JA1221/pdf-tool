@@ -71,7 +71,7 @@ def main():
                     index[Path(n).stem] = [off, len(b)]
                     blob += b
                     off += len(b)
-            (VENDOR / "cmaps.b64").write_text(base64.b64encode(gzip.compress(bytes(blob), 9)).decode(), newline="\n")
+            (VENDOR / "cmaps.b64").write_text(base64.b64encode(gzip.compress(bytes(blob), 9, mtime=0)).decode(), newline="\n")
             (VENDOR / "cmaps.index.json").write_text(json.dumps(index, separators=(",", ":")), newline="\n")
             cl = members.get("package/cmaps/LICENSE")
             if cl:

@@ -1,7 +1,7 @@
 """Task 1 gate: @cantoo/pdf-lib must decrypt RC4/AES-128/AES-256 and encrypt with AES-256."""
 import pytest
 
-from conftest import FX, evaljs, from_b64, fx, pdf_from_b64, to_js_b64
+from conftest import evaljs, fx, pdf_from_b64, to_js_b64
 
 LOAD_SAVE = """
   const doc = await PDFLib.PDFDocument.load(T.b64ToBytes(args.b64), args.opts);
@@ -47,7 +47,6 @@ def test_encrypt_output_is_aes256(hpage):
       doc.encrypt({userPassword: 'pw1', ownerPassword: 'pw1'});
       return T.bytesToB64(await doc.save({useObjectStreams: false}));
     """, b64=to_js_b64(fx("a4_5p.pdf")))
-    (FX / "gate_aes256.pdf").write_bytes(from_b64(out))
     d = pdf_from_b64(out)
     assert d.needs_pass
     assert d.authenticate("pw1")

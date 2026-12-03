@@ -9,6 +9,10 @@ Two offline, single-file PDF tools. Download the `.html`, open it in a browser, 
 | [`PDF編輯器.html`](PDF編輯器.html) | 合併、排序、旋轉、拆分 PDF，無損輸出 |
 | [`PDF轉圖片工具.html`](PDF轉圖片工具.html) | PDF 轉 JPG／PNG，可直接取出掃描原圖、比較畫質與檔案大小 |
 
+**下載方式**：在 GitHub 點開檔案後，按右上角的「Download raw file」（下載圖示）存到電腦，再雙擊打開。直接在 GitHub 上點開只會看到原始碼。
+
+**How to get it**: open the file on GitHub, click **Download raw file** (the download icon, top right), then double-click the saved file.
+
 ## PDF 編輯器功能
 
 - **整理頁面**：匯入多份 PDF 和圖片，所有頁面排在同一面「頁面牆」；拖拉排序、旋轉、刪除、複製、插入空白頁、復原／重做、多選（Shift／Ctrl、奇數頁、偶數頁）
