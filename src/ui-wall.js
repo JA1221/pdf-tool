@@ -21,6 +21,7 @@
     cell.className = "cell";
     cell.innerHTML = `
       <div class="thumb" role="option" tabindex="-1">
+        <div class="srclabel" aria-hidden="true" hidden><span class="dot"></span><span class="nm"></span></div>
         <div class="paper"><div class="canvas-slot"></div></div>
         <div class="tools">
           <button type="button" class="tb zoom" tabindex="-1">${ZOOM_SVG}</button>
@@ -47,6 +48,10 @@
     if (cursor && els.has(cursor) && s.items.some(it => it.id === cursor)) wrap.setAttribute("aria-activedescendant", `th_${cursor}`);
     else wrap.removeAttribute("aria-activedescendant");
     let seg = 1;
+    // Name label on the first page of each run from one file (blank pages don't break a run)
+    const multi = new Set(s.items.map(it => it.src.sourceId).filter(Boolean)).size > 1;
+    wall.classList.toggle("labelled", multi);
+    let runSrc = null;
     s.items.forEach((it, i) => {
       let cell = els.get(it.id);
       if (!cell) { cell = makeCell(it.id); els.set(it.id, cell); }
@@ -60,6 +65,13 @@
       bar.style.background = src ? src.color : "var(--muted)";
       const label = src ? `${src.name}${it.src.type === "pdf" ? ` · ${t("page.n", { n: it.src.index + 1 })}` : ""}` : t("blank.page");
       thumb.title = label;
+      const lab = thumb.querySelector(".srclabel"), starts = multi && src && it.src.sourceId !== runSrc;
+      if (src) runSrc = it.src.sourceId;
+      lab.hidden = !starts;
+      if (starts) {
+        lab.title = lab.querySelector(".nm").textContent = src.name;
+        lab.querySelector(".dot").style.background = src.color;
+      }
       thumb.setAttribute("aria-label", `${i + 1}: ${label}`);
       const tools = cell.querySelectorAll(".tb");
       ["tip.preview", "tip.rotL1", "tip.rotR1", "tip.delete1"].forEach((k, j) => { tools[j].title = t(k); tools[j].setAttribute("aria-label", t(k)); });

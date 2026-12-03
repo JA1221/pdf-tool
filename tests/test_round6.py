@@ -161,3 +161,46 @@ def test_context_menu_still_duplicates_and_inserts_blank(app):
     app.click("#ctxMenu [data-act=blankAfter]")
     wait_thumbs(app, 7)
     assert app.evaluate("() => PE.app.state().items.map(i => i.src.type)").index("blank") == 1
+
+
+# ---------- Task 3: source boundary labels ----------
+LABELS = """() => [...document.querySelectorAll('#wall .cell')].map((c, i) => {
+  const l = c.querySelector('.srclabel'); return l && !l.hidden ? [i + 1, l.textContent, l.title] : null; }).filter(Boolean)"""
+
+
+def test_no_labels_single_source(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    assert app.evaluate(LABELS) == []
+
+
+def test_labels_two_sources(app):
+    imp(app, "a4_5p.pdf", "letter_land_3p.pdf")
+    wait_thumbs(app, 8)
+    r = app.evaluate(LABELS)
+    assert [x[0] for x in r] == [1, 6]
+    assert r[0][1] == "a4_5p.pdf" and r[0][2] == "a4_5p.pdf"
+    assert r[1][1] == "letter_land_3p.pdf"
+
+
+def test_blank_does_not_break_run(app):
+    imp(app, "a4_5p.pdf", "letter_land_3p.pdf")
+    wait_thumbs(app, 8)
+    app.locator("#wall .thumb").nth(1).click(button="right")
+    app.click("#ctxMenu [data-act=blankAfter]")
+    wait_thumbs(app, 9)
+    # A A [blank] A A A B B B → labels on page 1 and page 7 only
+    assert [x[0] for x in app.evaluate(LABELS)] == [1, 7]
+
+
+def test_labels_follow_reorder(app):
+    imp(app, "a4_5p.pdf", "letter_land_3p.pdf")
+    wait_thumbs(app, 8)
+    app.click("#btnArrangeMenu")
+    app.click("#arrangeMenu [data-act=reverse]")
+    r = app.evaluate(LABELS)
+    assert [x[0] for x in r] == [1, 4] and r[0][1] == "letter_land_3p.pdf"
+    app.click("#btnArrangeMenu")
+    app.click("#arrangeMenu [data-act=duplex]")
+    app.click("#duplexGo")   # L3 A5 L2 A4 L1 A3 A2 A1 ... every page now starts a run
+    assert len(app.evaluate(LABELS)) >= 6
