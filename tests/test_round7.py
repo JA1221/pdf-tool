@@ -406,3 +406,54 @@ def test_convert_asked_then_panel_closed_never_starts(app):
     open_panel(app)
     app.wait_for_timeout(2500)
     assert app.evaluate("() => PE.imgxUI.state.job") is None and not app.evaluate("() => PE.imgxUI.isRunning()")
+
+
+# ---------- Task 5: advanced comparison ----------
+
+def single(app, page):
+    if not app.evaluate("() => document.getElementById('ixAdv').open"):
+        app.click("#ixAdv > summary")
+    app.select_option("#ixCmpPage", str(page))
+    app.click("#ixCompareBtn")
+    app.wait_for_function(f"!document.getElementById('ixCmpResult').hidden && document.querySelector('#ixCmpStatus').textContent.includes('{page}')",
+                          timeout=120000)
+
+
+def test_advanced_collapsed_by_default(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    assert not app.evaluate("() => document.getElementById('ixAdv').open")
+    assert not app.is_visible("#ixCmpPage")
+
+
+def test_single_compare_orig_row(app):
+    imp(app, "scan_mixed.pdf", "a4_5p.pdf")
+    wait_thumbs(app, 9)
+    open_panel(app)
+    raw = len(fitz.open(FX / "scan_mixed.pdf").xref_stream_raw(fitz.open(FX / "scan_mixed.pdf")[1].get_images()[0][0]))
+    size = app.evaluate(f"() => PE.imgx.fmtSize({raw})")
+    single(app, 2)
+    row = app.inner_text("#ixCmpBody tr.origrow")
+    assert "JPG" in row and "300 DPI" in row and size in row and "可直接取出" in row
+    assert "比原圖" in app.inner_text("#ixCmpBody td.ixcell >> nth=0")
+    single(app, 1)
+    row = app.inner_text("#ixCmpBody tr.origrow")
+    assert "黑白" in row and "PNG" in row
+    single(app, 5)
+    assert app.inner_text("#ixCmpBody tr.origrow") == "這頁不是單張掃描影像"
+    assert "比原圖" not in app.inner_text("#ixCmpBody td.ixcell >> nth=0")
+    assert app.locator("#ixCmpBody td.ixcell").count() == 27
+
+
+def test_single_compare_stale_after_edit(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    single(app, 1)
+    assert app.is_hidden("#ixCmpStale")
+    app.click("#ixClose")
+    app.locator("#wall .thumb").nth(0).click()
+    app.click("#btnRotR")
+    open_panel(app)
+    assert app.is_visible("#ixCmpStale")

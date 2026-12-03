@@ -752,6 +752,7 @@ table.ixgrid small { font-size: 11.5px; color: var(--muted); }
         <label class="muted small" id="ixFullTestLabel" hidden><input type="checkbox" id="ixFullTest"> <span data-i18n="ix.cmp.fullTest"></span></label>
         <div id="ixBatchResult" hidden>
           <h4 data-i18n="ix.cmp.table"></h4>
+          <p class="muted small" id="ixAdvBase"></p>
             <div class="tablewrap"><table class="ixgrid"><thead id="ixBatchHead"></thead><tbody id="ixBatchBody"></tbody></table></div>
             <div class="ix-legend"><span><i class="hi"></i><span data-i18n="ix.rank2"></span></span><span><i class="mid"></i><span data-i18n="ix.rank1"></span></span><span><i class="lo"></i><span data-i18n="ix.rank0"></span></span><span data-i18n="ix.cmp.legend.batch"></span></div>
             <h4 id="ixBdTitle"></h4>
@@ -764,9 +765,10 @@ table.ixgrid small { font-size: 11.5px; color: var(--muted); }
         <div class="ix-progress" id="ixCmpProgress" hidden><div></div></div>
         <p class="ix-status" id="ixCmpStatus" aria-live="polite"></p>
         <div id="ixCmpResult" hidden>
+          <p class="banner warn" id="ixCmpStale" hidden data-i18n="ix.cmp.stale1"></p>
           <div class="ix-summary" id="ixCmpSummary"></div>
           <div class="tablewrap"><table class="ixgrid"><thead id="ixCmpHead"></thead><tbody id="ixCmpBody"></tbody></table></div>
-          <div class="ix-legend"><span><i class="hi"></i><span data-i18n="ix.rank2"></span></span><span><i class="mid"></i><span data-i18n="ix.rank1"></span></span><span><i class="lo"></i><span data-i18n="ix.rank0"></span></span><span data-i18n="ix.cmp.legend.single"></span></div>
+          <div class="ix-legend"><span><i class="hi"></i><span data-i18n="ix.rank2"></span></span><span><i class="mid"></i><span data-i18n="ix.rank1"></span></span><span><i class="lo"></i><span data-i18n="ix.rank0"></span></span><span data-i18n="ix.cmp.legend.single"></span><span data-i18n="ix.cmp.legendSel"></span></div>
           <div class="ix-viewer">
             <div><canvas id="ixOverview"></canvas><p class="muted small" data-i18n="ix.cmp.ovHint"></p></div>
             <div><div class="ix-row"><label><span class="lbl" data-i18n="ix.cmp.zoom"></span> <select id="ixZoom"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
@@ -1912,6 +1914,12 @@ window.PE = window.PE || {};
       "ix.base.head": "原始：這 {n} 頁存成 PDF 共 {size}", "ix.base.dpi": "掃描 {dpi}", "ix.base.jpg": "JPG {n} 頁（{size}）",
       "ix.base.bw": "黑白 {n} 頁（{size}）", "ix.base.other": "其他 {n} 頁",
       "ix.est.title": "選擇大小與畫質", "ix.est.stop": "停止估算", "ix.est.running": "估算中…（第 {i}/{n} 頁）", "ix.adv": "進階比較", "ix.opt.orig": "原圖優先", "ix.opt.rec": "建議", "ix.opt.small": "檔案較小", "ix.opt.sharp": "最清楚", "ix.opt.bw": "全部是黑白頁", "ix.opt.bwSpec": "存成黑白 PNG，原始解析度", "ix.opt.bwNote": "（黑白頁 PNG）", "ix.opt.origPart": "{n} 頁原圖", "ix.opt.bwPart": "{n} 頁黑白 PNG", "ix.opt.restPart": "其餘 {n} 頁 {dpi} DPI · PNG/JPG {q}%", "ix.opt.sep": "、", "ix.opt.pct": "比原始 {pct}", "ix.opt.same": "跟原始差不多", "ix.opt.origQ": "原圖無損，其餘{rest}", "ix.opt.cur": "目前",
+      "ix.advBase": "原始（這些頁存成 PDF）：{size}；每格滑鼠停留可看比原始多或少幾 %", "ix.vsOrig": "比原圖 {pct}",
+      "ix.cmp.origJpg": "原圖：JPG · {dpi} DPI · {size} · 可直接取出", "ix.cmp.origJpgEdited": "原圖：JPG · {dpi} DPI · {size} · 這頁有旋轉、裁切或簽名，會重新轉換",
+      "ix.cmp.origBw": "原圖：黑白 · {dpi} DPI · {size} · 會存成黑白 PNG {png}", "ix.cmp.origBwOff": "原圖：黑白 · {dpi} DPI · {size}",
+      "ix.cmp.origImg": "原圖：影像 · {dpi} DPI · {size}", "ix.cmp.origNone": "這頁不是單張掃描影像",
+      "ix.cmp.stale1": "這一頁或色彩設定已變更，以下結果可能不準，請重新比較。", "ix.cmp.legendSel": "藍框 = 在下方放大比對",
+      "ix.cmp.rule.bwH": "黑白頁", "ix.cmp.rule.bw": "掃描器用黑白模式掃的頁面（每點只有黑或白），用原本的解析度（最高 {max} DPI）存成黑白 PNG：無損，而且比 JPG 小很多。可在輸出設定關掉。",
       "ix.bwCount": "（{n} 頁）", "ix.bwPng": "黑白 PNG", "ix.bwSome": "{n} 頁黑白 PNG",
       "ix.hint.png": "無損，但掃描檔會非常大（約 JPG 的 5–10 倍）", "ix.hint.auto": "每頁取 PNG 或 JPG 較小的",
       "ix.hint.orig": "掃描頁直接取原圖、不重新壓縮；其餘頁面轉成 PNG 或 JPG（取較小的）",
@@ -1956,7 +1964,7 @@ window.PE = window.PE || {};
       "ix.cmp.blank": "空白頁", "ix.cmp.removed": "（已移除）",
       "ix.cmp.page": "頁碼", "ix.cmp.compareBtn": "開始比較", "ix.cmp.singleHint": "9 種格式 × 3 種解析度，可放大比對",
       "ix.cmp.testingDpi": "測試 {dpi} DPI…", "ix.cmp.singleDone": "比較完成：第 {page} 頁{gray}", "ix.cmp.grayNote": "（灰階）",
-      "ix.cmp.cellSmall": "整份約 {size}", "ix.cmp.legend.single": "每格：本頁大小 · 比 JPG 95% 少幾 dB · 整份預估 · 點格子加入放大比對",
+      "ix.cmp.cellSmall": "整份約 {size}", "ix.cmp.legend.single": "每格：本頁大小 · 比原圖多或少幾 %（沒有原圖時寫畫質）· 滑鼠停留看 dB 與整份預估 · 點格子加入放大比對",
       "ix.cmp.recPng": "本頁 {dpi} DPI 建議 PNG：無損且最小。", "ix.cmp.recJpg": "本頁 {dpi} DPI 建議 {label}（PNG 的 {pct}%）", "ix.cmp.applyConvert": "套用並轉換",
       "ix.cmp.ovHint": "點擊或拖曳縮圖選擇放大位置", "ix.cmp.zoom": "放大", "ix.cmp.mode": "顯示", "ix.cmp.mode.img": "原圖", "ix.cmp.mode.diff": "差異（×10）",
       "ix.cmp.zoomHint": "1× = 300 DPI 的 1 像素對應螢幕 1 像素", "ix.cmp.cropsEmpty": "點上方表格的格子加入比較", "ix.cmp.use": "用這個", "ix.cmp.remove": "移除",
@@ -2069,6 +2077,12 @@ window.PE = window.PE || {};
       "ix.base.head": "Original: these {n} pages as a PDF are {size}", "ix.base.dpi": "scanned at {dpi}", "ix.base.jpg": "JPG {n} pages ({size})",
       "ix.base.bw": "black-and-white {n} pages ({size})", "ix.base.other": "other {n} pages",
       "ix.est.title": "Choose size and quality", "ix.est.stop": "Stop estimating", "ix.est.running": "Estimating… (page {i} of {n})", "ix.adv": "Advanced comparison", "ix.opt.orig": "Original first", "ix.opt.rec": "Suggested", "ix.opt.small": "Smaller", "ix.opt.sharp": "Sharpest", "ix.opt.bw": "All black-and-white", "ix.opt.bwSpec": "Black-and-white PNG at the original resolution", "ix.opt.bwNote": " (B&W pages as PNG)", "ix.opt.origPart": "{n} original", "ix.opt.bwPart": "{n} B&W PNG", "ix.opt.restPart": "other {n} at {dpi} DPI · PNG or JPG {q}%", "ix.opt.sep": ", ", "ix.opt.pct": "{pct} vs original", "ix.opt.same": "about the same as the original", "ix.opt.origQ": "originals lossless, others: {rest}", "ix.opt.cur": "current",
+      "ix.advBase": "Original (these pages as a PDF): {size}; hover a cell to see how much bigger or smaller it is", "ix.vsOrig": "{pct} vs original",
+      "ix.cmp.origJpg": "Original: JPG · {dpi} DPI · {size} · handed out as is", "ix.cmp.origJpgEdited": "Original: JPG · {dpi} DPI · {size} · the page is rotated, cropped or signed, so it is converted",
+      "ix.cmp.origBw": "Original: black-and-white · {dpi} DPI · {size} · saved as black-and-white PNG {png}", "ix.cmp.origBwOff": "Original: black-and-white · {dpi} DPI · {size}",
+      "ix.cmp.origImg": "Original: image · {dpi} DPI · {size}", "ix.cmp.origNone": "This page isn't a single scanned image",
+      "ix.cmp.stale1": "This page or the colour setting changed; the results below may be off. Compare again.", "ix.cmp.legendSel": "Blue outline = shown zoomed below",
+      "ix.cmp.rule.bwH": "Black-and-white pages", "ix.cmp.rule.bw": "Pages the scanner saved in black-and-white mode (every dot black or white) are saved at their own resolution (up to {max} DPI) as black-and-white PNG: lossless, and much smaller than JPG. It can be turned off in the output settings.",
       "ix.bwCount": "({n} pages)", "ix.bwPng": "B&W PNG", "ix.bwSome": "{n} B&W PNG pages",
       "ix.hint.png": "Lossless, but scans get very large (about 5–10× JPG)", "ix.hint.auto": "Each page uses whichever of PNG and JPG is smaller",
       "ix.hint.orig": "Scanned pages keep their original image, not recompressed; other pages become PNG or JPG (whichever is smaller)",
@@ -2113,7 +2127,7 @@ window.PE = window.PE || {};
       "ix.cmp.blank": "Blank pages", "ix.cmp.removed": "(removed)",
       "ix.cmp.page": "Page", "ix.cmp.compareBtn": "Compare", "ix.cmp.singleHint": "9 formats × 3 resolutions, with zoomed side-by-side views",
       "ix.cmp.testingDpi": "Testing {dpi} DPI…", "ix.cmp.singleDone": "Comparison done: page {page}{gray}", "ix.cmp.grayNote": " (grayscale)",
-      "ix.cmp.cellSmall": "all pages about {size}", "ix.cmp.legend.single": "Each cell: this page's size · dB below JPG 95% · estimate for all pages · click a cell to add it to the zoomed views",
+      "ix.cmp.cellSmall": "all pages about {size}", "ix.cmp.legend.single": "Each cell: this page's size · % vs the original image (the rating when there is none) · hover for dB and the all-pages estimate · click a cell to add it to the zoomed views",
       "ix.cmp.recPng": "At {dpi} DPI this page is best as PNG: lossless and smallest.", "ix.cmp.recJpg": "At {dpi} DPI this page is best as {label} ({pct}% of PNG)", "ix.cmp.applyConvert": "Apply and convert",
       "ix.cmp.ovHint": "Click or drag on the thumbnail to choose the zoomed area", "ix.cmp.zoom": "Zoom", "ix.cmp.mode": "Show", "ix.cmp.mode.img": "Image", "ix.cmp.mode.diff": "Difference (×10)",
       "ix.cmp.zoomHint": "1× = one 300 DPI pixel per screen pixel", "ix.cmp.cropsEmpty": "Click cells in the table above to compare them here", "ix.cmp.use": "Use this", "ix.cmp.remove": "Remove",
@@ -5764,7 +5778,10 @@ onmessage = async e => {
     }));
   }
 
+  // "+27%" / "−11%" / "0%" of size against base
+  const pctText = (size, base) => { const p = Math.round((size / base - 1) * 100); return p > 0 ? `+${p}%` : p < 0 ? `−${-p}%` : "0%"; };
   function buildBatch() {
+    $("ixAdvBase").textContent = t("ix.advBase", { size: fmtSize(batch.pdfSize) });
     const curDpi = +$("ixDpi").value, dpis = batch.dpis;
     const sumDpi = dpis.includes(curDpi) ? curDpi : dpis[dpis.length - 1];
     const recs = Object.fromEntries(dpis.map(d => [d, batchRec(d)]));
@@ -5783,7 +5800,7 @@ onmessage = async e => {
         const td = makeCell(k, RANK[a.rank],
           `<b>${est(a.total)}</b>${k === recs[d] ? `<span class="tag">${t("ix.cmp.tag")}</span>` : ""}<br><small>${X().rankText(a.min, a.rank)}</small>`,
           () => { batch.selected = k; batch.userPicked = true; buildBatch(); }, k === batch.selected);
-        td.title = a.min === Infinity ? "" : t("ix.cmp.worstTip", { db: X().fmtDb(a.min) });
+        td.title = [a.min === Infinity ? "" : t("ix.cmp.worstTip", { db: X().fmtDb(a.min) }), t("ix.opt.pct", { pct: pctText(a.total, batch.pdfSize) })].filter(Boolean).join(" · ");
         tr.append(td);
       }
       return tr;
@@ -5879,6 +5896,14 @@ onmessage = async e => {
     try {
       const { bytes } = await X().prepare([item]);
       doc = await PE.engine.open(bytes);
+      // what the page holds: the "original" row and the base of "vs original"
+      const info = (await X().analyze(bytes, 1)).pages[0], orig = { ...info, extractable: false, png: 0 };
+      if (info.kind === "jpg") orig.extractable = !!(await X().extractOriginal(await X().openOriginals(bytes, doc), doc, 1, gray));
+      if (info.bw) {
+        const c = await X().renderPage(doc, 1, X().bwDpi(info.dpi), false);
+        try { orig.png = (await X().encodeBw(c)).size; } finally { c.width = c.height = 0; }
+      }
+      cmp.orig = orig;
       for (const dpi of DPIS) {
         if (cmpCancel) throw new Error("cancelled");
         status(st, t("ix.cmp.testingDpi", { dpi }));
@@ -5893,7 +5918,7 @@ onmessage = async e => {
           for (const v of VARIANTS) cmp.results[key(dpi, v.id)] = { ...r[v.id], dpi, v };
         } finally { c.width = c.height = 0; }
       }
-      Object.assign(cmp, { ready: true, numPages: UI().scope().items.length || 1, page: wallPage, gray });
+      Object.assign(cmp, { ready: true, numPages: UI().scope().items.length || 1, page: wallPage, gray, sig: cmpSig(item, gray), itemId: item.id });
       const rec = recommend(), recId = rec.split("|")[1], curDpi = +$("ixDpi").value;
       cmp.selected = [...new Set([key(curDpi, "png"), rec, key(curDpi, "j70"), key(curDpi, "j50"), key(DPIS[0], recId), key(300, recId)])].slice(0, 6);
       $("ixCmpResult").hidden = false;
@@ -5911,6 +5936,19 @@ onmessage = async e => {
     setComparing(false);
   }
 
+  const cmpSig = (it, gray) => JSON.stringify([it.id, it.rot, it.crop, it.stamps, gray]);
+  // results no longer match when that page was edited or removed, or the colour setting changed
+  function cmpStale() {
+    const it = PE.app.state().items.find(x => x.id === cmp.itemId);
+    return !it || cmpSig(it, UI().settings().gray) !== cmp.sig;
+  }
+  function origText(o) {
+    const a = { dpi: r5(o.dpi), size: fmtSize(o.size), png: fmtSize(o.png) };
+    if (o.kind === "jpg") return t(o.extractable ? "ix.cmp.origJpg" : "ix.cmp.origJpgEdited", a);
+    if (o.kind === "bw") return t(o.bw && UI().settings().bw ? "ix.cmp.origBw" : "ix.cmp.origBwOff", a);
+    if (o.kind === "other") return t("ix.cmp.origImg", a);
+    return t("ix.cmp.origNone");
+  }
   const cmpBase = dpi => cmp.results[key(dpi, X().BASE_ID)].psnr;
   const cmpRank = k => {
     const r = cmp.results[k];
@@ -5931,19 +5969,27 @@ onmessage = async e => {
     const rec = recommend(), curDpi = +$("ixDpi").value, DPIS = X().DPIS;
     const th = d => `<th class="${d === curDpi ? "curdpi" : ""}">${d} DPI${d === curDpi ? t("ix.cmp.cur") : ""}</th>`;
     $("ixCmpHead").innerHTML = `<tr><th>${t("ix.fmt")}</th>${DPIS.map(th).join("")}</tr>`;
-    $("ixCmpBody").replaceChildren(...X().VARIANTS.map(v => {
+    const o = cmp.orig, base = o && (o.kind === "jpg" || o.kind === "bw") && o.size > 0 ? o.size : 0;
+    const origTr = document.createElement("tr"), origTd = document.createElement("td");
+    origTr.className = "origrow"; origTd.colSpan = DPIS.length + 1; origTd.textContent = origText(o);
+    origTr.append(origTd);
+    $("ixCmpBody").replaceChildren(origTr, ...X().VARIANTS.map(v => {
       const tr = document.createElement("tr");
       const h = document.createElement("th"); h.textContent = v.label; tr.append(h);
       for (const dpi of DPIS) {
         const k = key(dpi, v.id), r = cmp.results[k], rank = cmpRank(k);
+        // one short line: against the page's original image when it has one, else the rating
+        const small = base ? t("ix.vsOrig", { pct: pctText(r.size, base) }) : X().rankText(r.psnr, rank);
         const td = makeCell(k, RANK[rank],
-          `<b>${fmtSize(r.size)}</b>${k === rec ? `<span class="tag">${t("ix.cmp.tag")}</span>` : ""}<br><small>${X().lossText(r.psnr, cmpBase(dpi), v.id)}${cmp.numPages > 1 ? " · " + t("ix.cmp.cellSmall", { size: fmtSize(r.size * cmp.numPages) }) : ""}</small>`,
+          `<b>${fmtSize(r.size)}</b>${k === rec ? `<span class="tag">${t("ix.cmp.tag")}</span>` : ""}<br><small>${small}</small>`,
           () => toggleSel(k), cmp.selected.includes(k));
-        td.title = `${t("ix.rank" + rank)}: ${X().gradeReason(r.psnr, cmpBase(dpi), rank)} (${X().fmtDb(r.psnr)})`;
+        td.title = `${t("ix.rank" + rank)}: ${X().gradeReason(r.psnr, cmpBase(dpi), rank)} (${X().fmtDb(r.psnr)})` +
+          (cmp.numPages > 1 ? " · " + t("ix.cmp.cellSmall", { size: fmtSize(r.size * cmp.numPages) }) : "");
         tr.append(td);
       }
       return tr;
     }));
+    $("ixCmpStale").hidden = !cmpStale();
     const r = cmp.results[rec], png = cmp.results[key(curDpi, "png")];
     const s = document.createElement("span");
     s.textContent = r.v.id === "png" ? t("ix.cmp.recPng", { dpi: curDpi }) : t("ix.cmp.recJpg", { dpi: curDpi, label: r.v.label, pct: (r.size / png.size * 100).toFixed(0) });
@@ -6061,7 +6107,8 @@ onmessage = async e => {
       li(t("ix.cmp.rule.colorH"), t("ix.cmp.rule.color", { hiGap: G.hiGap, midGap: G.midGap, hiAbs: G.hiAbs, midAbs: G.midAbs })),
       li(t("ix.cmp.rule.recH"), t("ix.cmp.rule.rec", { slack: X().SIZE_SLACK * 100 })),
       li(t("ix.cmp.rule.sizeH"), t("ix.cmp.rule.size", { max: X().SAMPLE_MAX })),
-      li(t("ix.cmp.rule.origH"), t("ix.cmp.rule.orig")));
+      li(t("ix.cmp.rule.origH"), t("ix.cmp.rule.orig")),
+      li(t("ix.cmp.rule.bwH"), t("ix.cmp.rule.bw", { max: X().BW_MAX_DPI })));
   }
 
   // called by the panel whenever pages, scope or settings change
@@ -6076,6 +6123,7 @@ onmessage = async e => {
       buildOpts();   // the "current" mark follows the settings
     }
     if (cmp.ready && cmp.builtDpi !== +$("ixDpi").value) buildTable();
+    if (cmp.ready) $("ixCmpStale").hidden = !cmpStale();
     scheduleEstimate(sc);
   }
   // stop whatever runs (estimate or single-page compare); resolves once it has stopped

@@ -390,7 +390,10 @@
     }));
   }
 
+  // "+27%" / "−11%" / "0%" of size against base
+  const pctText = (size, base) => { const p = Math.round((size / base - 1) * 100); return p > 0 ? `+${p}%` : p < 0 ? `−${-p}%` : "0%"; };
   function buildBatch() {
+    $("ixAdvBase").textContent = t("ix.advBase", { size: fmtSize(batch.pdfSize) });
     const curDpi = +$("ixDpi").value, dpis = batch.dpis;
     const sumDpi = dpis.includes(curDpi) ? curDpi : dpis[dpis.length - 1];
     const recs = Object.fromEntries(dpis.map(d => [d, batchRec(d)]));
@@ -409,7 +412,7 @@
         const td = makeCell(k, RANK[a.rank],
           `<b>${est(a.total)}</b>${k === recs[d] ? `<span class="tag">${t("ix.cmp.tag")}</span>` : ""}<br><small>${X().rankText(a.min, a.rank)}</small>`,
           () => { batch.selected = k; batch.userPicked = true; buildBatch(); }, k === batch.selected);
-        td.title = a.min === Infinity ? "" : t("ix.cmp.worstTip", { db: X().fmtDb(a.min) });
+        td.title = [a.min === Infinity ? "" : t("ix.cmp.worstTip", { db: X().fmtDb(a.min) }), t("ix.opt.pct", { pct: pctText(a.total, batch.pdfSize) })].filter(Boolean).join(" · ");
         tr.append(td);
       }
       return tr;
@@ -505,6 +508,14 @@
     try {
       const { bytes } = await X().prepare([item]);
       doc = await PE.engine.open(bytes);
+      // what the page holds: the "original" row and the base of "vs original"
+      const info = (await X().analyze(bytes, 1)).pages[0], orig = { ...info, extractable: false, png: 0 };
+      if (info.kind === "jpg") orig.extractable = !!(await X().extractOriginal(await X().openOriginals(bytes, doc), doc, 1, gray));
+      if (info.bw) {
+        const c = await X().renderPage(doc, 1, X().bwDpi(info.dpi), false);
+        try { orig.png = (await X().encodeBw(c)).size; } finally { c.width = c.height = 0; }
+      }
+      cmp.orig = orig;
       for (const dpi of DPIS) {
         if (cmpCancel) throw new Error("cancelled");
         status(st, t("ix.cmp.testingDpi", { dpi }));
@@ -519,7 +530,7 @@
           for (const v of VARIANTS) cmp.results[key(dpi, v.id)] = { ...r[v.id], dpi, v };
         } finally { c.width = c.height = 0; }
       }
-      Object.assign(cmp, { ready: true, numPages: UI().scope().items.length || 1, page: wallPage, gray });
+      Object.assign(cmp, { ready: true, numPages: UI().scope().items.length || 1, page: wallPage, gray, sig: cmpSig(item, gray), itemId: item.id });
       const rec = recommend(), recId = rec.split("|")[1], curDpi = +$("ixDpi").value;
       cmp.selected = [...new Set([key(curDpi, "png"), rec, key(curDpi, "j70"), key(curDpi, "j50"), key(DPIS[0], recId), key(300, recId)])].slice(0, 6);
       $("ixCmpResult").hidden = false;
@@ -537,6 +548,19 @@
     setComparing(false);
   }
 
+  const cmpSig = (it, gray) => JSON.stringify([it.id, it.rot, it.crop, it.stamps, gray]);
+  // results no longer match when that page was edited or removed, or the colour setting changed
+  function cmpStale() {
+    const it = PE.app.state().items.find(x => x.id === cmp.itemId);
+    return !it || cmpSig(it, UI().settings().gray) !== cmp.sig;
+  }
+  function origText(o) {
+    const a = { dpi: r5(o.dpi), size: fmtSize(o.size), png: fmtSize(o.png) };
+    if (o.kind === "jpg") return t(o.extractable ? "ix.cmp.origJpg" : "ix.cmp.origJpgEdited", a);
+    if (o.kind === "bw") return t(o.bw && UI().settings().bw ? "ix.cmp.origBw" : "ix.cmp.origBwOff", a);
+    if (o.kind === "other") return t("ix.cmp.origImg", a);
+    return t("ix.cmp.origNone");
+  }
   const cmpBase = dpi => cmp.results[key(dpi, X().BASE_ID)].psnr;
   const cmpRank = k => {
     const r = cmp.results[k];
@@ -557,19 +581,27 @@
     const rec = recommend(), curDpi = +$("ixDpi").value, DPIS = X().DPIS;
     const th = d => `<th class="${d === curDpi ? "curdpi" : ""}">${d} DPI${d === curDpi ? t("ix.cmp.cur") : ""}</th>`;
     $("ixCmpHead").innerHTML = `<tr><th>${t("ix.fmt")}</th>${DPIS.map(th).join("")}</tr>`;
-    $("ixCmpBody").replaceChildren(...X().VARIANTS.map(v => {
+    const o = cmp.orig, base = o && (o.kind === "jpg" || o.kind === "bw") && o.size > 0 ? o.size : 0;
+    const origTr = document.createElement("tr"), origTd = document.createElement("td");
+    origTr.className = "origrow"; origTd.colSpan = DPIS.length + 1; origTd.textContent = origText(o);
+    origTr.append(origTd);
+    $("ixCmpBody").replaceChildren(origTr, ...X().VARIANTS.map(v => {
       const tr = document.createElement("tr");
       const h = document.createElement("th"); h.textContent = v.label; tr.append(h);
       for (const dpi of DPIS) {
         const k = key(dpi, v.id), r = cmp.results[k], rank = cmpRank(k);
+        // one short line: against the page's original image when it has one, else the rating
+        const small = base ? t("ix.vsOrig", { pct: pctText(r.size, base) }) : X().rankText(r.psnr, rank);
         const td = makeCell(k, RANK[rank],
-          `<b>${fmtSize(r.size)}</b>${k === rec ? `<span class="tag">${t("ix.cmp.tag")}</span>` : ""}<br><small>${X().lossText(r.psnr, cmpBase(dpi), v.id)}${cmp.numPages > 1 ? " · " + t("ix.cmp.cellSmall", { size: fmtSize(r.size * cmp.numPages) }) : ""}</small>`,
+          `<b>${fmtSize(r.size)}</b>${k === rec ? `<span class="tag">${t("ix.cmp.tag")}</span>` : ""}<br><small>${small}</small>`,
           () => toggleSel(k), cmp.selected.includes(k));
-        td.title = `${t("ix.rank" + rank)}: ${X().gradeReason(r.psnr, cmpBase(dpi), rank)} (${X().fmtDb(r.psnr)})`;
+        td.title = `${t("ix.rank" + rank)}: ${X().gradeReason(r.psnr, cmpBase(dpi), rank)} (${X().fmtDb(r.psnr)})` +
+          (cmp.numPages > 1 ? " · " + t("ix.cmp.cellSmall", { size: fmtSize(r.size * cmp.numPages) }) : "");
         tr.append(td);
       }
       return tr;
     }));
+    $("ixCmpStale").hidden = !cmpStale();
     const r = cmp.results[rec], png = cmp.results[key(curDpi, "png")];
     const s = document.createElement("span");
     s.textContent = r.v.id === "png" ? t("ix.cmp.recPng", { dpi: curDpi }) : t("ix.cmp.recJpg", { dpi: curDpi, label: r.v.label, pct: (r.size / png.size * 100).toFixed(0) });
@@ -687,7 +719,8 @@
       li(t("ix.cmp.rule.colorH"), t("ix.cmp.rule.color", { hiGap: G.hiGap, midGap: G.midGap, hiAbs: G.hiAbs, midAbs: G.midAbs })),
       li(t("ix.cmp.rule.recH"), t("ix.cmp.rule.rec", { slack: X().SIZE_SLACK * 100 })),
       li(t("ix.cmp.rule.sizeH"), t("ix.cmp.rule.size", { max: X().SAMPLE_MAX })),
-      li(t("ix.cmp.rule.origH"), t("ix.cmp.rule.orig")));
+      li(t("ix.cmp.rule.origH"), t("ix.cmp.rule.orig")),
+      li(t("ix.cmp.rule.bwH"), t("ix.cmp.rule.bw", { max: X().BW_MAX_DPI })));
   }
 
   // called by the panel whenever pages, scope or settings change
@@ -702,6 +735,7 @@
       buildOpts();   // the "current" mark follows the settings
     }
     if (cmp.ready && cmp.builtDpi !== +$("ixDpi").value) buildTable();
+    if (cmp.ready) $("ixCmpStale").hidden = !cmpStale();
     scheduleEstimate(sc);
   }
   // stop whatever runs (estimate or single-page compare); resolves once it has stopped

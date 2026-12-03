@@ -323,6 +323,7 @@
         <label class="muted small" id="ixFullTestLabel" hidden><input type="checkbox" id="ixFullTest"> <span data-i18n="ix.cmp.fullTest"></span></label>
         <div id="ixBatchResult" hidden>
           <h4 data-i18n="ix.cmp.table"></h4>
+          <p class="muted small" id="ixAdvBase"></p>
             <div class="tablewrap"><table class="ixgrid"><thead id="ixBatchHead"></thead><tbody id="ixBatchBody"></tbody></table></div>
             <div class="ix-legend"><span><i class="hi"></i><span data-i18n="ix.rank2"></span></span><span><i class="mid"></i><span data-i18n="ix.rank1"></span></span><span><i class="lo"></i><span data-i18n="ix.rank0"></span></span><span data-i18n="ix.cmp.legend.batch"></span></div>
             <h4 id="ixBdTitle"></h4>
@@ -335,9 +336,10 @@
         <div class="ix-progress" id="ixCmpProgress" hidden><div></div></div>
         <p class="ix-status" id="ixCmpStatus" aria-live="polite"></p>
         <div id="ixCmpResult" hidden>
+          <p class="banner warn" id="ixCmpStale" hidden data-i18n="ix.cmp.stale1"></p>
           <div class="ix-summary" id="ixCmpSummary"></div>
           <div class="tablewrap"><table class="ixgrid"><thead id="ixCmpHead"></thead><tbody id="ixCmpBody"></tbody></table></div>
-          <div class="ix-legend"><span><i class="hi"></i><span data-i18n="ix.rank2"></span></span><span><i class="mid"></i><span data-i18n="ix.rank1"></span></span><span><i class="lo"></i><span data-i18n="ix.rank0"></span></span><span data-i18n="ix.cmp.legend.single"></span></div>
+          <div class="ix-legend"><span><i class="hi"></i><span data-i18n="ix.rank2"></span></span><span><i class="mid"></i><span data-i18n="ix.rank1"></span></span><span><i class="lo"></i><span data-i18n="ix.rank0"></span></span><span data-i18n="ix.cmp.legend.single"></span><span data-i18n="ix.cmp.legendSel"></span></div>
           <div class="ix-viewer">
             <div><canvas id="ixOverview"></canvas><p class="muted small" data-i18n="ix.cmp.ovHint"></p></div>
             <div><div class="ix-row"><label><span class="lbl" data-i18n="ix.cmp.zoom"></span> <select id="ixZoom"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
