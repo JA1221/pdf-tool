@@ -78,6 +78,32 @@
       return { ...model.addItems(s, [it], at), sel: [it.id] };
     },
 
+    // Reorder the pages in scope (ids; fewer than 2 = all pages) by `order` (array of those
+    // items → new array). They refill the slots they occupied; cuts stay at their positions.
+    reorderScope(s, ids, order) {
+      const h = ids && ids.length > 1 ? has(ids) : () => true;
+      const slots = [];
+      s.items.forEach((it, i) => { if (h(it.id)) slots.push(i); });
+      const moved = order(slots.map(i => s.items[i]));
+      const items = s.items.slice();
+      slots.forEach((i, k) => { items[i] = moved[k]; });
+      const positions = s.cuts.map(c => s.items.findIndex(it => it.id === c)).filter(i => i >= 0);
+      return { ...s, items, cuts: positions.map(i => items[i].id) };
+    },
+
+    reverse: (s, ids) => model.reorderScope(s, ids, arr => arr.slice().reverse()),
+
+    // Duplex scan: first half fronts, second half backs (optionally scanned last-to-first) →
+    // front 1, back 1, front 2, back 2 …
+    interleave(s, ids, backsReversed) {
+      return model.reorderScope(s, ids, arr => {
+        if (arr.length % 2) throw new PE.KeyError("duplex.odd");
+        const n = arr.length / 2, fronts = arr.slice(0, n), backs = arr.slice(n);
+        if (backsReversed) backs.reverse();
+        return fronts.flatMap((f, i) => [f, backs[i]]);
+      });
+    },
+
     toggleCut(s, afterId) {
       const cuts = s.cuts.includes(afterId) ? s.cuts.filter(c => c !== afterId) : [...s.cuts, afterId];
       return { ...s, cuts };
