@@ -204,3 +204,106 @@ def test_labels_follow_reorder(app):
     app.click("#arrangeMenu [data-act=duplex]")
     app.click("#duplexGo")   # L3 A5 L2 A4 L1 A3 A2 A1 ... every page now starts a run
     assert len(app.evaluate(LABELS)) >= 6
+
+
+# ---------- Task 4: image engine (ported converter core) ----------
+from conftest import fx, to_js_b64, from_b64  # noqa: E402
+
+CONV = """
+  const S = {};
+  for (const [name, b64] of Object.entries(args.files))
+    S[name] = await PE.sources.importFile({name, bytes: PE.b64ToBytes(b64)}, async () => args.pw || null);
+  const item = (name, idx = 0, extra = {}) => ({...PE.sources.itemsFor(S[name])[idx], ...extra});
+  const st = args.sig ? await PE.stamps.add({name: 'sig.png', bytes: PE.b64ToBytes(args.sig)}) : null;
+  const items = eval(args.items);
+  const prep = await PE.imgx.prepare(items);
+  const r = await PE.imgx.convert({...prep, numbers: args.numbers || items.map((_, i) => i + 1),
+      total: args.total || items.length, base: args.base || 'x',
+      settings: {fmt: 'orig', dpi: 150, q: 0.85, gray: false, ...(args.settings || {})}}, {thumbs: false});
+  const info = [];
+  for (const o of r.outputs) {
+    const bmp = await createImageBitmap(o.blob), c = new OffscreenCanvas(bmp.width, bmp.height), ctx = c.getContext('2d');
+    ctx.drawImage(bmp, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    let maxChroma = 0;
+    for (let i = 0; i < d.length; i += 4 * 97) maxChroma = Math.max(maxChroma, Math.abs(d[i] - d[i + 1]), Math.abs(d[i + 1] - d[i + 2]));
+    info.push({name: o.name, ext: o.ext, orig: o.orig, w: bmp.width, h: bmp.height, maxChroma,
+               b64: args.bytes ? PE.bytesToB64(new Uint8Array(await o.blob.arrayBuffer())) : null});
+  }
+  return {info, failed: r.failed, origCount: r.origCount};
+"""
+SCAN = {"scan_jpeg_3p.pdf": to_js_b64(fx("scan_jpeg_3p.pdf"))}
+
+
+def conv(hpage, files, items, **kw):
+    return evaljs(hpage, CONV, files=files, items=items, **kw)
+
+
+def test_orig_extracts_exact_jpeg(hpage):
+    r = conv(hpage, SCAN, "[0,1,2].map(i => item('scan_jpeg_3p.pdf', i))", bytes=True)
+    assert [o["orig"] for o in r["info"]] == [True, True, True]   # page 2 has invisible OCR text
+    assert from_b64(r["info"][0]["b64"]) == fx("scan_p1.jpg")
+    assert r["origCount"] == 3 and r["info"][0]["ext"] == "jpg"
+
+
+def test_orig_refused_after_rotate_crop_stamp(hpage):
+    r = conv(hpage, SCAN, """[item('scan_jpeg_3p.pdf', 0, {rot: 90}),
+      item('scan_jpeg_3p.pdf', 0, {crop: {x0: 50, y0: 50, x1: 500, y1: 700}}),
+      item('scan_jpeg_3p.pdf', 0, {stamps: [{imageId: st.id, x: 10, y: 10, w: 150, h: 50, rot: 0}]}),
+      PE.model.newItem({type: 'blank', w: 595, h: 842})]""", sig=to_js_b64(fx("sig_white.png")))
+    i = r["info"]
+    assert [o["orig"] for o in i] == [False, False, False, False]
+    assert i[0]["w"] > i[0]["h"]                                  # rotated landscape
+    assert abs(i[1]["w"] / i[1]["h"] - 450 / 650) < 0.02           # cropped box
+
+
+def test_imported_jpg_renders_as_a4(hpage):
+    r = conv(hpage, {"photo.jpg": to_js_b64(fx("photo.jpg"))}, "[item('photo.jpg', 0)]")
+    o = r["info"][0]
+    assert not o["orig"]
+    assert abs(max(o["w"], o["h"]) / min(o["w"], o["h"]) - 841.89 / 595.28) < 0.01
+
+
+def test_password_source_still_orig(hpage):
+    r = conv(hpage, {"scan_jpeg_enc.pdf": to_js_b64(fx("scan_jpeg_enc.pdf"))}, "[item('scan_jpeg_enc.pdf', 0)]",
+             pw="pw", bytes=True)
+    assert r["info"][0]["orig"] and from_b64(r["info"][0]["b64"]) == fx("scan_p1.jpg")
+
+
+def test_formats_and_gray(hpage):
+    a4 = {"a4_5p.pdf": to_js_b64(fx("a4_5p.pdf"))}
+    exts = {}
+    for f in ("png", "jpg", "auto", "orig"):
+        exts[f] = conv(hpage, a4, "[item('a4_5p.pdf', 0)]", settings={"fmt": f})["info"][0]["ext"]
+    assert exts["png"] == "png" and exts["jpg"] == "jpg" and exts["auto"] in ("png", "jpg") and exts["orig"] in ("png", "jpg")
+    g = conv(hpage, SCAN, "[item('scan_jpeg_3p.pdf', 0)]", settings={"fmt": "orig", "gray": True})["info"][0]
+    assert not g["orig"] and g["maxChroma"] <= 3                # colour original → rendered in gray
+    c = conv(hpage, SCAN, "[item('scan_jpeg_3p.pdf', 0)]", settings={"fmt": "png"})["info"][0]
+    assert c["maxChroma"] > 3
+
+
+def test_orig_skipped_when_far_above_dpi(hpage):
+    r = conv(hpage, SCAN, "[item('scan_jpeg_3p.pdf', 0)]", settings={"dpi": 72})
+    assert not r["info"][0]["orig"]                                # 150 dpi original > 2 × 72
+
+
+def test_names_use_wall_numbers(hpage):
+    r = conv(hpage, {"a4_5p.pdf": to_js_b64(fx("a4_5p.pdf"))}, "[0, 1, 2].map(i => item('a4_5p.pdf', i))",
+             numbers=[3, 7, 9], total=12, base="報告", settings={"fmt": "jpg", "dpi": 100})
+    assert [o["name"] for o in r["info"]] == ["報告_p03.jpg", "報告_p07.jpg", "報告_p09.jpg"]
+
+
+def test_grade_helpers_match_old_tool(hpage):
+    r = evaljs(hpage, """
+      const X = PE.imgx;
+      const ranks = [[Infinity, 30], [41, 50], [36, 45], [30, 31.5], [30, 33], [30, 40]].map(([p, b]) => X.gradeRank(p, b));
+      const rec = X.pickRec([{k: 'a', v: {id: 'png'}, size: 100, ok: true}, {k: 'b', v: {id: 'j90', q: .9}, size: 50, ok: true},
+                             {k: 'c', v: {id: 'j80', q: .8}, size: 48, ok: true}, {k: 'd', v: {id: 'j50', q: .5}, size: 10, ok: false}]);
+      const p = {j95: 45, j90: 44, j85: 42.5, j80: 38, j75: 41, j70: 39, j60: 36, j50: 30};
+      const byId = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, {psnr: v}]));
+      return {ranks, rec, jr: X.jpgRanks(byId, 45), consts: [X.GRADE, X.SIZE_SLACK, X.SAMPLE_MAX, X.ORIG_MAX_RATIO, X.BASE_ID, X.DPIS]};
+    """)
+    assert r["ranks"] == [2, 2, 1, 2, 1, 0]
+    assert r["rec"] == "b"
+    assert r["jr"] == {"j95": 2, "j90": 2, "j85": 2, "j80": 1, "j75": 1, "j70": 1, "j60": 1, "j50": 0}
+    assert r["consts"] == [{"hiAbs": 40, "midAbs": 35, "hiGap": 2, "midGap": 4}, 0.05, 30, 2, "j95", [100, 150, 200, 300]]

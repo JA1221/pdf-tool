@@ -18,7 +18,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 FX = ROOT / "tests" / "fixtures" / "out"
 BUILT = ROOT / "PDF編輯器.html"
-SRC_ORDER = ["core", "i18n", "engine", "model", "sources", "render", "stamps", "overlays", "export",
+SRC_ORDER = ["core", "i18n", "engine", "model", "sources", "render", "stamps", "overlays", "export", "imgx",
              "deliver", "ui-dialogs", "ui-viewer", "ui-wall", "app"]
 
 

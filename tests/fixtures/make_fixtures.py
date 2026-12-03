@@ -183,8 +183,56 @@ def images():
     sig.save(OUT / "sig_white.png")
 
 
+def raw_pdf(objs):
+    """Write objects (bytes bodies, numbered from 1; object 1 is the catalog) as a classic-xref PDF."""
+    out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offs = []
+    for i, body in enumerate(objs, 1):
+        offs.append(len(out))
+        out += f"{i} 0 obj\n".encode() + body + b"\nendobj\n"
+    x = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode()
+    out += b"".join(f"{o:010d} 00000 n \n".encode() for o in offs)
+    out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF\n".encode()
+    return bytes(out)
+
+
+def scan_jpeg():
+    """A 'scanner' PDF: each A4 page is one full-page baseline JPEG (150 dpi). Page 2 also carries
+    invisible OCR text (3 Tr), as scanner software adds. Also writes page 1's JPEG and an
+    AES-256 encrypted copy (user password 'pw')."""
+    w, h = 1240, 1754
+    jpgs = []
+    for k, col in enumerate([(250, 245, 235), (235, 245, 250), (245, 250, 235)]):
+        im = Image.new("RGB", (w, h), col)
+        d = ImageDraw.Draw(im)
+        for y in range(120, h - 120, 60):
+            d.line([(120, y), (w - 120 - (y * 7 + k * 50) % 400, y)], fill=(40, 40, 60), width=6)
+        d.rectangle([60, 60, 200, 200], fill=(0, 0, 0))
+        b = io.BytesIO(); im.save(b, "JPEG", quality=80); jpgs.append(b.getvalue())
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>", None, b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    kids = []
+    for k, j in enumerate(jpgs):
+        n = len(objs) + 1  # page, content, image
+        kids.append(f"{n} 0 R")
+        content = f"q {A4[0]} 0 0 {A4[1]} 0 0 cm /Im0 Do Q".encode()
+        if k == 1:
+            content += b"\nBT 3 Tr /F1 12 Tf 72 700 Td (Scanned text) Tj ET"
+        objs.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {A4[0]} {A4[1]}] /Contents {n + 1} 0 R "
+                    f"/Resources << /XObject << /Im0 {n + 2} 0 R >> /Font << /F1 3 0 R >> >> >>".encode())
+        objs.append(f"<< /Length {len(content)} >>\nstream\n".encode() + content + b"\nendstream")
+        objs.append(f"<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceRGB "
+                    f"/BitsPerComponent 8 /Filter /DCTDecode /Length {len(j)} >>\nstream\n".encode() + j + b"\nendstream")
+    objs[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {len(kids)} >>".encode()
+    (OUT / "scan_jpeg_3p.pdf").write_bytes(raw_pdf(objs))
+    (OUT / "scan_p1.jpg").write_bytes(jpgs[0])
+    save(fitz.open(OUT / "scan_jpeg_3p.pdf"), "scan_jpeg_enc.pdf", encryption=fitz.PDF_ENCRYPT_AES_256,
+         owner_pw="owner-pw", user_pw="pw")
+
+
 def main():
     OUT.mkdir(exist_ok=True)
+    scan_jpeg()
     save(labelled([f"A{i}" for i in range(1, 6)]), "a4_5p.pdf")
     save(labelled([f"B{i}" for i in range(1, 4)], LETTER_LAND), "letter_land_3p.pdf")
     rotated_inherit()

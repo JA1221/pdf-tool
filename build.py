@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 SRC, VENDOR = ROOT / "src", ROOT / "vendor"
 OUT = ROOT / "PDF編輯器.html"
 MAX = 5 * 1024 * 1024
-ORDER = ["core", "i18n", "engine", "model", "sources", "render", "stamps", "overlays", "export",
+ORDER = ["core", "i18n", "engine", "model", "sources", "render", "stamps", "overlays", "export", "imgx",
          "deliver", "ui-dialogs", "ui-viewer", "ui-wall", "app"]
 
 
