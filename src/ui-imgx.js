@@ -1,0 +1,329 @@
+// ui-imgx.js — "Convert to images" panel (the former PDF轉圖片工具.html, working on wall pages)
+"use strict";
+(() => {
+  const PE = window.PE;
+  const $ = PE.$, t = (k, v) => PE.i18n.t(k, v);
+  const X = () => PE.imgx;
+  const radio = name => (document.querySelector(`input[name=${name}]:checked`) || {}).value;
+  const panel = () => $("imgPanel");
+
+  // ---------- settings (remembered) ----------
+  const KEY = "pe.imgx";
+  const DEFAULTS = { fmt: "orig", dpi: "200", q: "85", color: "rgb" };
+  const FIELDS = { fmt: "ixFmt", dpi: "ixDpi", q: "ixQ", color: "ixColor" };
+  function applySettings(o) {
+    for (const [k, id] of Object.entries(FIELDS)) {
+      $(id).value = k in o ? o[k] : DEFAULTS[k];
+      if (!$(id).value) $(id).value = DEFAULTS[k];   // stored value no longer valid
+    }
+  }
+  function saveSettings() {
+    try { localStorage.setItem(KEY, JSON.stringify(rawSettings())); } catch { /* storage unavailable */ }
+  }
+  const rawSettings = () => Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, $(id).value]));
+  // what the engine takes
+  const settings = () => { const r = rawSettings(); return { fmt: r.fmt, dpi: +r.dpi, q: r.q / 100, gray: r.color === "gray" }; };
+  function settingsLabel(s = settings()) {
+    return t("ix.lbl." + s.fmt, { dpi: s.dpi, q: Math.round(s.q * 100) }) + (s.gray ? t("ix.lbl.gray") : "");
+  }
+  const isDefault = () => Object.entries(DEFAULTS).every(([k, v]) => $(FIELDS[k]).value === v);
+
+  // ---------- scope ----------
+  function pagesFromText(text, n) {
+    if (!text.trim()) return null;
+    try {
+      const set = new Set(PE.model.parseRanges(text, n).flat());
+      return [...set].sort((a, b) => a - b);
+    } catch { return null; }
+  }
+  // → {items, numbers (wall page numbers), total, bad}
+  function scope() {
+    const s = PE.app.state(), all = s.items, mode = radio("ixScope");
+    let idx;
+    if (mode === "sel") { const sel = new Set(s.sel); idx = all.map((it, i) => (sel.has(it.id) ? i : -1)).filter(i => i >= 0); }
+    else if (mode === "pages") idx = pagesFromText($("ixPages").value, all.length);
+    else idx = all.map((_, i) => i);
+    if (!idx) return { items: [], numbers: [], total: all.length, bad: true };
+    return { items: idx.map(i => all[i]), numbers: idx.map(i => i + 1), total: all.length, bad: false };
+  }
+  // results are "stale" when the pages (or their edits), the range or the settings changed
+  const jobKey = (sc, s) => JSON.stringify([sc.numbers, sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]), s]);
+
+  // ---------- state ----------
+  const S = { running: false, cancel: false, job: null, comparing: false };
+  // job = {key, base, settings, outputs: [], slots: Map(page → el), partial, meta}
+
+  function status(text, err = false) {
+    $("ixStatus").textContent = text;
+    $("ixStatus").classList.toggle("err", !!err);
+  }
+  function progress(el, f) {
+    el.hidden = f == null;
+    if (f != null) el.firstElementChild.style.width = `${(Math.min(1, f) * 100).toFixed(1)}%`;
+  }
+
+  // ---------- source resolution hint ----------
+  let hintToken = 0;
+  async function updateDpiHint(sc) {
+    const token = ++hintToken;
+    const pdfItems = sc.items.filter(it => it.src.type === "pdf");
+    const k = Math.min(pdfItems.length, 12), dpis = [];
+    for (let i = 0; i < k; i++) {
+      const it = pdfItems[Math.floor((i + 0.5) * pdfItems.length / k)], src = PE.sources.get(it.src.sourceId);
+      const pg = src && src.pages[it.src.index];
+      if (pg) { const d = await X().imageDpi(src.bytes, it.src.index, pg.w, pg.h); if (d) dpis.push(d); }
+      if (token !== hintToken) return;
+    }
+    const el = $("ixDpiHint");
+    if (!dpis.length) { el.textContent = ""; return; }
+    const r5 = v => Math.round(v / 5) * 5, min = r5(Math.min(...dpis)), max = r5(Math.max(...dpis));
+    el.textContent = t("ix.hint.srcDpi", { dpi: min === max ? `${max} DPI` : `${min}–${max} DPI` }) +
+      (+$("ixDpi").value > max ? t("ix.hint.noSharper") : "");
+  }
+
+  // ---------- UI state ----------
+  function update() {
+    if (!panel().open) return;
+    const s = PE.app.state(), n = s.items.length, nSel = s.sel.length;
+    $("ixScopeAll").textContent = t("ix.scope.all", { n });
+    $("ixScopeSel").textContent = nSel ? t("ix.scope.sel", { n: nSel }) : t("ix.scope.selNone");
+    const selRadio = document.querySelector("input[name=ixScope][value=sel]");
+    selRadio.disabled = !nSel;
+    if (selRadio.checked && !nSel) document.querySelector("input[name=ixScope][value=all]").checked = true;
+    const sc = scope(), set = settings(), key = jobKey(sc, set), job = S.job, fresh = job && job.key === key;
+    $("ixPages").classList.toggle("invalid", radio("ixScope") === "pages" && sc.bad);
+    // format-dependent labels and hints
+    const orig = set.fmt === "orig";
+    $("ixQv").textContent = $("ixQ").value;
+    $("ixDpiText").textContent = t(orig ? "ix.dpiOther" : "ix.dpi");
+    $("ixQText").textContent = t(orig ? "ix.qOther" : "ix.q");
+    $("ixQLabel").classList.toggle("dim", set.fmt === "png");
+    $("ixFmtHint").textContent = set.fmt === "jpg" ? "" : t("ix.hint." + set.fmt);
+    $("ixFmtHint").title = orig ? t("ix.hint.origTip", { r: X().ORIG_MAX_RATIO }) : "";
+    updateDpiHint(sc);
+    // buttons
+    const b = $("ixConvert");
+    b.textContent = S.running ? t("ix.converting") : fresh && !job.partial ? t("ix.done") : job ? t("ix.reconvert") : t("ix.convert");
+    b.disabled = S.running || S.comparing || sc.bad || !sc.items.length || (fresh && !job.partial);
+    $("ixCancel").hidden = !S.running;
+    $("ixFindBest").disabled = S.running || S.comparing || sc.bad || !sc.items.length;
+    $("ixReset").disabled = S.running;
+    // results
+    $("ixResultsCard").hidden = !job;
+    $("ixStale").hidden = !job || S.running || fresh;
+    const outs = job ? job.outputs : [];
+    $("ixZip").disabled = $("ixDir").disabled = S.running || !outs.length;
+    $("ixResultsInfo").textContent = outs.length ? t("ix.resultsInfo", { n: outs.length, size: X().fmtSize(outs.reduce((a, o) => a + o.blob.size, 0)) }) : "";
+    const many = job && job.slots.size > 12;
+    $("ixResults").classList.toggle("all", !many || !!job.showAll);
+    $("ixShowAll").hidden = !many || !!job.showAll;
+    if (many) $("ixShowAll").textContent = t("ix.showAll", { n: job.slots.size });
+    if (PE.imgxCompare) PE.imgxCompare.update(sc);
+  }
+
+  // ---------- results ----------
+  function dropJob() {
+    const job = S.job;
+    if ($("ixLb").open) $("ixLb").close();
+    if (job) for (const o of job.outputs) URL.revokeObjectURL(o.url);
+    S.job = null;
+    $("ixResults").replaceChildren();
+  }
+  const outLabel = o => `${t("ix.page", { n: o.page })} · ${o.orig ? t("ix.orig") : o.ext.toUpperCase()} · ${X().fmtSize(o.blob.size)}`;
+  function fillSlot(job, o) {
+    const slot = job.slots.get(o.page);
+    o.url = URL.createObjectURL(o.blob);
+    job.outputs.push(o);
+    job.outputs.sort((a, b) => a.index - b.index);
+    slot.className = "ixthumb" + (o.orig ? " orig" : "");
+    slot.replaceChildren();
+    let img;
+    if (o.thumb) {
+      img = document.createElement("canvas");
+      img.width = o.thumb.width; img.height = o.thumb.height;
+      img.getContext("2d").drawImage(o.thumb, 0, 0);
+      o.thumb.close(); o.thumb = null;
+    } else {
+      img = document.createElement("img");
+      img.src = o.url; img.alt = ""; img.decoding = "async";
+    }
+    img.className = "pv"; img.tabIndex = 0; img.setAttribute("role", "button");
+    img.addEventListener("click", () => openLb(job.outputs.indexOf(o)));
+    img.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLb(job.outputs.indexOf(o)); } });
+    const info = document.createElement("div");
+    info.className = "t-info";
+    const a = document.createElement("a");
+    a.href = o.url; a.download = o.name; a.className = "dl";
+    slot.append(img, info, a);
+    labelSlot(o, slot);
+    update();
+  }
+  function labelSlot(o, slot) {
+    slot.querySelector(".t-info").textContent = outLabel(o);
+    slot.querySelector(".pv").title = t("ix.zoomHint");
+    slot.querySelector(".pv").setAttribute("aria-label", outLabel(o));
+    slot.querySelector(".dl").textContent = t("ix.download");
+  }
+  function failSlot(job, page) {
+    const slot = job.slots.get(page);
+    slot.className = "ixthumb failed";
+    slot.textContent = t("ix.pageFailed", { n: page });
+  }
+  function metaText(job) {
+    const n = job.outputs.length, oc = job.outputs.filter(o => o.orig).length;
+    const origNote = job.settings.fmt !== "orig" || !oc ? "" : " · " + (oc === n ? t("ix.origAll") : t("ix.origSome", { a: oc, b: n - oc }));
+    return settingsLabel(job.settings) + origNote + (job.clamped ? " · " + t("ix.clamped") : "");
+  }
+
+  async function convert() {
+    if (S.running || S.comparing) return;
+    const sc = scope();
+    if (sc.bad || !sc.items.length) return;
+    const set = settings(), key = jobKey(sc, set), base = PE.export.defaultBaseName(PE.app.state().items);
+    dropJob();
+    const job = S.job = { key, base, settings: set, outputs: [], slots: new Map(), partial: true, showAll: false, clamped: false };
+    for (const n of sc.numbers) {
+      const d = document.createElement("div");
+      d.className = "ixthumb pending";
+      d.textContent = t("ix.page", { n });
+      job.slots.set(n, d);
+    }
+    $("ixResults").replaceChildren(...job.slots.values());
+    $("ixMeta").textContent = settingsLabel(set);
+    S.running = true; S.cancel = false;
+    update();
+    status(t("ix.preparing"));
+    progress($("ixProgress"), 0);
+    const t0 = performance.now();
+    let done = 0;
+    try {
+      const prep = await X().prepare(sc.items);
+      const r = await X().convert({ ...prep, numbers: sc.numbers, total: sc.total, base, settings: set }, {
+        onItem: o => fillSlot(job, o),
+        onFail: page => failSlot(job, page),
+        onProgress: (d, n) => { done = d; if (!S.cancel) status(t("ix.progress", { done: d, n })); progress($("ixProgress"), d / n); },
+        isCancelled: () => S.cancel,
+      });
+      job.clamped = r.clamped;
+      job.partial = r.cancelled || r.failed.length > 0;
+      const secs = ((performance.now() - t0) / 1000).toFixed(1);
+      if (r.cancelled) status(t("ix.cancelled", { done: r.outputs.length, n: sc.items.length }));
+      else if (r.failed.length) status(t("ix.someFailed", { pages: r.failed.join(t("duplex.sep")) }), true);
+      else status(t("ix.finished", { n: r.outputs.length, secs }));
+    } catch (e) {
+      console.error(e);
+      job.partial = true;
+      status(t("ix.failed", { msg: PE.i18n.err(e) }), true);
+    }
+    for (const [, el] of job.slots) if (el.classList.contains("pending")) el.remove();
+    $("ixMeta").textContent = metaText(job);
+    S.running = false;
+    progress($("ixProgress"), null);
+    update();
+  }
+
+  // ---------- downloads ----------
+  async function downloadZip() {
+    const job = S.job;
+    if (!job || !job.outputs.length || S.running) return;
+    $("ixZip").disabled = true;
+    try {
+      status(t("ix.zipping"));
+      const blob = await PE.deliver.zip(job.outputs.map(o => ({ name: o.name, blob: o.blob })));
+      const name = `${job.base}_images.zip`;
+      PE.deliver.download(name, blob);
+      status(t("ix.zipped", { name, size: X().fmtSize(blob.size) }));
+    } catch (e) {
+      status(t("ix.failed", { msg: PE.i18n.err(e) }), true);
+    }
+    update();
+  }
+  async function saveToFolder() {
+    const job = S.job;
+    if (!job || !job.outputs.length || S.running) return;
+    let dir;
+    try { dir = await window.showDirectoryPicker({ mode: "readwrite" }); } catch { return; }   // cancelled
+    $("ixDir").disabled = true;
+    try {
+      let i = 0;
+      for (const o of job.outputs) {
+        status(t("ix.saving", { i: ++i, n: job.outputs.length }));
+        const h = await dir.getFileHandle(o.name, { create: true });
+        const w = await h.createWritable();
+        await w.write(o.blob); await w.close();
+      }
+      status(t("ix.saved", { n: job.outputs.length, dir: dir.name }));
+    } catch (e) {
+      status(t("ix.saveFailed", { msg: (e && e.message) || String(e) }), true);
+    }
+    update();
+  }
+
+  // ---------- lightbox ----------
+  let lbIndex = 0;
+  function openLb(i) {
+    if (!S.job || i < 0) return;
+    showLb(i);
+    if (!$("ixLb").open) $("ixLb").showModal();
+  }
+  function showLb(i) {
+    const list = S.job ? S.job.outputs : [];
+    if (!list.length) return;
+    lbIndex = (i + list.length) % list.length;
+    const o = list[lbIndex];
+    $("ixLbImg").src = o.url;
+    const kind = o.orig ? t("ix.origLong", { dpi: Math.round(o.origDpi) }) : o.ext.toUpperCase();
+    $("ixLbCap").textContent = `${lbIndex + 1}/${list.length} · ${t("ix.page", { n: o.page })} · ${kind} · ${X().fmtSize(o.blob.size)}`;
+    $("ixLbDl").href = o.url; $("ixLbDl").download = o.name;
+    $("ixLbPrev").hidden = $("ixLbNext").hidden = list.length < 2;
+  }
+
+  // ---------- open / close ----------
+  function open() {
+    if (PE.dialogs.isBusy() || !PE.app.state().items.length || panel().open) return;
+    const s = PE.app.state();
+    document.querySelector(`input[name=ixScope][value=${s.sel.length ? "sel" : "all"}]`).checked = true;
+    panel().showModal();
+    update();
+    if (!S.job && !S.running && !isDefault()) status(t("ix.restored", { label: settingsLabel() }));
+    else if (!S.running) status("");
+  }
+  function close() { if (panel().open) panel().close(); }
+
+  function bind() {
+    try { applySettings(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { applySettings({}); }
+    $("btnImages").addEventListener("click", open);
+    $("ixClose").addEventListener("click", close);
+    // closing stops a running conversion (finished pages are kept)
+    panel().addEventListener("close", () => { if (S.running) S.cancel = true; if (PE.imgxCompare) PE.imgxCompare.cancel(); });
+    for (const id of Object.values(FIELDS)) $(id).addEventListener("input", () => { saveSettings(); update(); });
+    document.querySelectorAll("input[name=ixScope]").forEach(r => r.addEventListener("change", update));
+    $("ixPages").addEventListener("input", () => { document.querySelector("input[name=ixScope][value=pages]").checked = true; update(); });
+    $("ixPages").addEventListener("focus", () => { if ($("ixPages").value) { document.querySelector("input[name=ixScope][value=pages]").checked = true; update(); } });
+    $("ixReset").addEventListener("click", () => { applySettings({}); saveSettings(); update(); status(t("ix.resetDone", { label: settingsLabel() })); });
+    $("ixConvert").addEventListener("click", convert);
+    $("ixCancel").addEventListener("click", () => { if (S.running) { S.cancel = true; status(t("ix.cancelling")); } });
+    $("ixZip").addEventListener("click", downloadZip);
+    if ("showDirectoryPicker" in window) { $("ixDir").hidden = false; $("ixDir").addEventListener("click", saveToFolder); }
+    $("ixShowAll").addEventListener("click", () => { if (S.job) S.job.showAll = true; update(); });
+    $("ixLbPrev").addEventListener("click", () => showLb(lbIndex - 1));
+    $("ixLbNext").addEventListener("click", () => showLb(lbIndex + 1));
+    $("ixLbClose").addEventListener("click", () => $("ixLb").close());
+    $("ixLb").addEventListener("click", e => { if (e.target.classList.contains("ixlb-img")) $("ixLb").close(); });
+    $("ixLb").addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") { e.preventDefault(); showLb(lbIndex - 1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); showLb(lbIndex + 1); }
+    });
+    document.addEventListener("pe:state", update);
+    document.addEventListener("pe:lang", () => {
+      if (S.job) {
+        for (const o of S.job.outputs) { const sl = S.job.slots.get(o.page); if (sl && sl.querySelector(".t-info")) labelSlot(o, sl); }
+        $("ixMeta").textContent = S.running ? settingsLabel(S.job.settings) : metaText(S.job);
+      }
+      update();
+    });
+  }
+
+  PE.imgxUI = { open, close, bind, update, scope, settings, rawSettings, applySettings, saveSettings, convert, status, progress,
+    isRunning: () => S.running, state: S, setComparing: v => { S.comparing = v; update(); } };
+})();

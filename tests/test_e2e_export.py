@@ -177,18 +177,19 @@ def test_images_export_zip(app, tmp_path):
     app.locator("#wall .thumb").nth(0).click()
     app.locator("#wall .thumb").nth(2).click(modifiers=["Shift"])
     app.click("#btnImages")
-    app.wait_for_selector("#imagesDialog[open]")
-    assert "3" in app.inner_text("#imgScope")
-    app.check("input[name=imgFmt][value=png]")
-    app.select_option("#imgDpi", "150")
-    app.check("input[name=imgDeliver][value=zip]")
+    app.wait_for_selector("#imgPanel[open]")
+    assert "3" in app.inner_text("label:has(input[name=ixScope][value=sel])")
+    app.select_option("#ixFmt", "png")
+    app.select_option("#ixDpi", "150")
+    app.click("#ixConvert")
+    app.wait_for_function("document.querySelectorAll('#ixResults .ixthumb:not(.pending)').length === 3", timeout=60000)
     with app.expect_download() as dl:
-        app.click("#btnDoImages")
+        app.click("#ixZip")
     p = tmp_path / dl.value.suggested_filename
     dl.value.save_as(p)
     z = zipfile.ZipFile(p)
-    assert z.namelist() == ["a4_5p_p1.png", "a4_5p_p2.png", "a4_5p_p3.png"]
-    assert abs(Image.open(io.BytesIO(z.read("a4_5p_p1.png"))).size[0] - 1240) <= 2
+    assert z.namelist() == ["a4_5p_p01.png", "a4_5p_p02.png", "a4_5p_p03.png"]
+    assert abs(Image.open(io.BytesIO(z.read("a4_5p_p01.png"))).size[0] - 1240) <= 2
 
 
 def test_english_ui_full_flow(app, tmp_path):

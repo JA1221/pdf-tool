@@ -324,6 +324,55 @@ body.kbd .thumb.cursor .paper { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px col
 .thumb .srclabel[hidden] { display: none; }
 .thumb .srclabel .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .thumb .srclabel .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- convert to images (full-window panel) ---------- */
+dialog.ixpanel { border: 0; padding: 0; margin: 0; width: 100vw; height: 100vh; max-width: none; max-height: none;
+  background: var(--bg); color: var(--text); display: none; flex-direction: column; }
+dialog.ixpanel[open] { display: flex; }
+.ix-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px;
+  background: var(--card); border-bottom: 1px solid var(--line); }
+.ix-top h2 { margin: 0; font-size: 18px; }
+.ix-body { flex: 1; overflow: auto; padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 14px; }
+.ix-body > * { width: 100%; max-width: 1180px; margin: 0 auto; }
+.ix-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+.ix-card[hidden] { display: none; }
+.ix-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.ix-head h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ix-card .step { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent); color: #fff; font-size: 12px; }
+.ix-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }
+.ix-row label { display: inline-flex; align-items: center; gap: 6px; }
+.ix-row .lbl { color: var(--muted); font-size: 13px; }
+.ix-row label.dim { opacity: .45; }
+#ixPages { width: 150px; }
+#ixPages.invalid, .ix-card input.invalid { border-color: var(--bad); background: var(--bad-soft); }
+button.link { background: transparent; color: var(--accent); padding: 2px 4px; }
+button.link:hover:not(:disabled) { text-decoration: underline; filter: none; }
+.ix-progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.ix-progress[hidden] { display: none; }
+.ix-progress > div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+.ix-status { margin: 8px 0 0; font-size: 13px; color: var(--muted); min-height: 1.2em; }
+.ix-status.err { color: var(--bad); }
+.banner.warn { background: var(--mid-soft); color: var(--mid); margin: 6px 0; }
+#ixResults { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 8px; }
+#ixResults:not(.all) .ixthumb:nth-child(n+13) { display: none; }
+.ixthumb { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.ixthumb.pending, .ixthumb.failed { min-height: 120px; border: 1px dashed var(--line); border-radius: 8px; display: grid; place-items: center; }
+.ixthumb.failed { color: var(--bad); border-color: var(--bad); }
+.ixthumb .pv { width: 100%; height: auto; max-height: 220px; object-fit: contain; background: #fff; border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.2); cursor: zoom-in; }
+.ixthumb.orig .t-info::before { content: "● "; color: var(--good); }
+.ixthumb a.dl { color: var(--accent); }
+a.btnlike { display: inline-block; padding: 7px 14px; border-radius: 9px; text-decoration: none; color: inherit; }
+dialog.ixlb { border: 0; padding: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; background: rgba(12,14,18,.94); color: #eef1f6; }
+dialog.ixlb[open] { display: flex; flex-direction: column; }
+.ixlb-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 16px; font-size: 14px; }
+.ixlb-top button.plain, .ixlb-top a { color: #eef1f6; border-color: rgba(255,255,255,.3); }
+.ixlb-img { flex: 1; min-height: 0; display: grid; place-items: center; position: relative; padding: 0 56px 16px; }
+.ixlb-img img { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; }
+.ixlb-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.12); color: #fff; font-size: 28px; width: 42px; height: 56px; }
+.ixlb-nav.prev { left: 8px; } .ixlb-nav.next { right: 8px; }
+.ixlb-nav[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -585,27 +634,76 @@ body.kbd .thumb.cursor .paper { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px col
     <button id="btnDoExport" data-i18n="ex.go"></button>
   </div>
 </dialog>
-<dialog id="imagesDialog" class="dlg small-dlg">
-  <h2 data-i18n="im.title"></h2>
-  <p id="imgScope" class="muted"></p>
-  <fieldset>
-    <legend data-i18n="im.format"></legend>
-    <label class="opt"><input type="radio" name="imgFmt" value="png" checked> PNG <span class="muted small" data-i18n="im.png"></span></label>
-    <label class="opt"><input type="radio" name="imgFmt" value="jpeg"> JPG <span class="muted small" data-i18n="im.jpg"></span></label>
-  </fieldset>
-  <fieldset>
-    <legend data-i18n="im.dpi"></legend>
-    <select id="imgDpi"><option value="72" data-i18n="im.dpi72"></option><option value="150" selected data-i18n="im.dpi150"></option><option value="300" data-i18n="im.dpi300"></option></select>
-  </fieldset>
-  <fieldset id="imgDeliverRow">
-    <legend data-i18n="ex.deliver"></legend>
-    <label class="opt"><input type="radio" name="imgDeliver" value="zip" checked> <span data-i18n="ex.deliver.zip"></span></label>
-    <label class="opt"><input type="radio" name="imgDeliver" value="each"> <span data-i18n="ex.deliver.each"></span></label>
-  </fieldset>
-  <div class="dlg-actions">
-    <button id="imagesCancel" class="plain" data-i18n="btn.cancel"></button>
-    <button id="btnDoImages" data-i18n="im.go"></button>
+<dialog id="imgPanel" class="ixpanel" aria-labelledby="ixTitle">
+  <div class="ix-top">
+    <h2 id="ixTitle" data-i18n="ix.title"></h2>
+    <button id="ixClose" class="plain" data-i18n="ix.close"></button>
   </div>
+  <div class="ix-body">
+    <section class="ix-card" aria-labelledby="ixSetH">
+      <div class="ix-head"><h3 id="ixSetH"><span class="step">1</span><span data-i18n="ix.settings"></span></h3>
+        <button id="ixReset" class="link" data-i18n="ix.reset"></button></div>
+      <div class="ix-row ix-scope" role="radiogroup" data-i18n-aria="ix.scope">
+        <span class="lbl" data-i18n="ix.scope"></span>
+        <label><input type="radio" name="ixScope" value="all"> <span id="ixScopeAll"></span></label>
+        <label><input type="radio" name="ixScope" value="sel"> <span id="ixScopeSel"></span></label>
+        <label><input type="radio" name="ixScope" value="pages"> <span data-i18n="ix.scope.pages"></span></label>
+        <input id="ixPages" type="text" autocomplete="off" data-i18n-placeholder="ix.pagesPh" data-i18n-aria="ix.scope.pages">
+      </div>
+      <div class="ix-row">
+        <label><span class="lbl" data-i18n="ix.fmt"></span>
+          <select id="ixFmt">
+            <option value="orig" data-i18n="ix.fmt.orig"></option>
+            <option value="jpg">JPG</option>
+            <option value="png">PNG</option>
+            <option value="auto" data-i18n="ix.fmt.auto"></option>
+          </select></label>
+        <label><span class="lbl" id="ixDpiText"></span>
+          <select id="ixDpi">
+            <option value="100" data-i18n="ix.dpi.100"></option>
+            <option value="150" data-i18n="ix.dpi.150"></option>
+            <option value="200" data-i18n="ix.dpi.200"></option>
+            <option value="300" data-i18n="ix.dpi.300"></option>
+          </select></label>
+        <label id="ixQLabel"><span class="lbl" id="ixQText"></span>
+          <input id="ixQ" type="range" min="50" max="100" step="5"> <output id="ixQv"></output></label>
+        <label><span class="lbl" data-i18n="ix.color"></span>
+          <select id="ixColor">
+            <option value="rgb" data-i18n="ix.color.rgb"></option>
+            <option value="gray" data-i18n="ix.color.gray"></option>
+          </select></label>
+      </div>
+      <p class="muted small"><span id="ixFmtHint"></span> <span id="ixDpiHint"></span></p>
+      <div class="ix-row">
+        <button id="ixConvert"></button>
+        <button id="ixCancel" class="plain danger-text" data-i18n="ix.cancel" hidden></button>
+        <button id="ixFindBest" class="plain" data-i18n="ix.findBest" data-i18n-title="ix.findBestTip"></button>
+      </div>
+      <div class="ix-progress" id="ixProgress" hidden><div></div></div>
+      <p class="ix-status" id="ixStatus" aria-live="polite"></p>
+    </section>
+    <section class="ix-card" id="ixCompare" aria-labelledby="ixCmpH" hidden></section>
+    <section class="ix-card" id="ixResultsCard" aria-labelledby="ixResH" hidden>
+      <div class="ix-head"><h3 id="ixResH"><span class="step">3</span><span data-i18n="ix.results"></span>
+        <span class="muted small" id="ixResultsInfo"></span></h3>
+        <div class="ix-row"><button id="ixZip" data-i18n="ix.zip"></button><button id="ixDir" class="plain" data-i18n="ix.dir" hidden></button></div>
+      </div>
+      <p class="banner warn" id="ixStale" hidden data-i18n="ix.stale"></p>
+      <p class="muted small" id="ixMeta"></p>
+      <div id="ixResults"></div>
+      <button id="ixShowAll" class="link" hidden></button>
+    </section>
+  </div>
+  <dialog id="ixLb" class="ixlb">
+    <div class="ixlb-top"><span id="ixLbCap"></span>
+      <span class="ix-row"><a id="ixLbDl" class="btnlike plain" data-i18n="ix.download"></a>
+      <button id="ixLbClose" class="plain" data-i18n="ix.close"></button></span></div>
+    <div class="ixlb-img">
+      <button class="ixlb-nav prev" id="ixLbPrev" data-i18n-aria="ix.prev">‹</button>
+      <img id="ixLbImg" alt="">
+      <button class="ixlb-nav next" id="ixLbNext" data-i18n-aria="ix.next">›</button>
+    </div>
+  </dialog>
 </dialog>
 <dialog id="confirmDialog" class="dlg small-dlg">
   <p id="confirmMsg"></p>
@@ -1641,7 +1739,7 @@ window.PE = window.PE || {};
       "duplex.preview": "會排成第 {list} 頁", "duplex.sep": "、",
       "duplex.odd": "目前是 {n} 頁（奇數）。正面和背面的頁數要一樣，請先確認有沒有少掃或多掃。", "duplex.go": "合併",
       "btn.delete": "刪除", "btn.selAll": "全選", "btn.selOdd": "選奇數頁", "btn.selEven": "選偶數頁",
-      "btn.images": "輸出圖片", "btn.export": "輸出 PDF", "btn.chooseFiles": "選擇檔案",
+      "btn.images": "轉成圖片", "btn.export": "輸出 PDF", "btn.chooseFiles": "選擇檔案",
       "btn.skipFile": "略過這個檔案", "btn.unlock": "解鎖", "btn.cancel": "取消", "btn.ok": "確定", "btn.close": "關閉", "btn.remove": "移除",
       "tip.import": "加入 PDF 或圖片（也可以直接拖進視窗）", "tip.rotL": "選取的頁面向左轉 90°", "tip.rotR": "選取的頁面向右轉 90°",
       "tip.delete": "刪除選取的頁面（Delete）",
@@ -1706,10 +1804,32 @@ window.PE = window.PE || {};
       "compress.warning": "壓縮會把每一頁轉成圖片：畫質會下降，文字也無法再選取或搜尋。原始檔案不受影響。",
       "ex.go": "輸出", "ex.busy": "正在產生 PDF…", "ex.busyFile": "正在產生 {name}（{i}/{n}）…",
       "ex.doneOne": "已輸出「{name}」", "ex.doneMany": "已輸出 {n} 個檔案", "ex.failed": "輸出失敗：{msg}",
-      "im.title": "輸出成圖片", "im.scopeSel": "將輸出選取的 {n} 頁。", "im.scopeAll": "目前沒有選取頁面，將輸出全部 {n} 頁。",
-      "im.format": "格式", "im.png": "清晰、檔案較大", "im.jpg": "檔案較小", "im.dpi": "解析度",
-      "im.dpi72": "72 dpi（螢幕瀏覽）", "im.dpi150": "150 dpi（一般）", "im.dpi300": "300 dpi（列印）",
-      "im.go": "輸出", "im.busy": "正在產生圖片…", "im.done": "已輸出 {n} 張圖片",
+      "ix.title": "轉成圖片", "ix.close": "關閉", "ix.settings": "輸出設定", "ix.reset": "恢復預設",
+      "ix.resetDone": "已恢復預設：{label}", "ix.restored": "沿用上次的設定：{label}（按「恢復預設」改回建議設定）",
+      "ix.scope": "範圍", "ix.scope.all": "全部 {n} 頁", "ix.scope.sel": "選取的 {n} 頁", "ix.scope.selNone": "選取的頁面（目前沒有選取）",
+      "ix.scope.pages": "頁碼", "ix.pagesPh": "例如 1-3, 5",
+      "ix.fmt": "格式", "ix.fmt.orig": "原始影像優先（建議）", "ix.fmt.auto": "PNG/JPG 自動",
+      "ix.dpi": "解析度", "ix.dpiOther": "其餘頁解析度", "ix.dpi.100": "100 DPI · 螢幕", "ix.dpi.150": "150 DPI · 一般",
+      "ix.dpi.200": "200 DPI · 清晰", "ix.dpi.300": "300 DPI · 列印", "ix.q": "JPG 品質", "ix.qOther": "其餘頁 JPG 品質",
+      "ix.color": "色彩", "ix.color.rgb": "彩色", "ix.color.gray": "灰階",
+      "ix.hint.png": "無損，但掃描檔會非常大（約 JPG 的 5–10 倍）", "ix.hint.auto": "每頁取 PNG 或 JPG 較小的",
+      "ix.hint.orig": "掃描頁直接取原圖、不重新壓縮；其餘頁面轉成 PNG 或 JPG（取較小的）",
+      "ix.hint.origTip": "原圖解析度超過所選解析度 {r} 倍時（例如 600 DPI 掃描），改用所選解析度轉換，避免檔案過大",
+      "ix.hint.srcDpi": "· 原檔解析度 {dpi}", "ix.hint.noSharper": "，設更高不會更清楚",
+      "ix.convert": "開始轉換", "ix.reconvert": "重新轉換", "ix.converting": "轉換中…", "ix.done": "✓ 已轉換", "ix.cancel": "取消",
+      "ix.findBest": "找最佳設定", "ix.findBestTip": "比較各種格式與解析度，列出建議",
+      "ix.preparing": "準備頁面中…", "ix.progress": "轉換中…（{done}/{n} 頁）", "ix.cancelling": "正在取消，完成目前這一頁後停止…",
+      "ix.cancelled": "已取消，只完成 {done}/{n} 頁", "ix.finished": "完成：轉了 {n} 頁（{secs} 秒），結果在下方",
+      "ix.someFailed": "完成，但第 {pages} 頁轉換失敗（可再按一次轉換重試）", "ix.failed": "轉換失敗：{msg}",
+      "ix.origAll": "全部是原圖", "ix.origSome": "原圖 {a} 張、轉換 {b} 張", "ix.clamped": "頁面過大，已自動降低解析度",
+      "ix.results": "結果", "ix.resultsInfo": "共 {n} 張 · {size}", "ix.zip": "全部下載（ZIP）", "ix.dir": "存到資料夾…",
+      "ix.zipping": "打包 ZIP 中…", "ix.zipped": "已下載 {name}（{size}）", "ix.saving": "儲存中… {i}/{n}",
+      "ix.saved": "已存 {n} 張圖片到資料夾「{dir}」", "ix.saveFailed": "儲存失敗：{msg}",
+      "ix.stale": "頁面、範圍或設定已經改過，下面是之前的結果。按「重新轉換」更新。",
+      "ix.page": "第 {n} 頁", "ix.pageFailed": "第 {n} 頁轉換失敗", "ix.orig": "原圖", "ix.origLong": "原始 JPG（約 {dpi} DPI）",
+      "ix.download": "下載", "ix.showAll": "顯示全部 {n} 頁", "ix.zoomHint": "點擊放大", "ix.prev": "上一張", "ix.next": "下一張",
+      "ix.lbl.orig": "原始影像優先（其餘 {dpi} DPI · PNG 或 JPG {q}%）", "ix.lbl.png": "PNG · {dpi} DPI",
+      "ix.lbl.jpg": "JPG {q}% · {dpi} DPI", "ix.lbl.auto": "PNG/JPG 自動（JPG {q}%）· {dpi} DPI", "ix.lbl.gray": " · 灰階",
       "hint.selectFirst": "請先點選頁面，或按「全選」。", "crop.pendingQ": "剛剛框選的裁切範圍還沒套用，要套用到這一頁嗎？",
       "crop.apply": "套用", "crop.discard": "放棄", "ex.more": "更多選項：版面、頁碼、浮水印、密碼、壓縮", "wm.empty": "請輸入浮水印文字。",
       "import.empty": "「{name}」是空的檔案（0 位元組），沒有加入。",
@@ -1736,7 +1856,7 @@ window.PE = window.PE || {};
       "duplex.preview": "New order: pages {list}", "duplex.sep": ", ",
       "duplex.odd": "There are {n} pages, an odd number. Fronts and backs must have the same count, so check for a missing or extra page.", "duplex.go": "Merge",
       "btn.delete": "Delete", "btn.selAll": "Select all", "btn.selOdd": "Select odd", "btn.selEven": "Select even",
-      "btn.images": "Save as images", "btn.export": "Save PDF", "btn.chooseFiles": "Choose files",
+      "btn.images": "Convert to images", "btn.export": "Save PDF", "btn.chooseFiles": "Choose files",
       "btn.skipFile": "Skip this file", "btn.unlock": "Unlock", "btn.cancel": "Cancel", "btn.ok": "OK", "btn.close": "Close", "btn.remove": "Remove",
       "tip.import": "Add PDFs or images (or drag them onto the window)", "tip.rotL": "Rotate selected pages 90° left", "tip.rotR": "Rotate selected pages 90° right",
       "tip.delete": "Delete selected pages (Delete)",
@@ -1801,10 +1921,32 @@ window.PE = window.PE || {};
       "compress.warning": "Reducing size turns every page into a picture: quality drops and text can no longer be selected or searched. Your original files are not changed.",
       "ex.go": "Save", "ex.busy": "Creating PDF…", "ex.busyFile": "Creating {name} ({i}/{n})…",
       "ex.doneOne": "Saved “{name}”", "ex.doneMany": "Saved {n} files", "ex.failed": "Couldn't save: {msg}",
-      "im.title": "Save as images", "im.scopeSel": { one: "Saves the selected page.", other: "Saves the {n} selected pages." }, "im.scopeAll": { one: "Nothing is selected, so the only page will be saved.", other: "Nothing is selected, so all {n} pages will be saved." },
-      "im.format": "Format", "im.png": "sharp, larger files", "im.jpg": "smaller files", "im.dpi": "Resolution",
-      "im.dpi72": "72 dpi (screen)", "im.dpi150": "150 dpi (standard)", "im.dpi300": "300 dpi (print)",
-      "im.go": "Save", "im.busy": "Creating images…", "im.done": { one: "Saved {n} image", other: "Saved {n} images" },
+      "ix.title": "Convert to images", "ix.close": "Close", "ix.settings": "Settings", "ix.reset": "Restore defaults",
+      "ix.resetDone": "Defaults restored: {label}", "ix.restored": "Using your last settings: {label} (Restore defaults goes back to the recommended ones)",
+      "ix.scope": "Pages", "ix.scope.all": "All {n} pages", "ix.scope.sel": { one: "The selected page", other: "The {n} selected pages" },
+      "ix.scope.selNone": "Selected pages (none selected)", "ix.scope.pages": "Page numbers", "ix.pagesPh": "e.g. 1-3, 5",
+      "ix.fmt": "Format", "ix.fmt.orig": "Original image first (recommended)", "ix.fmt.auto": "PNG or JPG, whichever is smaller",
+      "ix.dpi": "Resolution", "ix.dpiOther": "Resolution for other pages", "ix.dpi.100": "100 DPI · screen", "ix.dpi.150": "150 DPI · normal",
+      "ix.dpi.200": "200 DPI · sharp", "ix.dpi.300": "300 DPI · print", "ix.q": "JPG quality", "ix.qOther": "JPG quality for other pages",
+      "ix.color": "Colour", "ix.color.rgb": "Colour", "ix.color.gray": "Grayscale",
+      "ix.hint.png": "Lossless, but scans get very large (about 5–10× JPG)", "ix.hint.auto": "Each page uses whichever of PNG and JPG is smaller",
+      "ix.hint.orig": "Scanned pages keep their original image, not recompressed; other pages become PNG or JPG (whichever is smaller)",
+      "ix.hint.origTip": "An original more than {r}× the chosen resolution (e.g. a 600 DPI scan) is converted at the chosen resolution instead, to keep files reasonable",
+      "ix.hint.srcDpi": "· Original scan resolution {dpi}", "ix.hint.noSharper": "; a higher setting won't be sharper",
+      "ix.convert": "Convert", "ix.reconvert": "Convert again", "ix.converting": "Converting…", "ix.done": "✓ Converted", "ix.cancel": "Cancel",
+      "ix.findBest": "Find best settings", "ix.findBestTip": "Compare formats and resolutions and get a suggestion",
+      "ix.preparing": "Preparing pages…", "ix.progress": "Converting… ({done}/{n} pages)", "ix.cancelling": "Cancelling after the current page…",
+      "ix.cancelled": "Cancelled: {done}/{n} pages done", "ix.finished": "Done: {n} pages in {secs} s. The images are below.",
+      "ix.someFailed": "Done, but page {pages} failed (convert again to retry)", "ix.failed": "Conversion failed: {msg}",
+      "ix.origAll": "all original images", "ix.origSome": "{a} original, {b} converted", "ix.clamped": "some pages were too large, so their resolution was lowered",
+      "ix.results": "Results", "ix.resultsInfo": "{n} images · {size}", "ix.zip": "Download all (ZIP)", "ix.dir": "Save to folder…",
+      "ix.zipping": "Packing ZIP…", "ix.zipped": "Downloaded {name} ({size})", "ix.saving": "Saving… {i}/{n}",
+      "ix.saved": "Saved {n} images to “{dir}”", "ix.saveFailed": "Saving failed: {msg}",
+      "ix.stale": "The pages, range or settings have changed; these are the earlier results. Choose Convert again to update them.",
+      "ix.page": "Page {n}", "ix.pageFailed": "Page {n} failed", "ix.orig": "Original", "ix.origLong": "original JPG (about {dpi} DPI)",
+      "ix.download": "Download", "ix.showAll": "Show all {n} pages", "ix.zoomHint": "Click to enlarge", "ix.prev": "Previous", "ix.next": "Next",
+      "ix.lbl.orig": "Original image first (others {dpi} DPI · PNG or JPG {q}%)", "ix.lbl.png": "PNG · {dpi} DPI",
+      "ix.lbl.jpg": "JPG {q}% · {dpi} DPI", "ix.lbl.auto": "PNG or JPG (JPG {q}%) · {dpi} DPI", "ix.lbl.gray": " · grayscale",
       "hint.selectFirst": "Select pages first, or click Select all.", "crop.pendingQ": "The crop you marked hasn't been applied. Apply it to this page?",
       "crop.apply": "Apply", "crop.discard": "Discard", "ex.more": "More options: layout, page numbers, watermark, password, size", "wm.empty": "Enter the watermark text.",
       "import.empty": "“{name}” is empty (0 bytes), so it wasn't added.",
@@ -3171,32 +3313,7 @@ window.PE = window.PE || {};
     }
   }
 
-  // Render pages as displayed (rotation, crop, stamps) → [{name, blob}]
-  // numbers: page numbers to use in the file names (default 1..n)
-  async function exportImages(items, { format = "png", dpi = 150, baseName = "", numbers = null } = {}, onProgress) {
-    const base = sanitize(baseName), ext = format === "jpeg" ? "jpg" : "png";
-    const rdoc = await PE.engine.open(await buildPdf(items));
-    const files = [];
-    try {
-      for (let n = 1; n <= rdoc.numPages; n++) {
-        const pg = await rdoc.getPage(n), vp = pg.getViewport({ scale: dpi / 72 });
-        const c = document.createElement("canvas");
-        c.width = Math.round(vp.width); c.height = Math.round(vp.height);
-        const ctx = c.getContext("2d");
-        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
-        await pg.render({ canvasContext: ctx, viewport: vp }).promise;
-        const blob = await new Promise(res => c.toBlob(res, format === "jpeg" ? "image/jpeg" : "image/png", 0.92));
-        c.width = c.height = 0;
-        if (!blob) throw new PE.KeyError("img.tooLarge");
-        files.push({ name: `${base}_p${numbers ? numbers[n - 1] : n}.${ext}`, blob });
-        pg.cleanup();
-        if (onProgress) onProgress(n / rdoc.numPages);
-      }
-    } finally { rdoc.destroy(); }
-    return files;
-  }
-
-  PE.export = { buildPdf, planOutputs, defaultBaseName, sanitize, exportImages, _internal: { prune, buildCore, displayInfo, displayToPage } };
+  PE.export = { buildPdf, planOutputs, defaultBaseName, sanitize, _internal: { prune, buildCore, displayInfo, displayToPage } };
 })();
 
 // ---- imgx.js ----
@@ -3738,6 +3855,16 @@ onmessage = async e => {
     } catch (err) { console.warn(`page ${n}: original image not extractable`, err); return null; }
   }
 
+  // Resolution of page `index`'s only image relative to a w×h pt page (0 if it isn't one image);
+  // used for the "original scan resolution" hint. One parse per source.
+  const miniCache = new WeakMap();
+  async function imageDpi(bytes, index, w, h) {
+    let m = miniCache.get(bytes);
+    if (!m) { m = MiniPdf.open(bytes).catch(() => null); miniCache.set(bytes, m); }
+    const mini = await m;
+    try { return mini ? mini.pageImageDpi(index, [0, 0, w, h]) : 0; } catch { return 0; }
+  }
+
   // ---------- grading (copied) ----------
   function gradeRank(p, base) {
     if (p === Infinity) return 2;
@@ -3855,7 +3982,7 @@ onmessage = async e => {
     DPIS, VARIANTS, AUTO_VARIANTS, GRADE, BASE_ID, SIZE_SLACK, SAMPLE_MAX, ORIG_MAX_RATIO,
     fmtSize, psnr, encodeVariants, renderPage, makeThumb, encode, openOriginals, extractOriginal,
     gradeRank, jpgBase, rankText, absNote, lossText, qualityScore, pickRec, jpgRanks, gradeReason, fmtDb, measure,
-    prepare, convert, pageName, startWorkers, workerOk: () => workerOk,
+    prepare, convert, pageName, imageDpi, startWorkers, workerOk: () => workerOk,
   };
 })();
 
@@ -4154,42 +4281,10 @@ onmessage = async e => {
     } finally { busy.done(); }
   }
 
-  function imageItems() {
-    const s = PE.app.state(), sel = new Set(s.sel);
-    return s.sel.length ? s.items.filter(it => sel.has(it.id)) : s.items;
-  }
-
-  function openImages() {
-    if (PE.dialogs.isBusy()) return;
-    const items = imageItems(), s = PE.app.state();
-    $("imgScope").textContent = s.sel.length ? t("im.scopeSel", { n: items.length }) : t("im.scopeAll", { n: items.length });
-    $("imgDeliverRow").hidden = items.length < 2;
-    $("imagesDialog").showModal();
-  }
-
-  async function doImages() {
-    if (PE.dialogs.isBusy()) return;
-    const all = PE.app.state().items, items = imageItems(), base = PE.export.defaultBaseName(all);
-    const numbers = items.map(it => all.indexOf(it) + 1);   // file names use the wall page numbers
-    $("imagesDialog").close();
-    const busy = PE.dialogs.busy(t("im.busy"));
-    try {
-      const files = await PE.export.exportImages(items, { format: radio("imgFmt"), dpi: +$("imgDpi").value, baseName: base, numbers }, f => busy.progress(f));
-      await PE.deliver.deliverMany(files, radio("imgDeliver") || "zip", `${base}_images.zip`);
-      PE.dialogs.toast(t("im.done", { n: files.length }), "ok");
-    } catch (e) {
-      console.error(e);
-      PE.dialogs.toast(t("ex.failed", { msg: PE.i18n.err(e) }), "error", 10000);
-    } finally { busy.done(); }
-  }
-
   function bind() {
     $("btnExport").addEventListener("click", openExport);
-    $("btnImages").addEventListener("click", openImages);
     $("exportCancel").addEventListener("click", () => $("exportDialog").close());
-    $("imagesCancel").addEventListener("click", () => $("imagesDialog").close());
     $("btnDoExport").addEventListener("click", doExport);
-    $("btnDoImages").addEventListener("click", doImages);
     document.querySelectorAll("input[name=scope]").forEach(r => r.addEventListener("change", () => { userScope = true; plan(); }));
     // typing a range selects the "ranges" option
     $("rangeInput").addEventListener("input", () => { document.querySelector("input[name=scope][value=ranges]").checked = true; plan(); });
@@ -4206,7 +4301,7 @@ onmessage = async e => {
     document.addEventListener("pe:lang", () => { if ($("exportDialog").open) plan(); });
   }
 
-  PE.exportUI = { bind, openExport, openImages, collectOpts };
+  PE.exportUI = { bind, openExport, collectOpts };
 })();
 
 // ---- ui-viewer.js ----
@@ -4636,6 +4731,337 @@ onmessage = async e => {
   }
 
   PE.viewer = { open, close, isOpen, bind };
+})();
+
+// ---- ui-imgx.js ----
+// ui-imgx.js — "Convert to images" panel (the former PDF轉圖片工具.html, working on wall pages)
+"use strict";
+(() => {
+  const PE = window.PE;
+  const $ = PE.$, t = (k, v) => PE.i18n.t(k, v);
+  const X = () => PE.imgx;
+  const radio = name => (document.querySelector(`input[name=${name}]:checked`) || {}).value;
+  const panel = () => $("imgPanel");
+
+  // ---------- settings (remembered) ----------
+  const KEY = "pe.imgx";
+  const DEFAULTS = { fmt: "orig", dpi: "200", q: "85", color: "rgb" };
+  const FIELDS = { fmt: "ixFmt", dpi: "ixDpi", q: "ixQ", color: "ixColor" };
+  function applySettings(o) {
+    for (const [k, id] of Object.entries(FIELDS)) {
+      $(id).value = k in o ? o[k] : DEFAULTS[k];
+      if (!$(id).value) $(id).value = DEFAULTS[k];   // stored value no longer valid
+    }
+  }
+  function saveSettings() {
+    try { localStorage.setItem(KEY, JSON.stringify(rawSettings())); } catch { /* storage unavailable */ }
+  }
+  const rawSettings = () => Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, $(id).value]));
+  // what the engine takes
+  const settings = () => { const r = rawSettings(); return { fmt: r.fmt, dpi: +r.dpi, q: r.q / 100, gray: r.color === "gray" }; };
+  function settingsLabel(s = settings()) {
+    return t("ix.lbl." + s.fmt, { dpi: s.dpi, q: Math.round(s.q * 100) }) + (s.gray ? t("ix.lbl.gray") : "");
+  }
+  const isDefault = () => Object.entries(DEFAULTS).every(([k, v]) => $(FIELDS[k]).value === v);
+
+  // ---------- scope ----------
+  function pagesFromText(text, n) {
+    if (!text.trim()) return null;
+    try {
+      const set = new Set(PE.model.parseRanges(text, n).flat());
+      return [...set].sort((a, b) => a - b);
+    } catch { return null; }
+  }
+  // → {items, numbers (wall page numbers), total, bad}
+  function scope() {
+    const s = PE.app.state(), all = s.items, mode = radio("ixScope");
+    let idx;
+    if (mode === "sel") { const sel = new Set(s.sel); idx = all.map((it, i) => (sel.has(it.id) ? i : -1)).filter(i => i >= 0); }
+    else if (mode === "pages") idx = pagesFromText($("ixPages").value, all.length);
+    else idx = all.map((_, i) => i);
+    if (!idx) return { items: [], numbers: [], total: all.length, bad: true };
+    return { items: idx.map(i => all[i]), numbers: idx.map(i => i + 1), total: all.length, bad: false };
+  }
+  // results are "stale" when the pages (or their edits), the range or the settings changed
+  const jobKey = (sc, s) => JSON.stringify([sc.numbers, sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]), s]);
+
+  // ---------- state ----------
+  const S = { running: false, cancel: false, job: null, comparing: false };
+  // job = {key, base, settings, outputs: [], slots: Map(page → el), partial, meta}
+
+  function status(text, err = false) {
+    $("ixStatus").textContent = text;
+    $("ixStatus").classList.toggle("err", !!err);
+  }
+  function progress(el, f) {
+    el.hidden = f == null;
+    if (f != null) el.firstElementChild.style.width = `${(Math.min(1, f) * 100).toFixed(1)}%`;
+  }
+
+  // ---------- source resolution hint ----------
+  let hintToken = 0;
+  async function updateDpiHint(sc) {
+    const token = ++hintToken;
+    const pdfItems = sc.items.filter(it => it.src.type === "pdf");
+    const k = Math.min(pdfItems.length, 12), dpis = [];
+    for (let i = 0; i < k; i++) {
+      const it = pdfItems[Math.floor((i + 0.5) * pdfItems.length / k)], src = PE.sources.get(it.src.sourceId);
+      const pg = src && src.pages[it.src.index];
+      if (pg) { const d = await X().imageDpi(src.bytes, it.src.index, pg.w, pg.h); if (d) dpis.push(d); }
+      if (token !== hintToken) return;
+    }
+    const el = $("ixDpiHint");
+    if (!dpis.length) { el.textContent = ""; return; }
+    const r5 = v => Math.round(v / 5) * 5, min = r5(Math.min(...dpis)), max = r5(Math.max(...dpis));
+    el.textContent = t("ix.hint.srcDpi", { dpi: min === max ? `${max} DPI` : `${min}–${max} DPI` }) +
+      (+$("ixDpi").value > max ? t("ix.hint.noSharper") : "");
+  }
+
+  // ---------- UI state ----------
+  function update() {
+    if (!panel().open) return;
+    const s = PE.app.state(), n = s.items.length, nSel = s.sel.length;
+    $("ixScopeAll").textContent = t("ix.scope.all", { n });
+    $("ixScopeSel").textContent = nSel ? t("ix.scope.sel", { n: nSel }) : t("ix.scope.selNone");
+    const selRadio = document.querySelector("input[name=ixScope][value=sel]");
+    selRadio.disabled = !nSel;
+    if (selRadio.checked && !nSel) document.querySelector("input[name=ixScope][value=all]").checked = true;
+    const sc = scope(), set = settings(), key = jobKey(sc, set), job = S.job, fresh = job && job.key === key;
+    $("ixPages").classList.toggle("invalid", radio("ixScope") === "pages" && sc.bad);
+    // format-dependent labels and hints
+    const orig = set.fmt === "orig";
+    $("ixQv").textContent = $("ixQ").value;
+    $("ixDpiText").textContent = t(orig ? "ix.dpiOther" : "ix.dpi");
+    $("ixQText").textContent = t(orig ? "ix.qOther" : "ix.q");
+    $("ixQLabel").classList.toggle("dim", set.fmt === "png");
+    $("ixFmtHint").textContent = set.fmt === "jpg" ? "" : t("ix.hint." + set.fmt);
+    $("ixFmtHint").title = orig ? t("ix.hint.origTip", { r: X().ORIG_MAX_RATIO }) : "";
+    updateDpiHint(sc);
+    // buttons
+    const b = $("ixConvert");
+    b.textContent = S.running ? t("ix.converting") : fresh && !job.partial ? t("ix.done") : job ? t("ix.reconvert") : t("ix.convert");
+    b.disabled = S.running || S.comparing || sc.bad || !sc.items.length || (fresh && !job.partial);
+    $("ixCancel").hidden = !S.running;
+    $("ixFindBest").disabled = S.running || S.comparing || sc.bad || !sc.items.length;
+    $("ixReset").disabled = S.running;
+    // results
+    $("ixResultsCard").hidden = !job;
+    $("ixStale").hidden = !job || S.running || fresh;
+    const outs = job ? job.outputs : [];
+    $("ixZip").disabled = $("ixDir").disabled = S.running || !outs.length;
+    $("ixResultsInfo").textContent = outs.length ? t("ix.resultsInfo", { n: outs.length, size: X().fmtSize(outs.reduce((a, o) => a + o.blob.size, 0)) }) : "";
+    const many = job && job.slots.size > 12;
+    $("ixResults").classList.toggle("all", !many || !!job.showAll);
+    $("ixShowAll").hidden = !many || !!job.showAll;
+    if (many) $("ixShowAll").textContent = t("ix.showAll", { n: job.slots.size });
+    if (PE.imgxCompare) PE.imgxCompare.update(sc);
+  }
+
+  // ---------- results ----------
+  function dropJob() {
+    const job = S.job;
+    if ($("ixLb").open) $("ixLb").close();
+    if (job) for (const o of job.outputs) URL.revokeObjectURL(o.url);
+    S.job = null;
+    $("ixResults").replaceChildren();
+  }
+  const outLabel = o => `${t("ix.page", { n: o.page })} · ${o.orig ? t("ix.orig") : o.ext.toUpperCase()} · ${X().fmtSize(o.blob.size)}`;
+  function fillSlot(job, o) {
+    const slot = job.slots.get(o.page);
+    o.url = URL.createObjectURL(o.blob);
+    job.outputs.push(o);
+    job.outputs.sort((a, b) => a.index - b.index);
+    slot.className = "ixthumb" + (o.orig ? " orig" : "");
+    slot.replaceChildren();
+    let img;
+    if (o.thumb) {
+      img = document.createElement("canvas");
+      img.width = o.thumb.width; img.height = o.thumb.height;
+      img.getContext("2d").drawImage(o.thumb, 0, 0);
+      o.thumb.close(); o.thumb = null;
+    } else {
+      img = document.createElement("img");
+      img.src = o.url; img.alt = ""; img.decoding = "async";
+    }
+    img.className = "pv"; img.tabIndex = 0; img.setAttribute("role", "button");
+    img.addEventListener("click", () => openLb(job.outputs.indexOf(o)));
+    img.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLb(job.outputs.indexOf(o)); } });
+    const info = document.createElement("div");
+    info.className = "t-info";
+    const a = document.createElement("a");
+    a.href = o.url; a.download = o.name; a.className = "dl";
+    slot.append(img, info, a);
+    labelSlot(o, slot);
+    update();
+  }
+  function labelSlot(o, slot) {
+    slot.querySelector(".t-info").textContent = outLabel(o);
+    slot.querySelector(".pv").title = t("ix.zoomHint");
+    slot.querySelector(".pv").setAttribute("aria-label", outLabel(o));
+    slot.querySelector(".dl").textContent = t("ix.download");
+  }
+  function failSlot(job, page) {
+    const slot = job.slots.get(page);
+    slot.className = "ixthumb failed";
+    slot.textContent = t("ix.pageFailed", { n: page });
+  }
+  function metaText(job) {
+    const n = job.outputs.length, oc = job.outputs.filter(o => o.orig).length;
+    const origNote = job.settings.fmt !== "orig" || !oc ? "" : " · " + (oc === n ? t("ix.origAll") : t("ix.origSome", { a: oc, b: n - oc }));
+    return settingsLabel(job.settings) + origNote + (job.clamped ? " · " + t("ix.clamped") : "");
+  }
+
+  async function convert() {
+    if (S.running || S.comparing) return;
+    const sc = scope();
+    if (sc.bad || !sc.items.length) return;
+    const set = settings(), key = jobKey(sc, set), base = PE.export.defaultBaseName(PE.app.state().items);
+    dropJob();
+    const job = S.job = { key, base, settings: set, outputs: [], slots: new Map(), partial: true, showAll: false, clamped: false };
+    for (const n of sc.numbers) {
+      const d = document.createElement("div");
+      d.className = "ixthumb pending";
+      d.textContent = t("ix.page", { n });
+      job.slots.set(n, d);
+    }
+    $("ixResults").replaceChildren(...job.slots.values());
+    $("ixMeta").textContent = settingsLabel(set);
+    S.running = true; S.cancel = false;
+    update();
+    status(t("ix.preparing"));
+    progress($("ixProgress"), 0);
+    const t0 = performance.now();
+    let done = 0;
+    try {
+      const prep = await X().prepare(sc.items);
+      const r = await X().convert({ ...prep, numbers: sc.numbers, total: sc.total, base, settings: set }, {
+        onItem: o => fillSlot(job, o),
+        onFail: page => failSlot(job, page),
+        onProgress: (d, n) => { done = d; if (!S.cancel) status(t("ix.progress", { done: d, n })); progress($("ixProgress"), d / n); },
+        isCancelled: () => S.cancel,
+      });
+      job.clamped = r.clamped;
+      job.partial = r.cancelled || r.failed.length > 0;
+      const secs = ((performance.now() - t0) / 1000).toFixed(1);
+      if (r.cancelled) status(t("ix.cancelled", { done: r.outputs.length, n: sc.items.length }));
+      else if (r.failed.length) status(t("ix.someFailed", { pages: r.failed.join(t("duplex.sep")) }), true);
+      else status(t("ix.finished", { n: r.outputs.length, secs }));
+    } catch (e) {
+      console.error(e);
+      job.partial = true;
+      status(t("ix.failed", { msg: PE.i18n.err(e) }), true);
+    }
+    for (const [, el] of job.slots) if (el.classList.contains("pending")) el.remove();
+    $("ixMeta").textContent = metaText(job);
+    S.running = false;
+    progress($("ixProgress"), null);
+    update();
+  }
+
+  // ---------- downloads ----------
+  async function downloadZip() {
+    const job = S.job;
+    if (!job || !job.outputs.length || S.running) return;
+    $("ixZip").disabled = true;
+    try {
+      status(t("ix.zipping"));
+      const blob = await PE.deliver.zip(job.outputs.map(o => ({ name: o.name, blob: o.blob })));
+      const name = `${job.base}_images.zip`;
+      PE.deliver.download(name, blob);
+      status(t("ix.zipped", { name, size: X().fmtSize(blob.size) }));
+    } catch (e) {
+      status(t("ix.failed", { msg: PE.i18n.err(e) }), true);
+    }
+    update();
+  }
+  async function saveToFolder() {
+    const job = S.job;
+    if (!job || !job.outputs.length || S.running) return;
+    let dir;
+    try { dir = await window.showDirectoryPicker({ mode: "readwrite" }); } catch { return; }   // cancelled
+    $("ixDir").disabled = true;
+    try {
+      let i = 0;
+      for (const o of job.outputs) {
+        status(t("ix.saving", { i: ++i, n: job.outputs.length }));
+        const h = await dir.getFileHandle(o.name, { create: true });
+        const w = await h.createWritable();
+        await w.write(o.blob); await w.close();
+      }
+      status(t("ix.saved", { n: job.outputs.length, dir: dir.name }));
+    } catch (e) {
+      status(t("ix.saveFailed", { msg: (e && e.message) || String(e) }), true);
+    }
+    update();
+  }
+
+  // ---------- lightbox ----------
+  let lbIndex = 0;
+  function openLb(i) {
+    if (!S.job || i < 0) return;
+    showLb(i);
+    if (!$("ixLb").open) $("ixLb").showModal();
+  }
+  function showLb(i) {
+    const list = S.job ? S.job.outputs : [];
+    if (!list.length) return;
+    lbIndex = (i + list.length) % list.length;
+    const o = list[lbIndex];
+    $("ixLbImg").src = o.url;
+    const kind = o.orig ? t("ix.origLong", { dpi: Math.round(o.origDpi) }) : o.ext.toUpperCase();
+    $("ixLbCap").textContent = `${lbIndex + 1}/${list.length} · ${t("ix.page", { n: o.page })} · ${kind} · ${X().fmtSize(o.blob.size)}`;
+    $("ixLbDl").href = o.url; $("ixLbDl").download = o.name;
+    $("ixLbPrev").hidden = $("ixLbNext").hidden = list.length < 2;
+  }
+
+  // ---------- open / close ----------
+  function open() {
+    if (PE.dialogs.isBusy() || !PE.app.state().items.length || panel().open) return;
+    const s = PE.app.state();
+    document.querySelector(`input[name=ixScope][value=${s.sel.length ? "sel" : "all"}]`).checked = true;
+    panel().showModal();
+    update();
+    if (!S.job && !S.running && !isDefault()) status(t("ix.restored", { label: settingsLabel() }));
+    else if (!S.running) status("");
+  }
+  function close() { if (panel().open) panel().close(); }
+
+  function bind() {
+    try { applySettings(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { applySettings({}); }
+    $("btnImages").addEventListener("click", open);
+    $("ixClose").addEventListener("click", close);
+    // closing stops a running conversion (finished pages are kept)
+    panel().addEventListener("close", () => { if (S.running) S.cancel = true; if (PE.imgxCompare) PE.imgxCompare.cancel(); });
+    for (const id of Object.values(FIELDS)) $(id).addEventListener("input", () => { saveSettings(); update(); });
+    document.querySelectorAll("input[name=ixScope]").forEach(r => r.addEventListener("change", update));
+    $("ixPages").addEventListener("input", () => { document.querySelector("input[name=ixScope][value=pages]").checked = true; update(); });
+    $("ixPages").addEventListener("focus", () => { if ($("ixPages").value) { document.querySelector("input[name=ixScope][value=pages]").checked = true; update(); } });
+    $("ixReset").addEventListener("click", () => { applySettings({}); saveSettings(); update(); status(t("ix.resetDone", { label: settingsLabel() })); });
+    $("ixConvert").addEventListener("click", convert);
+    $("ixCancel").addEventListener("click", () => { if (S.running) { S.cancel = true; status(t("ix.cancelling")); } });
+    $("ixZip").addEventListener("click", downloadZip);
+    if ("showDirectoryPicker" in window) { $("ixDir").hidden = false; $("ixDir").addEventListener("click", saveToFolder); }
+    $("ixShowAll").addEventListener("click", () => { if (S.job) S.job.showAll = true; update(); });
+    $("ixLbPrev").addEventListener("click", () => showLb(lbIndex - 1));
+    $("ixLbNext").addEventListener("click", () => showLb(lbIndex + 1));
+    $("ixLbClose").addEventListener("click", () => $("ixLb").close());
+    $("ixLb").addEventListener("click", e => { if (e.target.classList.contains("ixlb-img")) $("ixLb").close(); });
+    $("ixLb").addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") { e.preventDefault(); showLb(lbIndex - 1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); showLb(lbIndex + 1); }
+    });
+    document.addEventListener("pe:state", update);
+    document.addEventListener("pe:lang", () => {
+      if (S.job) {
+        for (const o of S.job.outputs) { const sl = S.job.slots.get(o.page); if (sl && sl.querySelector(".t-info")) labelSlot(o, sl); }
+        $("ixMeta").textContent = S.running ? settingsLabel(S.job.settings) : metaText(S.job);
+      }
+      update();
+    });
+  }
+
+  PE.imgxUI = { open, close, bind, update, scope, settings, rawSettings, applySettings, saveSettings, convert, status, progress,
+    isRunning: () => S.running, state: S, setComparing: v => { S.comparing = v; update(); } };
 })();
 
 // ---- ui-wall.js ----
@@ -5374,6 +5800,7 @@ onmessage = async e => {
     PE.wall.bind();
     if (PE.viewer) PE.viewer.bind();
     if (PE.exportUI) PE.exportUI.bind();
+    if (PE.imgxUI) PE.imgxUI.bind();
     refresh();
     PE.ready = true;
   });

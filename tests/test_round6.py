@@ -307,3 +307,180 @@ def test_grade_helpers_match_old_tool(hpage):
     assert r["rec"] == "b"
     assert r["jr"] == {"j95": 2, "j90": 2, "j85": 2, "j80": 1, "j75": 1, "j70": 1, "j60": 1, "j50": 0}
     assert r["consts"] == [{"hiAbs": 40, "midAbs": 35, "hiGap": 2, "midGap": 4}, 0.05, 30, 2, "j95", [100, 150, 200, 300]]
+
+
+# ---------- Task 5: image panel ----------
+import io  # noqa: E402
+import re  # noqa: E402
+import zipfile  # noqa: E402
+
+from conftest import FX  # noqa: E402
+
+
+def open_panel(app):
+    app.click("#btnImages")
+    app.wait_for_selector("#imgPanel[open]")
+
+
+def wait_results(app, n, timeout=60000):
+    app.wait_for_function(f"document.querySelectorAll('#ixResults .ixthumb:not(.pending)').length === {n} && !document.getElementById('ixCancel').checkVisibility()", timeout=timeout)
+
+
+def zip_names(app, tmp_path, btn="#ixZip"):
+    with app.expect_download() as dl:
+        app.click(btn)
+    p = tmp_path / dl.value.suggested_filename
+    dl.value.save_as(p)
+    return p, zipfile.ZipFile(p)
+
+
+def test_panel_scope_defaults(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    assert app.is_checked("input[name=ixScope][value=all]")
+    assert "5" in app.inner_text("label:has(input[name=ixScope][value=all])")
+    assert app.is_disabled("input[name=ixScope][value=sel]")
+    app.click("#ixClose")
+    app.locator("#wall .thumb").nth(0).click()
+    app.locator("#wall .thumb").nth(1).click(modifiers=["Shift"])
+    open_panel(app)
+    assert app.is_checked("input[name=ixScope][value=sel]")
+    app.fill("#ixPages", "1-2,x")
+    assert app.is_checked("input[name=ixScope][value=pages]")
+    assert app.evaluate("() => document.getElementById('ixPages').classList.contains('invalid')")
+    assert app.is_disabled("#ixConvert")
+    app.fill("#ixPages", "2-")
+    assert app.is_enabled("#ixConvert")
+
+
+def test_convert_orig_scan_and_zip(app, tmp_path):
+    imp(app, "scan_jpeg_3p.pdf")
+    wait_thumbs(app, 3)
+    open_panel(app)
+    app.select_option("#ixFmt", "orig")
+    app.select_option("#ixDpi", "200")
+    app.click("#ixConvert")
+    wait_results(app, 3)
+    assert app.locator("#ixResults .ixthumb.orig").count() == 3
+    p, z = zip_names(app, tmp_path)
+    assert p.name == "scan_jpeg_3p_images.zip"
+    assert z.namelist() == ["scan_jpeg_3p_p01.jpg", "scan_jpeg_3p_p02.jpg", "scan_jpeg_3p_p03.jpg"]
+    assert z.read("scan_jpeg_3p_p01.jpg") == (FX / "scan_p1.jpg").read_bytes()
+
+
+def test_selected_pages_png_names(app, tmp_path):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    app.locator("#wall .thumb").nth(2).click()
+    app.locator("#wall .thumb").nth(4).click(modifiers=["Control"])
+    open_panel(app)
+    app.select_option("#ixFmt", "png")
+    app.select_option("#ixDpi", "150")
+    app.click("#ixConvert")
+    wait_results(app, 2)
+    _, z = zip_names(app, tmp_path)
+    assert z.namelist() == ["a4_5p_p03.png", "a4_5p_p05.png"]
+    from PIL import Image
+    assert abs(Image.open(io.BytesIO(z.read("a4_5p_p03.png"))).size[0] - 1240) <= 2
+
+
+def test_lightbox_navigation(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    app.fill("#ixPages", "1-3")
+    app.select_option("#ixFmt", "jpg")
+    app.select_option("#ixDpi", "100")
+    app.click("#ixConvert")
+    wait_results(app, 3)
+    app.locator("#ixResults .ixthumb .pv").nth(0).focus()
+    app.keyboard.press("Enter")
+    app.wait_for_selector("#ixLb[open]")
+    assert app.inner_text("#ixLbCap").startswith("1/3")
+    app.keyboard.press("ArrowRight")
+    assert app.inner_text("#ixLbCap").startswith("2/3")
+    app.keyboard.press("Escape")
+    app.wait_for_selector("#ixLb", state="hidden")
+    assert app.evaluate("() => document.getElementById('imgPanel').open")
+
+
+def test_settings_persist_and_reset(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    assert app.input_value("#ixFmt") == "orig" and app.input_value("#ixDpi") == "200"
+    app.select_option("#ixFmt", "png")
+    app.select_option("#ixDpi", "300")
+    app.reload()
+    app.wait_for_function("!!window.PE && !!window.PE.ready")
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    assert app.input_value("#ixFmt") == "png" and app.input_value("#ixDpi") == "300"
+    app.click("#ixReset")
+    assert app.input_value("#ixFmt") == "orig" and app.input_value("#ixDpi") == "200"
+    assert app.input_value("#ixColor") == "rgb" and app.input_value("#ixQ") == "85"
+
+
+def test_results_go_stale_after_wall_edit(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    app.fill("#ixPages", "1")
+    app.select_option("#ixDpi", "100")
+    app.click("#ixConvert")
+    wait_results(app, 1)
+    assert app.is_hidden("#ixStale")
+    app.click("#ixClose")
+    app.locator("#wall .thumb").nth(0).click()
+    app.click("#btnRotR")
+    open_panel(app)
+    assert app.locator("#ixResults .ixthumb").count() == 1      # kept
+    assert app.is_visible("#ixStale")
+    assert app.inner_text("#ixConvert") in ("重新轉換", "Convert again")
+    app.click("#ixConvert")
+    wait_results(app, 1)
+    assert app.is_hidden("#ixStale")
+
+
+def test_cancel_mid_conversion_recovers(app):
+    imp(app, "big_linked_50p.pdf")
+    wait_thumbs(app, 50, timeout=30000)
+    open_panel(app)
+    app.select_option("#ixFmt", "png")
+    app.select_option("#ixDpi", "300")
+    app.click("#ixConvert")
+    app.wait_for_function("document.querySelectorAll('#ixResults .ixthumb:not(.pending)').length >= 1", timeout=60000)
+    app.click("#ixCancel")
+    app.wait_for_function("!document.getElementById('ixCancel').checkVisibility()", timeout=60000)
+    assert app.is_enabled("#ixConvert") and app.is_enabled("#ixFindBest")
+    assert re.search(r"\d+/50", app.inner_text("#ixStatus"))
+    assert app.locator("#ixResults .ixthumb.pending").count() == 0
+    app.click("#ixClose")
+    app.wait_for_selector("#imgPanel", state="hidden")
+
+
+def test_close_while_converting_cancels(app):
+    imp(app, "big_linked_50p.pdf")
+    wait_thumbs(app, 50, timeout=30000)
+    open_panel(app)
+    app.select_option("#ixDpi", "300")
+    app.click("#ixConvert")
+    app.keyboard.press("Escape")
+    app.wait_for_selector("#imgPanel", state="hidden")
+    app.wait_for_function("!PE.dialogs.isBusy() && !PE.imgxUI.isRunning()", timeout=60000)
+    open_panel(app)
+    assert app.is_enabled("#ixConvert")
+
+
+def test_panel_english(app):
+    app.click("#langBtn")
+    imp(app, "scan_jpeg_3p.pdf")
+    wait_thumbs(app, 3)
+    open_panel(app)
+    app.select_option("#ixDpi", "150")
+    app.click("#ixConvert")
+    wait_results(app, 3)
+    txt = app.inner_text("#imgPanel")
+    assert not re.search(r"[㐀-鿿]", txt.replace("scan_jpeg_3p", "")), txt

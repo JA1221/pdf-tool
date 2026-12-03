@@ -507,30 +507,5 @@
     }
   }
 
-  // Render pages as displayed (rotation, crop, stamps) → [{name, blob}]
-  // numbers: page numbers to use in the file names (default 1..n)
-  async function exportImages(items, { format = "png", dpi = 150, baseName = "", numbers = null } = {}, onProgress) {
-    const base = sanitize(baseName), ext = format === "jpeg" ? "jpg" : "png";
-    const rdoc = await PE.engine.open(await buildPdf(items));
-    const files = [];
-    try {
-      for (let n = 1; n <= rdoc.numPages; n++) {
-        const pg = await rdoc.getPage(n), vp = pg.getViewport({ scale: dpi / 72 });
-        const c = document.createElement("canvas");
-        c.width = Math.round(vp.width); c.height = Math.round(vp.height);
-        const ctx = c.getContext("2d");
-        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
-        await pg.render({ canvasContext: ctx, viewport: vp }).promise;
-        const blob = await new Promise(res => c.toBlob(res, format === "jpeg" ? "image/jpeg" : "image/png", 0.92));
-        c.width = c.height = 0;
-        if (!blob) throw new PE.KeyError("img.tooLarge");
-        files.push({ name: `${base}_p${numbers ? numbers[n - 1] : n}.${ext}`, blob });
-        pg.cleanup();
-        if (onProgress) onProgress(n / rdoc.numPages);
-      }
-    } finally { rdoc.destroy(); }
-    return files;
-  }
-
-  PE.export = { buildPdf, planOutputs, defaultBaseName, sanitize, exportImages, _internal: { prune, buildCore, displayInfo, displayToPage } };
+  PE.export = { buildPdf, planOutputs, defaultBaseName, sanitize, _internal: { prune, buildCore, displayInfo, displayToPage } };
 })();

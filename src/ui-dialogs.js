@@ -244,42 +244,10 @@
     } finally { busy.done(); }
   }
 
-  function imageItems() {
-    const s = PE.app.state(), sel = new Set(s.sel);
-    return s.sel.length ? s.items.filter(it => sel.has(it.id)) : s.items;
-  }
-
-  function openImages() {
-    if (PE.dialogs.isBusy()) return;
-    const items = imageItems(), s = PE.app.state();
-    $("imgScope").textContent = s.sel.length ? t("im.scopeSel", { n: items.length }) : t("im.scopeAll", { n: items.length });
-    $("imgDeliverRow").hidden = items.length < 2;
-    $("imagesDialog").showModal();
-  }
-
-  async function doImages() {
-    if (PE.dialogs.isBusy()) return;
-    const all = PE.app.state().items, items = imageItems(), base = PE.export.defaultBaseName(all);
-    const numbers = items.map(it => all.indexOf(it) + 1);   // file names use the wall page numbers
-    $("imagesDialog").close();
-    const busy = PE.dialogs.busy(t("im.busy"));
-    try {
-      const files = await PE.export.exportImages(items, { format: radio("imgFmt"), dpi: +$("imgDpi").value, baseName: base, numbers }, f => busy.progress(f));
-      await PE.deliver.deliverMany(files, radio("imgDeliver") || "zip", `${base}_images.zip`);
-      PE.dialogs.toast(t("im.done", { n: files.length }), "ok");
-    } catch (e) {
-      console.error(e);
-      PE.dialogs.toast(t("ex.failed", { msg: PE.i18n.err(e) }), "error", 10000);
-    } finally { busy.done(); }
-  }
-
   function bind() {
     $("btnExport").addEventListener("click", openExport);
-    $("btnImages").addEventListener("click", openImages);
     $("exportCancel").addEventListener("click", () => $("exportDialog").close());
-    $("imagesCancel").addEventListener("click", () => $("imagesDialog").close());
     $("btnDoExport").addEventListener("click", doExport);
-    $("btnDoImages").addEventListener("click", doImages);
     document.querySelectorAll("input[name=scope]").forEach(r => r.addEventListener("change", () => { userScope = true; plan(); }));
     // typing a range selects the "ranges" option
     $("rangeInput").addEventListener("input", () => { document.querySelector("input[name=scope][value=ranges]").checked = true; plan(); });
@@ -296,5 +264,5 @@
     document.addEventListener("pe:lang", () => { if ($("exportDialog").open) plan(); });
   }
 
-  PE.exportUI = { bind, openExport, openImages, collectOpts };
+  PE.exportUI = { bind, openExport, collectOpts };
 })();

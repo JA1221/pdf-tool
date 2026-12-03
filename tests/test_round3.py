@@ -38,7 +38,7 @@ def test_busy_blocks_edits_and_second_export(app, tmp_path):
     app.keyboard.press("Delete")
     app.keyboard.press("Control+a")
     app.keyboard.press("Delete")
-    assert app.evaluate("() => { PE.exportUI.openImages(); return document.getElementById('imagesDialog').open; }") is False
+    assert app.evaluate("() => { PE.imgxUI.open(); return document.getElementById('imgPanel').open; }") is False
     app.wait_for_selector("#busy", state="hidden", timeout=15000)
     assert len(thumbs(app)) == 5
     assert app.evaluate("() => document.querySelector('main').inert") is False
@@ -242,21 +242,6 @@ def test_new_blank_page_scrolled_into_view(app):
     app.click("#ctxMenu [data-act=blankAfter]")
     app.wait_for_function("""() => { const id = PE.app.state().items[50].id; const t = document.querySelector(`[data-id="${id}"]`).getBoundingClientRect();
       const w = document.getElementById('wallWrap').getBoundingClientRect(); return t.top >= w.top - 1 && t.bottom <= w.bottom + 1; }""")
-
-
-def test_image_names_use_wall_page_numbers(app, tmp_path):
-    imp(app, "a4_5p.pdf")
-    wait_thumbs(app, 5)
-    app.locator("#wall .thumb").nth(2).click()
-    app.locator("#wall .thumb").nth(4).click(modifiers=["Control"])
-    app.click("#btnImages")
-    app.check("input[name=imgDeliver][value=zip]")
-    with app.expect_download() as dl:
-        app.click("#btnDoImages")
-    import zipfile
-    p = tmp_path / dl.value.suggested_filename
-    dl.value.save_as(p)
-    assert zipfile.ZipFile(p).namelist() == ["a4_5p_p3.png", "a4_5p_p5.png"]
 
 
 def test_english_plurals(app):

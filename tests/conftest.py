@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FX = ROOT / "tests" / "fixtures" / "out"
 BUILT = ROOT / "PDF編輯器.html"
 SRC_ORDER = ["core", "i18n", "engine", "model", "sources", "render", "stamps", "overlays", "export", "imgx",
-             "deliver", "ui-dialogs", "ui-viewer", "ui-wall", "app"]
+             "deliver", "ui-dialogs", "ui-viewer", "ui-imgx", "ui-wall", "app"]
 
 
 def fx(name: str) -> bytes:

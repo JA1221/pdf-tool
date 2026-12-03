@@ -317,3 +317,52 @@ body.kbd .thumb.cursor .paper { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px col
 .thumb .srclabel[hidden] { display: none; }
 .thumb .srclabel .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .thumb .srclabel .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- convert to images (full-window panel) ---------- */
+dialog.ixpanel { border: 0; padding: 0; margin: 0; width: 100vw; height: 100vh; max-width: none; max-height: none;
+  background: var(--bg); color: var(--text); display: none; flex-direction: column; }
+dialog.ixpanel[open] { display: flex; }
+.ix-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px;
+  background: var(--card); border-bottom: 1px solid var(--line); }
+.ix-top h2 { margin: 0; font-size: 18px; }
+.ix-body { flex: 1; overflow: auto; padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 14px; }
+.ix-body > * { width: 100%; max-width: 1180px; margin: 0 auto; }
+.ix-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+.ix-card[hidden] { display: none; }
+.ix-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.ix-head h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ix-card .step { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent); color: #fff; font-size: 12px; }
+.ix-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }
+.ix-row label { display: inline-flex; align-items: center; gap: 6px; }
+.ix-row .lbl { color: var(--muted); font-size: 13px; }
+.ix-row label.dim { opacity: .45; }
+#ixPages { width: 150px; }
+#ixPages.invalid, .ix-card input.invalid { border-color: var(--bad); background: var(--bad-soft); }
+button.link { background: transparent; color: var(--accent); padding: 2px 4px; }
+button.link:hover:not(:disabled) { text-decoration: underline; filter: none; }
+.ix-progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.ix-progress[hidden] { display: none; }
+.ix-progress > div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+.ix-status { margin: 8px 0 0; font-size: 13px; color: var(--muted); min-height: 1.2em; }
+.ix-status.err { color: var(--bad); }
+.banner.warn { background: var(--mid-soft); color: var(--mid); margin: 6px 0; }
+#ixResults { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 8px; }
+#ixResults:not(.all) .ixthumb:nth-child(n+13) { display: none; }
+.ixthumb { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.ixthumb.pending, .ixthumb.failed { min-height: 120px; border: 1px dashed var(--line); border-radius: 8px; display: grid; place-items: center; }
+.ixthumb.failed { color: var(--bad); border-color: var(--bad); }
+.ixthumb .pv { width: 100%; height: auto; max-height: 220px; object-fit: contain; background: #fff; border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.2); cursor: zoom-in; }
+.ixthumb.orig .t-info::before { content: "● "; color: var(--good); }
+.ixthumb a.dl { color: var(--accent); }
+a.btnlike { display: inline-block; padding: 7px 14px; border-radius: 9px; text-decoration: none; color: inherit; }
+dialog.ixlb { border: 0; padding: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; background: rgba(12,14,18,.94); color: #eef1f6; }
+dialog.ixlb[open] { display: flex; flex-direction: column; }
+.ixlb-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 16px; font-size: 14px; }
+.ixlb-top button.plain, .ixlb-top a { color: #eef1f6; border-color: rgba(255,255,255,.3); }
+.ixlb-img { flex: 1; min-height: 0; display: grid; place-items: center; position: relative; padding: 0 56px 16px; }
+.ixlb-img img { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; }
+.ixlb-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.12); color: #fff; font-size: 28px; width: 42px; height: 56px; }
+.ixlb-nav.prev { left: 8px; } .ixlb-nav.next { right: 8px; }
+.ixlb-nav[hidden] { display: none; }

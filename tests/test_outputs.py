@@ -80,12 +80,13 @@ def test_export_images(hpage):
       const s = await PE.sources.importFile({name: 'x.pdf', bytes: PE.b64ToBytes(args.b64)}, async () => null);
       const items = PE.sources.itemsFor(s).slice(0, 2);
       items[1] = {...items[1], rot: 90};
-      const png = await PE.export.exportImages(items, {format: 'png', dpi: 72, baseName: 'x'});
-      const jpg = await PE.export.exportImages(items.slice(0, 1), {format: 'jpeg', dpi: 150, baseName: 'x'});
+      const run = async (its, settings) => (await PE.imgx.convert({...(await PE.imgx.prepare(its)), numbers: its.map((_, i) => i + 1),
+        total: its.length, base: 'x', settings: {q: 0.92, gray: false, ...settings}}, {thumbs: false})).outputs;
+      const png = await run(items, {fmt: 'png', dpi: 72}), jpg = await run(items.slice(0, 1), {fmt: 'jpg', dpi: 150});
       const b = async f => PE.bytesToB64(new Uint8Array(await f.blob.arrayBuffer()));
       return [png.map(f => f.name), jpg.map(f => f.name), await b(png[0]), await b(png[1]), await b(jpg[0])];
     """, b64=to_js_b64(fx("a4_5p.pdf")))
-    assert r[0] == ["x_p1.png", "x_p2.png"] and r[1] == ["x_p1.jpg"]
+    assert r[0] == ["x_p01.png", "x_p02.png"] and r[1] == ["x_p01.jpg"]
     p1 = Image.open(io.BytesIO(from_b64(r[2])))
     p2 = Image.open(io.BytesIO(from_b64(r[3])))
     j1 = Image.open(io.BytesIO(from_b64(r[4])))

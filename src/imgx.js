@@ -536,6 +536,16 @@ onmessage = async e => {
     } catch (err) { console.warn(`page ${n}: original image not extractable`, err); return null; }
   }
 
+  // Resolution of page `index`'s only image relative to a w×h pt page (0 if it isn't one image);
+  // used for the "original scan resolution" hint. One parse per source.
+  const miniCache = new WeakMap();
+  async function imageDpi(bytes, index, w, h) {
+    let m = miniCache.get(bytes);
+    if (!m) { m = MiniPdf.open(bytes).catch(() => null); miniCache.set(bytes, m); }
+    const mini = await m;
+    try { return mini ? mini.pageImageDpi(index, [0, 0, w, h]) : 0; } catch { return 0; }
+  }
+
   // ---------- grading (copied) ----------
   function gradeRank(p, base) {
     if (p === Infinity) return 2;
@@ -653,6 +663,6 @@ onmessage = async e => {
     DPIS, VARIANTS, AUTO_VARIANTS, GRADE, BASE_ID, SIZE_SLACK, SAMPLE_MAX, ORIG_MAX_RATIO,
     fmtSize, psnr, encodeVariants, renderPage, makeThumb, encode, openOriginals, extractOriginal,
     gradeRank, jpgBase, rankText, absNote, lossText, qualityScore, pickRec, jpgRanks, gradeReason, fmtDb, measure,
-    prepare, convert, pageName, startWorkers, workerOk: () => workerOk,
+    prepare, convert, pageName, imageDpi, startWorkers, workerOk: () => workerOk,
   };
 })();

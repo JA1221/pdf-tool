@@ -12,7 +12,7 @@ SRC, VENDOR = ROOT / "src", ROOT / "vendor"
 OUT = ROOT / "PDF編輯器.html"
 MAX = 5 * 1024 * 1024
 ORDER = ["core", "i18n", "engine", "model", "sources", "render", "stamps", "overlays", "export", "imgx",
-         "deliver", "ui-dialogs", "ui-viewer", "ui-wall", "app"]
+         "deliver", "ui-dialogs", "ui-viewer", "ui-imgx", "ui-wall", "app"]
 
 
 def read(p: Path) -> str:

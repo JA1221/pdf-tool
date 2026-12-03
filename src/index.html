@@ -265,27 +265,76 @@
     <button id="btnDoExport" data-i18n="ex.go"></button>
   </div>
 </dialog>
-<dialog id="imagesDialog" class="dlg small-dlg">
-  <h2 data-i18n="im.title"></h2>
-  <p id="imgScope" class="muted"></p>
-  <fieldset>
-    <legend data-i18n="im.format"></legend>
-    <label class="opt"><input type="radio" name="imgFmt" value="png" checked> PNG <span class="muted small" data-i18n="im.png"></span></label>
-    <label class="opt"><input type="radio" name="imgFmt" value="jpeg"> JPG <span class="muted small" data-i18n="im.jpg"></span></label>
-  </fieldset>
-  <fieldset>
-    <legend data-i18n="im.dpi"></legend>
-    <select id="imgDpi"><option value="72" data-i18n="im.dpi72"></option><option value="150" selected data-i18n="im.dpi150"></option><option value="300" data-i18n="im.dpi300"></option></select>
-  </fieldset>
-  <fieldset id="imgDeliverRow">
-    <legend data-i18n="ex.deliver"></legend>
-    <label class="opt"><input type="radio" name="imgDeliver" value="zip" checked> <span data-i18n="ex.deliver.zip"></span></label>
-    <label class="opt"><input type="radio" name="imgDeliver" value="each"> <span data-i18n="ex.deliver.each"></span></label>
-  </fieldset>
-  <div class="dlg-actions">
-    <button id="imagesCancel" class="plain" data-i18n="btn.cancel"></button>
-    <button id="btnDoImages" data-i18n="im.go"></button>
+<dialog id="imgPanel" class="ixpanel" aria-labelledby="ixTitle">
+  <div class="ix-top">
+    <h2 id="ixTitle" data-i18n="ix.title"></h2>
+    <button id="ixClose" class="plain" data-i18n="ix.close"></button>
   </div>
+  <div class="ix-body">
+    <section class="ix-card" aria-labelledby="ixSetH">
+      <div class="ix-head"><h3 id="ixSetH"><span class="step">1</span><span data-i18n="ix.settings"></span></h3>
+        <button id="ixReset" class="link" data-i18n="ix.reset"></button></div>
+      <div class="ix-row ix-scope" role="radiogroup" data-i18n-aria="ix.scope">
+        <span class="lbl" data-i18n="ix.scope"></span>
+        <label><input type="radio" name="ixScope" value="all"> <span id="ixScopeAll"></span></label>
+        <label><input type="radio" name="ixScope" value="sel"> <span id="ixScopeSel"></span></label>
+        <label><input type="radio" name="ixScope" value="pages"> <span data-i18n="ix.scope.pages"></span></label>
+        <input id="ixPages" type="text" autocomplete="off" data-i18n-placeholder="ix.pagesPh" data-i18n-aria="ix.scope.pages">
+      </div>
+      <div class="ix-row">
+        <label><span class="lbl" data-i18n="ix.fmt"></span>
+          <select id="ixFmt">
+            <option value="orig" data-i18n="ix.fmt.orig"></option>
+            <option value="jpg">JPG</option>
+            <option value="png">PNG</option>
+            <option value="auto" data-i18n="ix.fmt.auto"></option>
+          </select></label>
+        <label><span class="lbl" id="ixDpiText"></span>
+          <select id="ixDpi">
+            <option value="100" data-i18n="ix.dpi.100"></option>
+            <option value="150" data-i18n="ix.dpi.150"></option>
+            <option value="200" data-i18n="ix.dpi.200"></option>
+            <option value="300" data-i18n="ix.dpi.300"></option>
+          </select></label>
+        <label id="ixQLabel"><span class="lbl" id="ixQText"></span>
+          <input id="ixQ" type="range" min="50" max="100" step="5"> <output id="ixQv"></output></label>
+        <label><span class="lbl" data-i18n="ix.color"></span>
+          <select id="ixColor">
+            <option value="rgb" data-i18n="ix.color.rgb"></option>
+            <option value="gray" data-i18n="ix.color.gray"></option>
+          </select></label>
+      </div>
+      <p class="muted small"><span id="ixFmtHint"></span> <span id="ixDpiHint"></span></p>
+      <div class="ix-row">
+        <button id="ixConvert"></button>
+        <button id="ixCancel" class="plain danger-text" data-i18n="ix.cancel" hidden></button>
+        <button id="ixFindBest" class="plain" data-i18n="ix.findBest" data-i18n-title="ix.findBestTip"></button>
+      </div>
+      <div class="ix-progress" id="ixProgress" hidden><div></div></div>
+      <p class="ix-status" id="ixStatus" aria-live="polite"></p>
+    </section>
+    <section class="ix-card" id="ixCompare" aria-labelledby="ixCmpH" hidden></section>
+    <section class="ix-card" id="ixResultsCard" aria-labelledby="ixResH" hidden>
+      <div class="ix-head"><h3 id="ixResH"><span class="step">3</span><span data-i18n="ix.results"></span>
+        <span class="muted small" id="ixResultsInfo"></span></h3>
+        <div class="ix-row"><button id="ixZip" data-i18n="ix.zip"></button><button id="ixDir" class="plain" data-i18n="ix.dir" hidden></button></div>
+      </div>
+      <p class="banner warn" id="ixStale" hidden data-i18n="ix.stale"></p>
+      <p class="muted small" id="ixMeta"></p>
+      <div id="ixResults"></div>
+      <button id="ixShowAll" class="link" hidden></button>
+    </section>
+  </div>
+  <dialog id="ixLb" class="ixlb">
+    <div class="ixlb-top"><span id="ixLbCap"></span>
+      <span class="ix-row"><a id="ixLbDl" class="btnlike plain" data-i18n="ix.download"></a>
+      <button id="ixLbClose" class="plain" data-i18n="ix.close"></button></span></div>
+    <div class="ixlb-img">
+      <button class="ixlb-nav prev" id="ixLbPrev" data-i18n-aria="ix.prev">‹</button>
+      <img id="ixLbImg" alt="">
+      <button class="ixlb-nav next" id="ixLbNext" data-i18n-aria="ix.next">›</button>
+    </div>
+  </dialog>
 </dialog>
 <dialog id="confirmDialog" class="dlg small-dlg">
   <p id="confirmMsg"></p>

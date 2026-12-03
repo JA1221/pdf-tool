@@ -137,6 +137,7 @@
     PE.wall.bind();
     if (PE.viewer) PE.viewer.bind();
     if (PE.exportUI) PE.exportUI.bind();
+    if (PE.imgxUI) PE.imgxUI.bind();
     refresh();
     PE.ready = true;
   });
