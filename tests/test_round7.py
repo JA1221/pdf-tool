@@ -188,3 +188,44 @@ def test_bw_result_label(app):
     labels = app.eval_on_selector_all("#ixResults .ixthumb .t-info", "els => els.map(e => e.textContent)")
     assert "黑白 PNG" in labels[0] and "JPG" in labels[1]
     assert "黑白 PNG" in app.inner_text("#ixMeta")
+
+
+# ---------- Task 3: baseline ----------
+
+def wait_base(app):
+    app.wait_for_function("document.getElementById('ixBase').textContent.length > 0", timeout=60000)
+
+
+def test_baseline_line(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_base(app)
+    size = app.evaluate("""async () => PE.imgx.fmtSize((await PE.imgx.prepare(PE.app.state().items)).bytes.length)""")
+    text = app.inner_text("#ixBase")
+    assert "4 頁" in text and size in text
+    assert "JPG 1 頁" in text and "黑白 3 頁" in text and "300–1200 DPI" in text
+
+
+def test_baseline_mixed_sources(app):
+    imp(app, "scan_mixed.pdf", "a4_5p.pdf", "photo.jpg")
+    wait_thumbs(app, 10)
+    app.locator("#wall .thumb").nth(0).click(button="right")
+    app.click("#ctxMenu [data-act=blankAfter]")
+    wait_thumbs(app, 11)
+    app.evaluate("() => PE.app.setSelection([])")
+    open_panel(app)
+    wait_base(app)
+    text = app.inner_text("#ixBase")
+    assert "11 頁" in text
+    assert "其他 6 頁" in text and "JPG 2 頁" in text
+
+
+def test_bw_count_label(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.wait_for_function("document.getElementById('ixBwCount').textContent.length > 0", timeout=60000)
+    assert app.inner_text("#ixBwCount") == "（3 頁）"
+    app.fill("#ixPages", "2")
+    app.wait_for_function("document.getElementById('ixBwLabel').classList.contains('dim')", timeout=60000)

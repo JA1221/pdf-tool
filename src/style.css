@@ -342,6 +342,8 @@ dialog.ixpanel[open] { display: flex; }
 button.link { background: transparent; color: var(--accent); padding: 2px 4px; }
 button.link:hover:not(:disabled) { text-decoration: underline; filter: none; }
 .ix-progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.ix-base { margin: 4px 0 10px; padding: 8px 12px; border-radius: 8px; background: rgba(127, 127, 127, .09); font-size: 13px; }
+.ix-base:empty { display: none; }
 .ix-progress[hidden] { display: none; }
 .ix-progress > div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
 .ix-status { margin: 8px 0 0; font-size: 13px; color: var(--muted); min-height: 1.2em; }

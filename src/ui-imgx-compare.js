@@ -51,6 +51,59 @@
     applySpec(+$("ixDpi").value, { id: "orig" }, batch.gray);
   }
 
+  // ---------- the pages as a temporary PDF, and what each one holds ----------
+  // One cached prep per pages-and-edits signature. The PDF bytes are dropped when the panel
+  // closes (they are as big as the pages' files) and rebuilt when needed; the page info stays.
+  const prepSig = sc => JSON.stringify([sc.numbers, itemKey(sc)]);
+  let prep = null, prepJob = null;
+  async function ensurePrep(sc, { bytes: needBytes = true } = {}) {
+    const sig = prepSig(sc);
+    if (prep && prep.sig === sig && (prep.bytes || !needBytes)) return prep;
+    if (prepJob && prepJob.sig === sig) return prepJob.p;
+    const p = (async () => {
+      const { bytes, numPages } = await X().prepare(sc.items);
+      if (prep && prep.sig === sig) { prep.bytes = bytes; return prep; }
+      return { sig, bytes, numPages, ...(await X().analyze(bytes, numPages)) };
+    })();
+    prepJob = { sig, p };
+    try {
+      const r = await p;
+      if (prepSig(UI().scope()) === sig) prep = r;
+      return r;
+    } finally { if (prepJob && prepJob.p === p) prepJob = null; }
+  }
+  const r5 = v => Math.round(v / 5) * 5;
+  function renderBase() {
+    const el = $("ixBase"), p = prep;
+    if (!p) { el.textContent = ""; return; }
+    const of = k => p.pages.filter(x => x.kind === k), jpg = of("jpg"), bw = of("bw"), other = p.pages.length - jpg.length - bw.length;
+    const sum = list => fmtSize(list.reduce((a, x) => a + x.size, 0));
+    const dpis = [...jpg, ...bw].map(x => r5(x.dpi)), lo = Math.min(...dpis), hi = Math.max(...dpis);
+    const parts = [t("ix.base.head", { n: p.pages.length, size: fmtSize(p.pdfSize) })];
+    if (dpis.length) parts.push(t("ix.base.dpi", { dpi: lo === hi ? `${hi} DPI` : `${lo}–${hi} DPI` }));
+    if (jpg.length) parts.push(t("ix.base.jpg", { n: jpg.length, size: sum(jpg) }));
+    if (bw.length) parts.push(t("ix.base.bw", { n: bw.length, size: sum(bw) }));
+    if (other) parts.push(t("ix.base.other", { n: other }));
+    el.textContent = parts.join(" · ");
+    el.dataset.pdfSize = p.pdfSize;
+    const n = p.pages.filter(x => x.bw).length;
+    $("ixBwCount").textContent = n ? t("ix.bwCount", { n }) : "";
+    $("ixBwLabel").classList.toggle("dim", !n);
+  }
+  let baseTimer = 0, baseToken = 0;
+  function scheduleBase(sc) {
+    if (!$("imgPanel").open) return;
+    const sig = prepSig(sc);
+    if (prep && prep.sig === sig) { renderBase(); return; }
+    clearTimeout(baseTimer);
+    const token = ++baseToken;
+    baseTimer = setTimeout(async () => {
+      if (sc.bad || !sc.items.length) return;
+      try { await ensurePrep(sc, { bytes: false }); } catch (err) { console.error(err); return; }
+      if (token === baseToken) renderBase();
+    }, 300);
+  }
+
   // ---------- all pages ----------
   const batch = { ready: false };
   let batchCancel = false;
@@ -558,6 +611,7 @@
 
   // called by the panel whenever pages, scope or settings change
   function update(sc) {
+    scheduleBase(sc);
     fillPages(sc);
     updateBatchInfo(sc);
     $("ixCompareBtn").disabled = comparing || UI().isRunning() || !sc.numbers.length;
@@ -596,12 +650,14 @@
     $("ixMode").addEventListener("change", () => drawCrops());
     let resizeTimer;
     window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if ($("imgPanel").open) { drawOverview(); drawCrops(); } }, 200); });
+    $("imgPanel").addEventListener("close", () => { if (prep) prep.bytes = null; });
     document.addEventListener("pe:lang", () => {
       rules();
+      renderBase();
       if (batch.ready) buildBatch();
       if (cmp.ready) { buildTable(); drawCrops(); }
     });
   }
 
-  PE.imgxCompare = { bind, update, cancel, isComparing: () => comparing, setTab };
+  PE.imgxCompare = { bind, update, cancel, isComparing: () => comparing, setTab, ensurePrep };
 })();
