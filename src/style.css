@@ -310,3 +310,4 @@ body.kbd .thumb.cursor .paper { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px col
   .v-tools .vbtn .ic + span { display: none; }
   .v-tools .vbtn .ic { margin-right: 0; }
 }
+.toolbar .caret { margin-left: 4px; font-size: 11px; opacity: .7; }

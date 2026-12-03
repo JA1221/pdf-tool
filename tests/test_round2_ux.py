@@ -35,7 +35,7 @@ def test_context_menu_insert_before_and_cut(app):
 def test_context_menu_applies_to_selection(app):
     imp(app, "a4_5p.pdf")
     wait_thumbs(app, 5)
-    app.click("#btnSelOdd")
+    app.click("#btnSelMenu"); app.click("#selMenu [data-act=odd]")
     app.locator("#wall .thumb").nth(2).click(button="right")
     app.click("#ctxMenu [data-act=rotR]")
     assert state(app, "PE.app.state().items.map(i => i.rot)") == [90, 0, 90, 0, 90]

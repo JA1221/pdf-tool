@@ -88,7 +88,7 @@ def test_cuts_stay_in_place_when_moving(hpage):
 def test_closing_viewer_keeps_multi_selection(app):
     imp(app, "a4_5p.pdf")
     wait_thumbs(app, 5)
-    app.click("#btnSelOdd")
+    app.click("#btnSelMenu"); app.click("#selMenu [data-act=odd]")
     app.locator("#wall .thumb").nth(2).dblclick()
     app.wait_for_selector("#viewer:not([hidden])")
     app.keyboard.press("Escape")
@@ -144,7 +144,7 @@ def test_viewer_apply_buttons_show_counts(app):
     app.click("#vCrop")
     assert app.is_disabled("#cropApplySel")
     app.keyboard.press("Escape"); app.keyboard.press("Escape")
-    app.click("#btnSelOdd")
+    app.click("#btnSelMenu"); app.click("#selMenu [data-act=odd]")
     app.locator("#wall .thumb").nth(0).dblclick()
     app.wait_for_selector("#viewer:not([hidden])")
     app.click("#vCrop")
@@ -177,7 +177,7 @@ def test_ctrl_arrow_at_end_adds_no_undo_step(app):
 def test_menu_escape_keeps_selection(app):
     imp(app, "a4_5p.pdf")
     wait_thumbs(app, 5)
-    app.click("#btnSelAll")
+    app.click("#btnSelMenu"); app.click("#selMenu [data-act=all]")
     app.locator("#wall .thumb").nth(1).click(button="right")
     app.wait_for_selector("#ctxMenu:not([hidden])")
     app.keyboard.press("Escape")
@@ -210,7 +210,7 @@ def test_active_descendant_on_focused_element(app):
 def test_delete_toast_with_undo(app):
     imp(app, "a4_5p.pdf")
     wait_thumbs(app, 5)
-    app.click("#btnSelOdd")
+    app.click("#btnSelMenu"); app.click("#selMenu [data-act=odd]")
     app.keyboard.press("Delete")
     wait_thumbs(app, 2)
     app.click("#toast .msg button.undo")
@@ -251,7 +251,7 @@ def test_thumbnail_size_remembered(browser, built):
 def test_arrows_work_after_toolbar_click(app):
     imp(app, "a4_5p.pdf")
     wait_thumbs(app, 5)
-    app.click("#btnSelAll")
+    app.click("#btnSelMenu"); app.click("#selMenu [data-act=all]")
     app.keyboard.press("ArrowRight")
     assert app.evaluate("() => PE.app.state().sel.length") == 1
 

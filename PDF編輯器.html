@@ -317,6 +317,7 @@ body.kbd .thumb.cursor .paper { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px col
   .v-tools .vbtn .ic + span { display: none; }
   .v-tools .vbtn .ic { margin-right: 0; }
 }
+.toolbar .caret { margin-left: 4px; font-size: 11px; opacity: .7; }
 </style>
 </head>
 <body>
@@ -339,14 +340,11 @@ body.kbd .thumb.cursor .paper { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px col
   <div class="group" role="group">
     <button id="btnRotL" class="plain" data-i18n-title="tip.rotL"><span class="ic">↺</span><span data-i18n="btn.rotL"></span></button>
     <button id="btnRotR" class="plain" data-i18n-title="tip.rotR"><span class="ic">↻</span><span data-i18n="btn.rotR"></span></button>
-    <button id="btnDuplicate" class="plain" data-i18n-title="tip.duplicate" data-i18n="btn.duplicate"></button>
-    <button id="btnBlank" class="plain" data-i18n-title="tip.blank" data-i18n="btn.blank"></button>
     <button id="btnDelete" class="plain danger-text" data-i18n-title="tip.delete" data-i18n="btn.delete"></button>
   </div>
   <div class="group" role="group">
-    <button id="btnSelAll" class="plain" data-i18n="btn.selAll"></button>
-    <button id="btnSelOdd" class="plain" data-i18n="btn.selOdd"></button>
-    <button id="btnSelEven" class="plain" data-i18n="btn.selEven"></button>
+    <button id="btnSelMenu" class="plain" aria-haspopup="menu" aria-expanded="false" aria-controls="selMenu" data-i18n-title="tip.selMenu"><span data-i18n="btn.selMenu"></span><span class="caret" aria-hidden="true">▾</span></button>
+    <button id="btnArrangeMenu" class="plain" aria-haspopup="menu" aria-expanded="false" aria-controls="arrangeMenu" data-i18n-title="tip.arrangeMenu"><span data-i18n="btn.arrangeMenu"></span><span class="caret" aria-hidden="true">▾</span></button>
   </div>
   <div class="group" role="group">
     <button id="btnUndo" class="plain icon" data-i18n-title="tip.undo" data-i18n-aria="tip.undo">↶</button>
@@ -447,6 +445,28 @@ body.kbd .thumb.cursor .paper { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px col
   <hr>
   <button type="button" role="menuitem" data-act="delete" class="danger-text"></button>
 </div>
+<div id="selMenu" class="menu" role="menu" hidden>
+  <button type="button" role="menuitem" data-act="all" data-i18n="btn.selAll"></button>
+  <button type="button" role="menuitem" data-act="odd" data-i18n="btn.selOdd"></button>
+  <button type="button" role="menuitem" data-act="even" data-i18n="btn.selEven"></button>
+  <button type="button" role="menuitem" data-act="none" data-i18n="menu.selNone"></button>
+</div>
+<div id="arrangeMenu" class="menu" role="menu" hidden>
+  <button type="button" role="menuitem" data-act="reverse" data-i18n="menu.reverse"></button>
+  <button type="button" role="menuitem" data-act="duplex" data-i18n="menu.duplex"></button>
+</div>
+<dialog id="duplexDialog" class="dlg small-dlg">
+  <h2 data-i18n="duplex.title"></h2>
+  <p id="duplexScope" class="muted"></p>
+  <p data-i18n="duplex.body"></p>
+  <label class="opt"><input id="duplexRev" type="checkbox" checked> <span data-i18n="duplex.rev"></span></label>
+  <p id="duplexPreview" class="muted small"></p>
+  <p id="duplexErr" class="err" hidden></p>
+  <div class="dlg-actions">
+    <button id="duplexCancel" class="plain" data-i18n="btn.cancel"></button>
+    <button id="duplexGo" data-i18n="duplex.go"></button>
+  </div>
+</dialog>
 <div id="dropZone" hidden><div data-i18n="drop.here"></div></div>
 <div id="dragGhost" hidden></div>
 <div id="toast" aria-live="polite" popover="manual"></div>
@@ -1605,12 +1625,20 @@ window.PE = window.PE || {};
       "btn.lang": "English",
       "btn.lang.title": "切換語言",
       "btn.theme.title": "切換淺色／深色",
-      "btn.import": "加入檔案", "btn.rotL": "左轉", "btn.rotR": "右轉", "btn.duplicate": "複製頁面", "btn.blank": "插入空白頁",
+      "btn.import": "加入檔案", "btn.rotL": "左轉", "btn.rotR": "右轉", "btn.selMenu": "選取", "btn.arrangeMenu": "整理",
+      "tip.selMenu": "全選、選奇數頁或偶數頁", "tip.arrangeMenu": "反轉頁面順序、雙面掃描合併",
+      "menu.selNone": "取消選取", "menu.reverse": "反轉頁面順序", "menu.duplex": "雙面掃描合併…",
+      "toast.reversed": "已反轉 {n} 頁的順序", "toast.duplexed": "已依雙面掃描重新排好 {n} 頁",
+      "duplex.title": "雙面掃描合併", "duplex.scopeAll": "將處理全部 {n} 頁。", "duplex.scopeSel": "將處理選取的 {n} 頁。",
+      "duplex.body": "前半是正面、後半是背面，會排成 正1、背1、正2、背2…",
+      "duplex.rev": "背面是從最後一頁倒著掃的（整疊翻面重掃時都是這樣）",
+      "duplex.preview": "會排成第 {list} 頁", "duplex.sep": "、",
+      "duplex.odd": "目前是 {n} 頁（奇數）。正面和背面的頁數要一樣，請先確認有沒有少掃或多掃。", "duplex.go": "合併",
       "btn.delete": "刪除", "btn.selAll": "全選", "btn.selOdd": "選奇數頁", "btn.selEven": "選偶數頁",
       "btn.images": "輸出圖片", "btn.export": "輸出 PDF", "btn.chooseFiles": "選擇檔案",
       "btn.skipFile": "略過這個檔案", "btn.unlock": "解鎖", "btn.cancel": "取消", "btn.ok": "確定", "btn.close": "關閉", "btn.remove": "移除",
       "tip.import": "加入 PDF 或圖片（也可以直接拖進視窗）", "tip.rotL": "選取的頁面向左轉 90°", "tip.rotR": "選取的頁面向右轉 90°",
-      "tip.duplicate": "複製選取的頁面", "tip.blank": "在選取的頁面後面插入空白頁", "tip.delete": "刪除選取的頁面（Delete）",
+      "tip.delete": "刪除選取的頁面（Delete）",
       "tip.undo": "復原（Ctrl+Z）", "tip.redo": "重做（Ctrl+Y）", "tip.zoom": "縮圖大小",
       "tip.cut": "在這裡剪開：之後的頁面另存成一份 PDF", "tip.uncut": "取消這個剪開位置", "tip.removeFile": "移除這個檔案的所有頁面",
       "empty.title": "把 PDF 或圖片拖到這裡", "empty.body": "可以一次加入多個檔案，所有頁面會排在同一面牆上，拖拉就能調整順序。",
@@ -1687,12 +1715,21 @@ window.PE = window.PE || {};
       "btn.lang": "中文",
       "btn.lang.title": "Switch language",
       "btn.theme.title": "Toggle light / dark",
-      "btn.import": "Add files", "btn.rotL": "Rotate left", "btn.rotR": "Rotate right", "btn.duplicate": "Duplicate", "btn.blank": "Blank page",
+      "btn.import": "Add files", "btn.rotL": "Rotate left", "btn.rotR": "Rotate right", "btn.selMenu": "Select", "btn.arrangeMenu": "Arrange",
+      "tip.selMenu": "Select all, odd or even pages", "tip.arrangeMenu": "Reverse page order, merge a double-sided scan",
+      "menu.selNone": "Select none", "menu.reverse": "Reverse page order", "menu.duplex": "Merge double-sided scan…",
+      "toast.reversed": { one: "Reversed the order of {n} page", other: "Reversed the order of {n} pages" },
+      "toast.duplexed": "Reordered {n} pages as a double-sided scan",
+      "duplex.title": "Merge double-sided scan", "duplex.scopeAll": "Applies to all {n} pages.", "duplex.scopeSel": "Applies to the {n} selected pages.",
+      "duplex.body": "The first half are the fronts and the second half the backs. They'll go front 1, back 1, front 2, back 2…",
+      "duplex.rev": "The backs were scanned last page first (as when you flip the whole stack)",
+      "duplex.preview": "New order: pages {list}", "duplex.sep": ", ",
+      "duplex.odd": "There are {n} pages, an odd number. Fronts and backs must have the same count, so check for a missing or extra page.", "duplex.go": "Merge",
       "btn.delete": "Delete", "btn.selAll": "Select all", "btn.selOdd": "Select odd", "btn.selEven": "Select even",
       "btn.images": "Save as images", "btn.export": "Save PDF", "btn.chooseFiles": "Choose files",
       "btn.skipFile": "Skip this file", "btn.unlock": "Unlock", "btn.cancel": "Cancel", "btn.ok": "OK", "btn.close": "Close", "btn.remove": "Remove",
       "tip.import": "Add PDFs or images (or drag them onto the window)", "tip.rotL": "Rotate selected pages 90° left", "tip.rotR": "Rotate selected pages 90° right",
-      "tip.duplicate": "Duplicate selected pages", "tip.blank": "Insert a blank page after the selection", "tip.delete": "Delete selected pages (Delete)",
+      "tip.delete": "Delete selected pages (Delete)",
       "tip.undo": "Undo (Ctrl+Z)", "tip.redo": "Redo (Ctrl+Y)", "tip.zoom": "Thumbnail size",
       "tip.cut": "Split here: the pages after this go into a new PDF", "tip.uncut": "Remove this split", "tip.removeFile": "Remove all pages of this file",
       "empty.title": "Drop PDFs or images here", "empty.body": "Add several files at once. All pages line up on one wall; drag to reorder.",
@@ -1956,6 +1993,32 @@ window.PE = window.PE || {};
     insertBlank(s, at, size) {
       const it = model.newItem({ type: "blank", w: size.w, h: size.h });
       return { ...model.addItems(s, [it], at), sel: [it.id] };
+    },
+
+    // Reorder the pages in scope (ids; fewer than 2 = all pages) by `order` (array of those
+    // items → new array). They refill the slots they occupied; cuts stay at their positions.
+    reorderScope(s, ids, order) {
+      const h = ids && ids.length > 1 ? has(ids) : () => true;
+      const slots = [];
+      s.items.forEach((it, i) => { if (h(it.id)) slots.push(i); });
+      const moved = order(slots.map(i => s.items[i]));
+      const items = s.items.slice();
+      slots.forEach((i, k) => { items[i] = moved[k]; });
+      const positions = s.cuts.map(c => s.items.findIndex(it => it.id === c)).filter(i => i >= 0);
+      return { ...s, items, cuts: positions.map(i => items[i].id) };
+    },
+
+    reverse: (s, ids) => model.reorderScope(s, ids, arr => arr.slice().reverse()),
+
+    // Duplex scan: first half fronts, second half backs (optionally scanned last-to-first) →
+    // front 1, back 1, front 2, back 2 …
+    interleave(s, ids, backsReversed) {
+      return model.reorderScope(s, ids, arr => {
+        if (arr.length % 2) throw new PE.KeyError("duplex.odd");
+        const n = arr.length / 2, fronts = arr.slice(0, n), backs = arr.slice(n);
+        if (backsReversed) backs.reverse();
+        return fronts.flatMap((f, i) => [f, backs[i]]);
+      });
     },
 
     toggleCut(s, afterId) {
@@ -4037,11 +4100,11 @@ window.PE = window.PE || {};
   function updateButtons(s) {
     // page actions stay clickable with nothing selected and then explain what to do (see needSel)
     const empty = !s.items.length;
-    for (const id of ["btnRotL", "btnRotR", "btnDelete", "btnDuplicate"]) {
+    for (const id of ["btnRotL", "btnRotR", "btnDelete"]) {
       $(id).disabled = empty;
       $(id).classList.toggle("soft", !s.sel.length);
     }
-    for (const id of ["btnSelAll", "btnSelOdd", "btnSelEven", "btnExport", "btnImages"]) $(id).disabled = empty;
+    for (const id of ["btnSelMenu", "btnArrangeMenu", "btnExport", "btnImages"]) $(id).disabled = empty;
     $("btnUndo").disabled = !PE.app.canUndo();
     $("btnRedo").disabled = !PE.app.canRedo();
   }
@@ -4114,15 +4177,87 @@ window.PE = window.PE || {};
       cursor = anchor = state().sel[0];
       reveal(cursor);
     },
-    blank() {
-      const s = state(), sel = new Set(s.sel);
-      let at = s.items.length;
-      for (let i = s.items.length - 1; i >= 0; i--) if (sel.has(s.items[i].id)) { at = i + 1; break; }
-      act.blankAt(at);
-    },
     selectAll: () => PE.app.setSelection(state().items.map(it => it.id)),
+    // reorder actions work on the selection when it has 2+ pages, otherwise on every page
+    scopeIds: () => (state().sel.length > 1 ? state().sel.slice() : []),
+    reverse() {
+      const ids = act.scopeIds(), n = ids.length || state().items.length;
+      PE.app.commit(M.reverse(state(), ids));
+      PE.dialogs.toast(t("toast.reversed", { n }), "ok");
+    },
+    duplex() {
+      const ids = act.scopeIds(), s = state(), idx = [];
+      s.items.forEach((it, i) => { if (!ids.length || ids.includes(it.id)) idx.push(i + 1); });
+      const n = idx.length, dlg = $("duplexDialog");
+      $("duplexScope").textContent = t(ids.length ? "duplex.scopeSel" : "duplex.scopeAll", { n });
+      const preview = () => {
+        const odd = n % 2 === 1;
+        $("duplexErr").hidden = !odd;
+        $("duplexErr").textContent = odd ? t("duplex.odd", { n }) : "";
+        $("duplexGo").disabled = odd;
+        $("duplexPreview").hidden = odd;
+        if (odd) return;
+        const fronts = idx.slice(0, n / 2), backs = idx.slice(n / 2);
+        if ($("duplexRev").checked) backs.reverse();
+        const order = fronts.flatMap((f, i) => [f, backs[i]]);
+        $("duplexPreview").textContent = t("duplex.preview", { list: order.slice(0, 8).join(t("duplex.sep")) + (n > 8 ? "…" : "") });
+      };
+      $("duplexRev").onchange = preview;
+      $("duplexCancel").onclick = () => dlg.close();
+      $("duplexGo").onclick = () => {
+        dlg.close();
+        PE.app.commit(M.interleave(state(), ids, $("duplexRev").checked));
+        PE.dialogs.toast(t("toast.duplexed", { n }), "ok");
+      };
+      preview();
+      dlg.showModal();
+      (n % 2 ? $("duplexCancel") : $("duplexGo")).focus();
+    },
     parity: p => PE.app.commit(M.selectParity(state(), p), false),
   };
+
+  // ---------- toolbar drop-down menus ----------
+  function dropdown(btnId, menuId, onAct) {
+    const btn = $(btnId), menu = $(menuId);
+    const items = () => [...menu.querySelectorAll("button:not([hidden])")];
+    const close = refocus => {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      if (refocus) btn.focus();
+    };
+    const open = () => {
+      document.querySelectorAll(".menu:not([hidden])").forEach(m => { m.hidden = true; });
+      document.querySelectorAll("[aria-haspopup=menu]").forEach(b => b.setAttribute("aria-expanded", "false"));
+      menu.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      const r = btn.getBoundingClientRect(), m = menu.getBoundingClientRect();
+      menu.style.left = `${Math.max(6, Math.min(r.left, innerWidth - m.width - 6))}px`;
+      menu.style.top = `${Math.min(r.bottom + 4, innerHeight - m.height - 6)}px`;
+      items()[0].focus();
+    };
+    btn.addEventListener("click", () => (menu.hidden ? open() : close()));
+    btn.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); open(); }
+    });
+    menu.addEventListener("click", e => {
+      const b = e.target.closest("button[data-act]");
+      if (b) { close(true); onAct(b.dataset.act); }
+    });
+    menu.addEventListener("keydown", e => {
+      const list = items(), i = list.indexOf(document.activeElement);
+      const go = j => { e.preventDefault(); e.stopPropagation(); list[(j + list.length) % list.length].focus(); };
+      if (e.key === "ArrowDown") go(i + 1);
+      else if (e.key === "ArrowUp") go(i - 1);
+      else if (e.key === "Home") go(0);
+      else if (e.key === "End") go(list.length - 1);
+      else if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); close(true); }
+    });
+    document.addEventListener("pointerdown", e => {
+      if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) close();
+    }, true);
+    window.addEventListener("blur", () => close());
+  }
 
   // ---------- context menu ----------
   function openMenu(id, x, y) {
@@ -4366,16 +4501,17 @@ window.PE = window.PE || {};
     $("btnRotL").addEventListener("click", needSel(() => act.rotate(-90)));
     $("btnRotR").addEventListener("click", needSel(() => act.rotate(90)));
     $("btnDelete").addEventListener("click", needSel(() => act.remove()));
-    $("btnDuplicate").addEventListener("click", needSel(() => act.duplicate()));
-    $("btnBlank").addEventListener("click", act.blank);
-    $("btnSelAll").addEventListener("click", act.selectAll);
-    $("btnSelOdd").addEventListener("click", () => act.parity("odd"));
-    $("btnSelEven").addEventListener("click", () => act.parity("even"));
+    dropdown("btnSelMenu", "selMenu", a => {
+      if (a === "all") act.selectAll();
+      else if (a === "none") PE.app.setSelection([]);
+      else act.parity(a);
+    });
+    dropdown("btnArrangeMenu", "arrangeMenu", a => { if (!PE.dialogs.isBusy()) act[a](); });
     $("btnUndo").addEventListener("click", PE.app.undo);
     $("btnRedo").addEventListener("click", PE.app.redo);
 
     document.addEventListener("keydown", e => {
-      if (document.querySelector("dialog[open]") || (PE.viewer && PE.viewer.isOpen()) || !menu.hidden || PE.dialogs.isBusy()) return;
+      if (document.querySelector("dialog[open]") || (PE.viewer && PE.viewer.isOpen()) || document.querySelector(".menu:not([hidden])") || PE.dialogs.isBusy()) return;
       const tag = (e.target.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
       const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();

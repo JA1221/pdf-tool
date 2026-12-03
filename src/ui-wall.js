@@ -133,11 +133,11 @@
   function updateButtons(s) {
     // page actions stay clickable with nothing selected and then explain what to do (see needSel)
     const empty = !s.items.length;
-    for (const id of ["btnRotL", "btnRotR", "btnDelete", "btnDuplicate"]) {
+    for (const id of ["btnRotL", "btnRotR", "btnDelete"]) {
       $(id).disabled = empty;
       $(id).classList.toggle("soft", !s.sel.length);
     }
-    for (const id of ["btnSelAll", "btnSelOdd", "btnSelEven", "btnExport", "btnImages"]) $(id).disabled = empty;
+    for (const id of ["btnSelMenu", "btnArrangeMenu", "btnExport", "btnImages"]) $(id).disabled = empty;
     $("btnUndo").disabled = !PE.app.canUndo();
     $("btnRedo").disabled = !PE.app.canRedo();
   }
@@ -210,15 +210,87 @@
       cursor = anchor = state().sel[0];
       reveal(cursor);
     },
-    blank() {
-      const s = state(), sel = new Set(s.sel);
-      let at = s.items.length;
-      for (let i = s.items.length - 1; i >= 0; i--) if (sel.has(s.items[i].id)) { at = i + 1; break; }
-      act.blankAt(at);
-    },
     selectAll: () => PE.app.setSelection(state().items.map(it => it.id)),
+    // reorder actions work on the selection when it has 2+ pages, otherwise on every page
+    scopeIds: () => (state().sel.length > 1 ? state().sel.slice() : []),
+    reverse() {
+      const ids = act.scopeIds(), n = ids.length || state().items.length;
+      PE.app.commit(M.reverse(state(), ids));
+      PE.dialogs.toast(t("toast.reversed", { n }), "ok");
+    },
+    duplex() {
+      const ids = act.scopeIds(), s = state(), idx = [];
+      s.items.forEach((it, i) => { if (!ids.length || ids.includes(it.id)) idx.push(i + 1); });
+      const n = idx.length, dlg = $("duplexDialog");
+      $("duplexScope").textContent = t(ids.length ? "duplex.scopeSel" : "duplex.scopeAll", { n });
+      const preview = () => {
+        const odd = n % 2 === 1;
+        $("duplexErr").hidden = !odd;
+        $("duplexErr").textContent = odd ? t("duplex.odd", { n }) : "";
+        $("duplexGo").disabled = odd;
+        $("duplexPreview").hidden = odd;
+        if (odd) return;
+        const fronts = idx.slice(0, n / 2), backs = idx.slice(n / 2);
+        if ($("duplexRev").checked) backs.reverse();
+        const order = fronts.flatMap((f, i) => [f, backs[i]]);
+        $("duplexPreview").textContent = t("duplex.preview", { list: order.slice(0, 8).join(t("duplex.sep")) + (n > 8 ? "…" : "") });
+      };
+      $("duplexRev").onchange = preview;
+      $("duplexCancel").onclick = () => dlg.close();
+      $("duplexGo").onclick = () => {
+        dlg.close();
+        PE.app.commit(M.interleave(state(), ids, $("duplexRev").checked));
+        PE.dialogs.toast(t("toast.duplexed", { n }), "ok");
+      };
+      preview();
+      dlg.showModal();
+      (n % 2 ? $("duplexCancel") : $("duplexGo")).focus();
+    },
     parity: p => PE.app.commit(M.selectParity(state(), p), false),
   };
+
+  // ---------- toolbar drop-down menus ----------
+  function dropdown(btnId, menuId, onAct) {
+    const btn = $(btnId), menu = $(menuId);
+    const items = () => [...menu.querySelectorAll("button:not([hidden])")];
+    const close = refocus => {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      if (refocus) btn.focus();
+    };
+    const open = () => {
+      document.querySelectorAll(".menu:not([hidden])").forEach(m => { m.hidden = true; });
+      document.querySelectorAll("[aria-haspopup=menu]").forEach(b => b.setAttribute("aria-expanded", "false"));
+      menu.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      const r = btn.getBoundingClientRect(), m = menu.getBoundingClientRect();
+      menu.style.left = `${Math.max(6, Math.min(r.left, innerWidth - m.width - 6))}px`;
+      menu.style.top = `${Math.min(r.bottom + 4, innerHeight - m.height - 6)}px`;
+      items()[0].focus();
+    };
+    btn.addEventListener("click", () => (menu.hidden ? open() : close()));
+    btn.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); open(); }
+    });
+    menu.addEventListener("click", e => {
+      const b = e.target.closest("button[data-act]");
+      if (b) { close(true); onAct(b.dataset.act); }
+    });
+    menu.addEventListener("keydown", e => {
+      const list = items(), i = list.indexOf(document.activeElement);
+      const go = j => { e.preventDefault(); e.stopPropagation(); list[(j + list.length) % list.length].focus(); };
+      if (e.key === "ArrowDown") go(i + 1);
+      else if (e.key === "ArrowUp") go(i - 1);
+      else if (e.key === "Home") go(0);
+      else if (e.key === "End") go(list.length - 1);
+      else if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); close(true); }
+    });
+    document.addEventListener("pointerdown", e => {
+      if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) close();
+    }, true);
+    window.addEventListener("blur", () => close());
+  }
 
   // ---------- context menu ----------
   function openMenu(id, x, y) {
@@ -462,16 +534,17 @@
     $("btnRotL").addEventListener("click", needSel(() => act.rotate(-90)));
     $("btnRotR").addEventListener("click", needSel(() => act.rotate(90)));
     $("btnDelete").addEventListener("click", needSel(() => act.remove()));
-    $("btnDuplicate").addEventListener("click", needSel(() => act.duplicate()));
-    $("btnBlank").addEventListener("click", act.blank);
-    $("btnSelAll").addEventListener("click", act.selectAll);
-    $("btnSelOdd").addEventListener("click", () => act.parity("odd"));
-    $("btnSelEven").addEventListener("click", () => act.parity("even"));
+    dropdown("btnSelMenu", "selMenu", a => {
+      if (a === "all") act.selectAll();
+      else if (a === "none") PE.app.setSelection([]);
+      else act.parity(a);
+    });
+    dropdown("btnArrangeMenu", "arrangeMenu", a => { if (!PE.dialogs.isBusy()) act[a](); });
     $("btnUndo").addEventListener("click", PE.app.undo);
     $("btnRedo").addEventListener("click", PE.app.redo);
 
     document.addEventListener("keydown", e => {
-      if (document.querySelector("dialog[open]") || (PE.viewer && PE.viewer.isOpen()) || !menu.hidden || PE.dialogs.isBusy()) return;
+      if (document.querySelector("dialog[open]") || (PE.viewer && PE.viewer.isOpen()) || document.querySelector(".menu:not([hidden])") || PE.dialogs.isBusy()) return;
       const tag = (e.target.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
       const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();

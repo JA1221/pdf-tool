@@ -167,7 +167,7 @@ def test_stamp_on_rotated_page_upright(app):
 def test_stamp_apply_to_selected(app):
     imp(app, "a4_5p.pdf")
     wait_thumbs(app, 5)
-    app.click("#btnSelAll")
+    app.click("#btnSelMenu"); app.click("#selMenu [data-act=all]")
     open_viewer(app)
     place_stamp(app)
     app.click("#stampApplyPages")
@@ -209,7 +209,7 @@ def test_stamp_apply_to_all(app):
 def test_dblclick_keeps_multi_selection(app):
     imp(app, "a4_5p.pdf")
     wait_thumbs(app, 5)
-    app.click("#btnSelAll")
+    app.click("#btnSelMenu"); app.click("#selMenu [data-act=all]")
     app.locator("#wall .thumb").nth(1).dblclick()
     app.wait_for_selector("#viewer:not([hidden])")
     app.wait_for_timeout(500)

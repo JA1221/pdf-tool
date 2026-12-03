@@ -26,14 +26,11 @@
   <div class="group" role="group">
     <button id="btnRotL" class="plain" data-i18n-title="tip.rotL"><span class="ic">↺</span><span data-i18n="btn.rotL"></span></button>
     <button id="btnRotR" class="plain" data-i18n-title="tip.rotR"><span class="ic">↻</span><span data-i18n="btn.rotR"></span></button>
-    <button id="btnDuplicate" class="plain" data-i18n-title="tip.duplicate" data-i18n="btn.duplicate"></button>
-    <button id="btnBlank" class="plain" data-i18n-title="tip.blank" data-i18n="btn.blank"></button>
     <button id="btnDelete" class="plain danger-text" data-i18n-title="tip.delete" data-i18n="btn.delete"></button>
   </div>
   <div class="group" role="group">
-    <button id="btnSelAll" class="plain" data-i18n="btn.selAll"></button>
-    <button id="btnSelOdd" class="plain" data-i18n="btn.selOdd"></button>
-    <button id="btnSelEven" class="plain" data-i18n="btn.selEven"></button>
+    <button id="btnSelMenu" class="plain" aria-haspopup="menu" aria-expanded="false" aria-controls="selMenu" data-i18n-title="tip.selMenu"><span data-i18n="btn.selMenu"></span><span class="caret" aria-hidden="true">▾</span></button>
+    <button id="btnArrangeMenu" class="plain" aria-haspopup="menu" aria-expanded="false" aria-controls="arrangeMenu" data-i18n-title="tip.arrangeMenu"><span data-i18n="btn.arrangeMenu"></span><span class="caret" aria-hidden="true">▾</span></button>
   </div>
   <div class="group" role="group">
     <button id="btnUndo" class="plain icon" data-i18n-title="tip.undo" data-i18n-aria="tip.undo">↶</button>
@@ -134,6 +131,28 @@
   <hr>
   <button type="button" role="menuitem" data-act="delete" class="danger-text"></button>
 </div>
+<div id="selMenu" class="menu" role="menu" hidden>
+  <button type="button" role="menuitem" data-act="all" data-i18n="btn.selAll"></button>
+  <button type="button" role="menuitem" data-act="odd" data-i18n="btn.selOdd"></button>
+  <button type="button" role="menuitem" data-act="even" data-i18n="btn.selEven"></button>
+  <button type="button" role="menuitem" data-act="none" data-i18n="menu.selNone"></button>
+</div>
+<div id="arrangeMenu" class="menu" role="menu" hidden>
+  <button type="button" role="menuitem" data-act="reverse" data-i18n="menu.reverse"></button>
+  <button type="button" role="menuitem" data-act="duplex" data-i18n="menu.duplex"></button>
+</div>
+<dialog id="duplexDialog" class="dlg small-dlg">
+  <h2 data-i18n="duplex.title"></h2>
+  <p id="duplexScope" class="muted"></p>
+  <p data-i18n="duplex.body"></p>
+  <label class="opt"><input id="duplexRev" type="checkbox" checked> <span data-i18n="duplex.rev"></span></label>
+  <p id="duplexPreview" class="muted small"></p>
+  <p id="duplexErr" class="err" hidden></p>
+  <div class="dlg-actions">
+    <button id="duplexCancel" class="plain" data-i18n="btn.cancel"></button>
+    <button id="duplexGo" data-i18n="duplex.go"></button>
+  </div>
+</dialog>
 <div id="dropZone" hidden><div data-i18n="drop.here"></div></div>
 <div id="dragGhost" hidden></div>
 <div id="toast" aria-live="polite" popover="manual"></div>

@@ -237,7 +237,9 @@ def test_new_blank_page_scrolled_into_view(app):
     app.locator("#wall .thumb").nth(0).click()
     app.evaluate("() => PE.app.setSelection([PE.app.state().items[49].id])")
     app.evaluate("() => document.getElementById('wallWrap').scrollTop = 0")
-    app.click("#btnBlank")
+    app.evaluate("""() => document.querySelector(`#wall .thumb[data-id="${PE.app.state().items[49].id}"]`)
+      .dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: 40, clientY: 40}))""")
+    app.click("#ctxMenu [data-act=blankAfter]")
     app.wait_for_function("""() => { const id = PE.app.state().items[50].id; const t = document.querySelector(`[data-id="${id}"]`).getBoundingClientRect();
       const w = document.getElementById('wallWrap').getBoundingClientRect(); return t.top >= w.top - 1 && t.bottom <= w.bottom + 1; }""")
 

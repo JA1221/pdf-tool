@@ -77,7 +77,7 @@ def test_ctrl_click_toggles(app):
 def test_select_even_delete_undo_redo(app):
     imp(app, "a4_5p.pdf", "letter_land_3p.pdf")
     wait_thumbs(app, 8)
-    app.click("#btnSelEven")
+    app.click("#btnSelMenu"); app.click("#selMenu [data-act=even]")
     assert app.locator("#wall .thumb.selected").count() == 4
     app.click("#btnDelete")
     wait_thumbs(app, 4)
@@ -140,9 +140,11 @@ def test_blank_and_duplicate(app):
     imp(app, "a4_5p.pdf")
     wait_thumbs(app, 5)
     app.locator("#wall .thumb").nth(1).click()
-    app.click("#btnDuplicate")
+    app.locator("#wall .thumb").nth(1).click(button="right")
+    app.click("#ctxMenu [data-act=duplicate]")
     wait_thumbs(app, 7 - 1)
-    app.click("#btnBlank")
+    app.locator("#wall .thumb").nth(2).click(button="right")
+    app.click("#ctxMenu [data-act=blankAfter]")
     wait_thumbs(app, 7)
     types = app.evaluate("() => PE.app.state().items.map(i => i.src.type)")
     assert types.count("blank") == 1 and types.index("blank") == 3
