@@ -1,0 +1,12 @@
+# Text files are stored with LF and checked out with LF on every OS
+* text=auto eol=lf
+
+# Keep exact bytes: vendored libraries are pinned by SHA-512, the two tools are built/delivered files
+vendor/** -text
+/PDF編輯器.html -text
+/PDF轉圖片工具.html -text
+
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.webp binary

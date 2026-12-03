@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>PE test harness</title>
+<script>
+  window.PE_TEST = true;
+  // test-only helpers (not part of the product)
+  window.T = {
+    b64ToBytes: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
+    bytesToB64: u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); },
+  };
+</script>
+<script type="module" src="../vendor/pdf.min.mjs"></script>
+<script src="../vendor/pdf-lib.min.js"></script>
+<script src="../vendor/jszip.min.js"></script>
+<script type="text/plain" id="pdfWorkerSrc" data-src="../vendor/pdf.worker.min.mjs"></script>
+<script type="text/plain" id="cmapPack" data-src="../vendor/cmaps.b64" data-index-src="../vendor/cmaps.index.json"></script>
+<script>
+  // Fill the embedded-data tags the way build.py does, so src/ code sees the same DOM.
+  const syncGet = u => { const x = new XMLHttpRequest(); x.open("GET", u, false); x.send(); return x.responseText; };
+  const w = document.getElementById("pdfWorkerSrc"); w.textContent = syncGet(w.dataset.src);
+  const c = document.getElementById("cmapPack"); c.textContent = syncGet(c.dataset.src); c.dataset.index = syncGet(c.dataset.indexSrc);
+</script>
+<!--SRC-->
+</head>
+<body>
+<div id="app"></div>
+</body>
+</html>

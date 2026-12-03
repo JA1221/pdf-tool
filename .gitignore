@@ -1,0 +1,9 @@
+# Python / pytest
+__pycache__/
+.pytest_cache/
+
+# working notes of the build agent
+.superpowers/
+
+# personal sample documents (kept out of the repository)
+/*.pdf

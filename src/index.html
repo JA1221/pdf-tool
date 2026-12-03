@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF 編輯器</title>
+<!--STYLE-->
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1 data-i18n="app.title">PDF 編輯器</h1>
+    <span class="sub" data-i18n="app.subtitle"></span>
+  </div>
+  <div class="top-actions">
+    <button id="langBtn" class="ghost small" data-i18n="btn.lang" data-i18n-title="btn.lang.title">English</button>
+    <button id="themeBtn" class="ghost small icon" data-i18n-title="btn.theme.title" aria-label="theme">◐</button>
+  </div>
+</header>
+<p id="loadErr" class="banner err" hidden data-i18n="app.loadErr"></p>
+<nav class="toolbar" aria-label="toolbar">
+  <div class="group">
+    <button id="btnImport" class="plain" data-i18n-title="tip.import"><span class="ic">＋</span><span data-i18n="btn.import"></span></button>
+    <input id="fileInput" type="file" multiple accept=".pdf,application/pdf,image/*" hidden>
+  </div>
+  <div class="group" role="group">
+    <button id="btnRotL" class="plain" data-i18n-title="tip.rotL"><span class="ic">↺</span><span data-i18n="btn.rotL"></span></button>
+    <button id="btnRotR" class="plain" data-i18n-title="tip.rotR"><span class="ic">↻</span><span data-i18n="btn.rotR"></span></button>
+    <button id="btnDuplicate" class="plain" data-i18n-title="tip.duplicate" data-i18n="btn.duplicate"></button>
+    <button id="btnBlank" class="plain" data-i18n-title="tip.blank" data-i18n="btn.blank"></button>
+    <button id="btnDelete" class="plain danger-text" data-i18n-title="tip.delete" data-i18n="btn.delete"></button>
+  </div>
+  <div class="group" role="group">
+    <button id="btnSelAll" class="plain" data-i18n="btn.selAll"></button>
+    <button id="btnSelOdd" class="plain" data-i18n="btn.selOdd"></button>
+    <button id="btnSelEven" class="plain" data-i18n="btn.selEven"></button>
+  </div>
+  <div class="group" role="group">
+    <button id="btnUndo" class="plain icon" data-i18n-title="tip.undo" data-i18n-aria="tip.undo">↶</button>
+    <button id="btnRedo" class="plain icon" data-i18n-title="tip.redo" data-i18n-aria="tip.redo">↷</button>
+  </div>
+  <div class="group end">
+    <label class="zoom" data-i18n-title="tip.zoom"><span aria-hidden="true">▫</span>
+      <input id="zoom" type="range" min="100" max="320" step="10" value="170" data-i18n-aria="tip.zoom"><span aria-hidden="true">◻</span></label>
+    <button id="btnImages" class="plain" data-i18n="btn.images"></button>
+    <button id="btnExport" data-i18n="btn.export"></button>
+  </div>
+</nav>
+<div class="infobar">
+  <div id="sources" aria-label="files"></div>
+  <div id="status" aria-live="polite"></div>
+</div>
+<main id="main">
+  <section id="wallWrap" tabindex="0" role="listbox" aria-multiselectable="true" data-i18n-aria="wall.label">
+    <div id="wall" role="presentation"></div>
+    <div id="empty">
+      <div class="empty-inner">
+        <div class="sheets" aria-hidden="true"><i></i><i></i><i></i></div>
+        <p class="big" data-i18n="empty.title"></p>
+        <p class="muted" data-i18n="empty.body"></p>
+        <button id="btnImport2" data-i18n="btn.chooseFiles"></button>
+        <p class="muted small" data-i18n="empty.private"></p>
+      </div>
+    </div>
+    <div id="dropIndicator" hidden></div>
+  </section>
+  <p class="hint" data-i18n="hint.wall"></p>
+</main>
+<div id="viewer" hidden role="dialog" aria-modal="true" data-i18n-aria="viewer.title">
+  <header class="v-top">
+    <div class="v-nav">
+      <span id="vFile" class="v-file"></span>
+      <button id="vPrev" class="vbtn icon" data-i18n-title="viewer.prev" data-i18n-aria="viewer.prev">‹</button>
+      <span id="vLabel"></span>
+      <button id="vNext" class="vbtn icon" data-i18n-title="viewer.next" data-i18n-aria="viewer.next">›</button>
+    </div>
+    <div class="v-zoom">
+      <button id="vZoomOut" class="vbtn icon" data-i18n-title="viewer.zoomOut" data-i18n-aria="viewer.zoomOut">−</button>
+      <button id="vZoomFit" class="vbtn" data-i18n-title="viewer.zoomFitTip"></button>
+      <button id="vZoomIn" class="vbtn icon" data-i18n-title="viewer.zoomIn" data-i18n-aria="viewer.zoomIn">+</button>
+    </div>
+    <div class="v-tools">
+      <button id="vRotL" class="vbtn" data-i18n-title="viewer.rotL"><span class="ic">↺</span><span data-i18n="btn.rotL"></span></button>
+      <button id="vRotR" class="vbtn" data-i18n-title="viewer.rotR"><span class="ic">↻</span><span data-i18n="btn.rotR"></span></button>
+      <span class="v-modes">
+        <button id="vCrop" class="vbtn mode" aria-pressed="false" data-i18n="viewer.crop"></button>
+        <button id="vStamp" class="vbtn mode" aria-pressed="false" data-i18n="viewer.stamp"></button>
+      </span>
+    </div>
+    <button id="vClose" class="vbtn" data-i18n="btn.close" data-i18n-title="viewer.close"></button>
+  </header>
+  <div class="v-body">
+    <div id="vStage"><div class="v-page" id="vPage"></div></div>
+    <aside id="vPanel" hidden>
+      <section id="cropPanel" hidden>
+        <h3 data-i18n="crop.title"></h3>
+        <p class="muted" data-i18n="crop.help"></p>
+        <div class="stack">
+          <button id="cropApplyThis" data-i18n="crop.applyThis"></button>
+          <button id="cropApplySel" class="plain" data-i18n="crop.applySel"></button>
+          <button id="cropApplyAll" class="plain" data-i18n="crop.applyAll"></button>
+          <button id="cropReset" class="plain" data-i18n="crop.reset"></button>
+        </div>
+        <p id="cropNote" class="note" data-i18n="crop.hiddenNotRemoved"></p>
+      </section>
+      <section id="stampPanel" hidden>
+        <h3 data-i18n="stamp.title"></h3>
+        <p class="muted" data-i18n="stamp.help"></p>
+        <button id="stampPick" class="plain" data-i18n="stamp.choose"></button>
+        <input id="stampFile" type="file" accept="image/*" hidden>
+        <div id="stampList"></div>
+        <label class="field"><span data-i18n="stamp.white"></span>
+          <input id="stampWhite" type="range" min="0" max="100" step="5" value="40"></label>
+        <p class="muted small" data-i18n="stamp.whiteHelp"></p>
+        <div class="stack">
+          <button id="stampApplyPages" class="plain" data-i18n="stamp.applySel"></button>
+          <button id="stampApplyAll" class="plain" data-i18n="stamp.applyAll"></button>
+          <button id="stampDelete" class="plain danger-text" data-i18n="stamp.delete"></button>
+        </div>
+        <p class="muted small" data-i18n="stamp.memory"></p>
+      </section>
+    </aside>
+  </div>
+</div>
+<div id="ctxMenu" class="menu" role="menu" hidden>
+  <button type="button" role="menuitem" data-act="open" data-i18n="ctx.open"></button>
+  <button type="button" role="menuitem" data-act="rotL" data-i18n="ctx.rotL"></button>
+  <button type="button" role="menuitem" data-act="rotR" data-i18n="ctx.rotR"></button>
+  <button type="button" role="menuitem" data-act="duplicate" data-i18n="ctx.duplicate"></button>
+  <hr>
+  <button type="button" role="menuitem" data-act="blankBefore" data-i18n="ctx.blankBefore"></button>
+  <button type="button" role="menuitem" data-act="blankAfter" data-i18n="ctx.blankAfter"></button>
+  <button type="button" role="menuitem" data-act="cut"></button>
+  <hr>
+  <button type="button" role="menuitem" data-act="delete" class="danger-text"></button>
+</div>
+<div id="dropZone" hidden><div data-i18n="drop.here"></div></div>
+<div id="dragGhost" hidden></div>
+<div id="toast" aria-live="polite" popover="manual"></div>
+<div id="busy" hidden><div class="busy-card"><div class="spinner" aria-hidden="true"></div><p id="busyMsg"></p>
+  <div class="progress" hidden><div id="busyBar"></div></div></div></div>
+
+<dialog id="pwDialog" class="dlg small-dlg">
+  <h2 data-i18n="pw.title"></h2>
+  <p><span data-i18n="pw.body"></span> <b id="pwName"></b></p>
+  <input id="pwInput" type="password" autocomplete="off" data-i18n-placeholder="pw.placeholder">
+  <p id="pwError" class="err" hidden data-i18n="pw.wrong"></p>
+  <div class="dlg-actions">
+    <button id="pwCancel" class="plain" data-i18n="btn.skipFile"></button>
+    <button id="pwOk" data-i18n="btn.unlock"></button>
+  </div>
+</dialog>
+<dialog id="exportDialog" class="dlg wide-dlg">
+  <h2 data-i18n="ex.title"></h2>
+  <div class="ex-body">
+    <section class="ex-main">
+      <fieldset>
+        <legend data-i18n="ex.scope"></legend>
+        <label class="opt"><input type="radio" name="scope" value="merge"> <span data-i18n="ex.scope.merge"></span></label>
+        <label class="opt"><input type="radio" name="scope" value="cuts"> <span id="scopeCutsLabel"></span></label>
+        <label class="opt"><input type="radio" name="scope" value="ranges"> <span data-i18n="ex.scope.ranges"></span></label>
+        <div class="sub"><input id="rangeInput" type="text" data-i18n-placeholder="ex.rangePh" autocomplete="off">
+          <p id="rangeError" class="err" hidden></p></div>
+        <label class="opt"><input type="radio" name="scope" value="selection"> <span id="scopeSelLabel"></span></label>
+      </fieldset>
+      <fieldset id="deliverRow">
+        <legend data-i18n="ex.deliver"></legend>
+        <label class="opt"><input type="radio" name="deliver" value="zip" checked> <span data-i18n="ex.deliver.zip"></span></label>
+        <label class="opt"><input type="radio" name="deliver" value="each"> <span data-i18n="ex.deliver.each"></span></label>
+        <p id="eachNote" class="muted small" hidden data-i18n="ex.deliver.eachNote"></p>
+      </fieldset>
+      <fieldset>
+        <legend data-i18n="ex.name"></legend>
+        <div class="name-row"><input id="outName" type="text" autocomplete="off"><span>.pdf</span></div>
+        <p id="outPreview" class="muted small"></p>
+      </fieldset>
+    </section>
+    <details id="exMore">
+    <summary data-i18n="ex.more"></summary>
+    <section class="ex-more">
+      <fieldset>
+        <legend data-i18n="ex.layout"></legend>
+        <div class="row2">
+          <label><span data-i18n="ex.unify"></span>
+            <select id="optUnify"><option value="" data-i18n="ex.unify.off"></option><option>A4</option><option>A3</option><option>A5</option><option>Letter</option><option>Legal</option></select></label>
+          <label><span data-i18n="ex.nup"></span>
+            <select id="optNup"><option value="1" data-i18n="ex.nup.1"></option><option value="2" data-i18n="ex.nup.2"></option><option value="4" data-i18n="ex.nup.4"></option></select></label>
+        </div>
+        <p id="layoutNote" class="muted small" hidden data-i18n="ex.layoutNote"></p>
+      </fieldset>
+      <fieldset>
+        <legend><label><input id="optPn" type="checkbox"> <span data-i18n="ex.pn"></span></label></legend>
+        <div class="row3" data-needs="optPn">
+          <label><span data-i18n="ex.pn.pos"></span><select id="pnPos">
+            <option value="bc" data-i18n="pos.bc"></option><option value="br" data-i18n="pos.br"></option><option value="bl" data-i18n="pos.bl"></option>
+            <option value="tc" data-i18n="pos.tc"></option><option value="tr" data-i18n="pos.tr"></option><option value="tl" data-i18n="pos.tl"></option></select></label>
+          <label><span data-i18n="ex.pn.fmt"></span><select id="pnFmt">
+            <option value="n">1</option><option value="n/t">1 / 10</option><option value="zh" data-i18n="pn.zh"></option>
+            <option value="zh_t" data-i18n="pn.zh_t"></option><option value="en_t">Page 1 of 10</option></select></label>
+          <label><span data-i18n="ex.pn.start"></span><input id="pnStart" type="number" min="0" value="1"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend><label><input id="optWm" type="checkbox"> <span data-i18n="ex.wm"></span></label></legend>
+        <div data-needs="optWm">
+          <input id="wmText" type="text" data-i18n-placeholder="ex.wm.ph">
+          <p id="wmError" class="err" hidden data-i18n="wm.empty"></p>
+          <div class="row4">
+            <label><span data-i18n="ex.wm.size"></span><input id="wmSize" type="number" min="8" max="300" value="60"></label>
+            <label><span data-i18n="ex.wm.angle"></span><input id="wmAngle" type="number" min="-180" max="180" value="45"></label>
+            <label><span data-i18n="ex.wm.opacity"></span><input id="wmOpacity" type="number" min="5" max="100" step="5" value="20"></label>
+            <label><span data-i18n="ex.wm.color"></span><input id="wmColor" type="color" value="#ff0000"></label>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend data-i18n="ex.meta"></legend>
+        <div class="row2">
+          <label><span data-i18n="ex.meta.title"></span><input id="metaTitle" type="text"></label>
+          <label><span data-i18n="ex.meta.author"></span><input id="metaAuthor" type="text"></label>
+          <label><span data-i18n="ex.meta.subject"></span><input id="metaSubject" type="text"></label>
+          <label><span data-i18n="ex.meta.keywords"></span><input id="metaKeywords" type="text"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend><label><input id="optPw" type="checkbox"> <span data-i18n="ex.pw"></span></label></legend>
+        <div class="row2" data-needs="optPw">
+          <label><span data-i18n="ex.pw1"></span><input id="pw1" type="password" autocomplete="new-password"></label>
+          <label><span data-i18n="ex.pw2"></span><input id="pw2" type="password" autocomplete="new-password"></label>
+        </div>
+        <p id="pwMismatch" class="err" hidden data-i18n="ex.pw.mismatch"></p>
+      </fieldset>
+      <fieldset>
+        <legend><label><input id="optCompress" type="checkbox"> <span data-i18n="ex.compress"></span></label></legend>
+        <div data-needs="optCompress">
+          <select id="compressLevel"><option value="high" data-i18n="ex.compress.high"></option>
+            <option value="medium" selected data-i18n="ex.compress.medium"></option><option value="low" data-i18n="ex.compress.low"></option></select>
+        </div>
+        <p id="compressWarn" class="warn" hidden data-i18n="compress.warning"></p>
+      </fieldset>
+    </section>
+    </details>
+  </div>
+  <div class="dlg-actions sticky">
+    <button id="exportCancel" class="plain" data-i18n="btn.cancel"></button>
+    <button id="btnDoExport" data-i18n="ex.go"></button>
+  </div>
+</dialog>
+<dialog id="imagesDialog" class="dlg small-dlg">
+  <h2 data-i18n="im.title"></h2>
+  <p id="imgScope" class="muted"></p>
+  <fieldset>
+    <legend data-i18n="im.format"></legend>
+    <label class="opt"><input type="radio" name="imgFmt" value="png" checked> PNG <span class="muted small" data-i18n="im.png"></span></label>
+    <label class="opt"><input type="radio" name="imgFmt" value="jpeg"> JPG <span class="muted small" data-i18n="im.jpg"></span></label>
+  </fieldset>
+  <fieldset>
+    <legend data-i18n="im.dpi"></legend>
+    <select id="imgDpi"><option value="72" data-i18n="im.dpi72"></option><option value="150" selected data-i18n="im.dpi150"></option><option value="300" data-i18n="im.dpi300"></option></select>
+  </fieldset>
+  <fieldset id="imgDeliverRow">
+    <legend data-i18n="ex.deliver"></legend>
+    <label class="opt"><input type="radio" name="imgDeliver" value="zip" checked> <span data-i18n="ex.deliver.zip"></span></label>
+    <label class="opt"><input type="radio" name="imgDeliver" value="each"> <span data-i18n="ex.deliver.each"></span></label>
+  </fieldset>
+  <div class="dlg-actions">
+    <button id="imagesCancel" class="plain" data-i18n="btn.cancel"></button>
+    <button id="btnDoImages" data-i18n="im.go"></button>
+  </div>
+</dialog>
+<dialog id="confirmDialog" class="dlg small-dlg">
+  <p id="confirmMsg"></p>
+  <div class="dlg-actions">
+    <button id="confirmCancel" class="plain" data-i18n="btn.cancel"></button>
+    <button id="confirmOk" class="danger"></button>
+  </div>
+</dialog>
+<!--VENDOR-->
+<!--SCRIPTS-->
+</body>
+</html>

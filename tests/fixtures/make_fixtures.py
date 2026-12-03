@@ -1,0 +1,210 @@
+"""Generate test fixtures into tests/fixtures/out/.  Run: python tests/fixtures/make_fixtures.py"""
+import io
+import os
+import random
+from pathlib import Path
+
+import pymupdf as fitz
+from PIL import Image, ImageDraw
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import (ArrayObject, DictionaryObject, FloatObject, NameObject, NumberObject,
+                           TextStringObject)
+
+OUT = Path(__file__).resolve().parent / "out"
+A4 = (595.28, 841.89)
+LETTER_LAND = (792, 612)
+USER_PW, OWNER_PW = "test123", "owner456"
+
+
+def labelled(labels, size=A4, marker=True):
+    doc = fitz.open()
+    for lab in labels:
+        p = doc.new_page(width=size[0], height=size[1])
+        p.insert_text((size[0] / 2 - 60, size[1] / 2), lab, fontsize=72, fontname="helv")
+        if marker:  # black square at the top-left, for orientation checks
+            p.draw_rect(fitz.Rect(20, 20, 60, 60), color=(0, 0, 0), fill=(0, 0, 0))
+    return doc
+
+
+def save(doc, name, **kw):
+    doc.save(OUT / name, **kw)
+    doc.close()
+
+
+def rotated_inherit():
+    tmp = io.BytesIO()
+    d = labelled(["R1", "R2"])
+    d.save(tmp)
+    w = PdfWriter(clone_from=PdfReader(tmp))
+    root_pages = w._root_object["/Pages"].get_object()
+    for page in w.pages:
+        for k in ("/Rotate", "/MediaBox", "/CropBox"):
+            if k in page:
+                del page[NameObject(k)]
+    root_pages[NameObject("/Rotate")] = NumberObject(90)
+    root_pages[NameObject("/MediaBox")] = ArrayObject([NumberObject(0), NumberObject(0), FloatObject(A4[0]), FloatObject(A4[1])])
+    with open(OUT / "rotated_inherit.pdf", "wb") as f:
+        w.write(f)
+
+
+def oversize_crop():
+    """CropBox larger than (and offset from) a MediaBox with a non-zero origin: visible box = MediaBox."""
+    tmp = io.BytesIO()
+    labelled(["X1"]).save(tmp)
+    w = PdfWriter(clone_from=PdfReader(tmp))
+    nums = lambda *v: ArrayObject([NumberObject(x) for x in v])
+    page = w.pages[0]
+    page[NameObject("/MediaBox")] = nums(100, 200, 600, 900)
+    page[NameObject("/CropBox")] = nums(-200, -100, 1000, 1300)
+    with open(OUT / "oversize_crop.pdf", "wb") as f:
+        w.write(f)
+
+
+def cjk_nofont():
+    """Chinese text using a non-embedded CID font (needs CMaps to display)."""
+    content = b"BT /F1 36 Tf 72 700 Td <6E2C8A664E2D6587> Tj ET"
+    objs = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+        b"<< /Length %d >>\nstream\n" % len(content) + content + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type0 /BaseFont /MSung-Light /Encoding /UniCNS-UCS2-H /DescendantFonts [6 0 R] >>",
+        b"<< /Type /Font /Subtype /CIDFontType0 /BaseFont /MSung-Light /CIDSystemInfo << /Registry (Adobe) /Ordering (CNS1) /Supplement 0 >> /FontDescriptor 7 0 R /DW 1000 >>",
+        b"<< /Type /FontDescriptor /FontName /MSung-Light /Flags 6 /FontBBox [-160 -249 1015 1071] /ItalicAngle 0 /Ascent 880 /Descent -120 /CapHeight 880 /StemV 93 >>",
+    ]
+    out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offs = []
+    for i, o in enumerate(objs, 1):
+        offs.append(len(out))
+        out += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+    for o in offs:
+        out += b"%010d 00000 n \n" % o
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+    (OUT / "cjk_nofont.pdf").write_bytes(bytes(out))
+
+
+def links_form():
+    d = labelled([f"L{i}" for i in range(1, 7)])
+    p = d[0]
+    p.insert_link({"kind": fitz.LINK_GOTO, "from": fitz.Rect(100, 100, 200, 130), "page": 2, "to": fitz.Point(0, 0)})
+    p.insert_link({"kind": fitz.LINK_GOTO, "from": fitz.Rect(100, 140, 200, 170), "page": 5, "to": fitz.Point(0, 0)})
+    p.insert_link({"kind": fitz.LINK_URI, "from": fitz.Rect(100, 180, 200, 210), "uri": "https://example.com"})
+    w = fitz.Widget()
+    w.field_type = fitz.PDF_WIDGET_TYPE_TEXT
+    w.field_name = "name"
+    w.field_value = "WANG XM"
+    w.rect = fitz.Rect(100, 600, 350, 640)
+    w.text_fontsize = 20
+    w.fill_color = (0.9, 0.9, 1)
+    p.add_widget(w)
+    c = fitz.Widget()
+    c.field_type = fitz.PDF_WIDGET_TYPE_CHECKBOX
+    c.field_name = "agree"
+    c.field_value = True
+    c.rect = fitz.Rect(100, 660, 130, 690)
+    p.add_widget(c)
+    tmp = io.BytesIO()
+    d.save(tmp)
+    # named-destination link on page 4 -> "chap3" (page 3)
+    wr = PdfWriter(clone_from=PdfReader(tmp))
+    p3 = wr.pages[2].indirect_reference
+    dests = DictionaryObject({NameObject("/Names"): ArrayObject([TextStringObject("chap3"), ArrayObject([p3, NameObject("/Fit")])])})
+    wr._root_object[NameObject("/Names")] = DictionaryObject({NameObject("/Dests"): wr._add_object(dests)})
+    annot = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Link"),
+        NameObject("/Rect"): ArrayObject([NumberObject(100), NumberObject(600), NumberObject(300), NumberObject(640)]),
+        NameObject("/Border"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(0)]),
+        NameObject("/A"): DictionaryObject({NameObject("/S"): NameObject("/GoTo"), NameObject("/D"): TextStringObject("chap3")}),
+    })
+    page4 = wr.pages[3]
+    annots = page4.get("/Annots")
+    ref = wr._add_object(annot)
+    if annots is None:
+        page4[NameObject("/Annots")] = ArrayObject([ref])
+    else:
+        annots.get_object().append(ref)
+    with open(OUT / "links_form.pdf", "wb") as f:
+        wr.write(f)
+
+
+def indirect_contents():
+    """A page whose /Contents is an indirect reference to an array of streams."""
+    tmp = io.BytesIO()
+    d = labelled(["C1"])
+    d[0].insert_text((100, 100), "second stream", fontsize=12)  # PyMuPDF adds a 2nd content stream
+    d.save(tmp)
+    w = PdfWriter(clone_from=PdfReader(tmp))
+    page = w.pages[0]
+    contents = page["/Contents"]
+    arr = contents if isinstance(contents, ArrayObject) else ArrayObject([contents.indirect_reference or contents])
+    page[NameObject("/Contents")] = w._add_object(arr)
+    with open(OUT / "indirect_contents.pdf", "wb") as f:
+        w.write(f)
+
+
+def big_linked():
+    rnd = random.Random(7)
+    d = fitz.open()
+    for i in range(50):
+        p = d.new_page(width=A4[0], height=A4[1])
+        img = Image.frombytes("RGB", (220, 220), bytes(rnd.getrandbits(8) for _ in range(220 * 220 * 3)))
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=92)
+        p.insert_image(fitz.Rect(100, 100, 495, 495), stream=buf.getvalue())
+        p.insert_text((100, 600), f"G{i + 1}", fontsize=48)
+    for i in range(50):
+        p = d[i]
+        for j in range(50):
+            if j != i:
+                x, y = 20 + (j % 10) * 55, 650 + (j // 10) * 30
+                p.insert_link({"kind": fitz.LINK_GOTO, "from": fitz.Rect(x, y, x + 50, y + 25), "page": j, "to": fitz.Point(0, 0)})
+    save(d, "big_linked_50p.pdf")
+
+
+def images():
+    im = Image.new("RGB", (800, 600), (40, 120, 200))
+    ImageDraw.Draw(im).rectangle((0, 0, 100, 100), fill=(0, 0, 0))
+    im.save(OUT / "photo.jpg", quality=90)
+    im = Image.new("RGB", (600, 800), (200, 80, 40))
+    ImageDraw.Draw(im).rectangle((0, 0, 100, 100), fill=(0, 0, 0))
+    im.save(OUT / "pic.png")
+    Image.new("RGB", (400, 400), (20, 160, 60)).save(OUT / "pic.webp")
+    # raw 800x600 landscape with EXIF orientation 6 (display = rotate 90° CW → 600x800 portrait)
+    im = Image.new("RGB", (800, 600), (230, 230, 230))
+    ImageDraw.Draw(im).rectangle((0, 0, 100, 100), fill=(0, 0, 0))
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    im.save(OUT / "photo_exif6.jpg", quality=90, exif=exif)
+    sig = Image.new("RGB", (600, 200), (255, 255, 255))
+    dr = ImageDraw.Draw(sig)
+    dr.line([(40, 150), (120, 40), (200, 160), (300, 50), (420, 150), (560, 60)], fill=(10, 10, 10), width=10)
+    sig.save(OUT / "sig_white.png")
+
+
+def main():
+    OUT.mkdir(exist_ok=True)
+    save(labelled([f"A{i}" for i in range(1, 6)]), "a4_5p.pdf")
+    save(labelled([f"B{i}" for i in range(1, 4)], LETTER_LAND), "letter_land_3p.pdf")
+    rotated_inherit()
+    oversize_crop()
+    cjk_nofont()
+    perm = fitz.PDF_PERM_PRINT | fitz.PDF_PERM_ACCESSIBILITY
+    for name, enc in [("enc_rc4.pdf", fitz.PDF_ENCRYPT_RC4_128), ("enc_aes128.pdf", fitz.PDF_ENCRYPT_AES_128),
+                      ("enc_aes256.pdf", fitz.PDF_ENCRYPT_AES_256)]:
+        save(labelled(["E1", "E2"]), name, encryption=enc, owner_pw=OWNER_PW, user_pw=USER_PW, permissions=perm)
+    save(labelled(["O1"]), "owner_only.pdf", encryption=fitz.PDF_ENCRYPT_AES_128, owner_pw=OWNER_PW, user_pw="", permissions=perm)
+    links_form()
+    indirect_contents()
+    big_linked()
+    images()
+    (OUT / "not_a_pdf.pdf").write_bytes(os.urandom(5000))
+    a4 = (OUT / "a4_5p.pdf").read_bytes()
+    (OUT / "truncated.pdf").write_bytes(a4[: int(len(a4) * 0.4)])
+    for p in sorted(OUT.iterdir()):
+        print(f"{p.name:22} {p.stat().st_size:>10,}")
+
+
+if __name__ == "__main__":
+    main()
