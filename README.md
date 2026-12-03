@@ -55,6 +55,12 @@ PE_BROWSER=msedge python -m pytest tests -q   # or Microsoft Edge
 
 The tests drive a real installed browser (`channel="chrome"` by default; set `PE_BROWSER` to another Playwright channel such as `msedge` or `chromium`).
 
+## License
+
+本專案以 [MIT 授權](LICENSE)釋出。內嵌的第三方元件（`vendor/` 與兩個 HTML 檔中的 pdf.js、pdf-lib、JSZip）各自沿用原本的授權，列在下方。
+
+This project is released under the [MIT License](LICENSE). The bundled third-party libraries keep their own licenses, listed below.
+
 ## Third-party licenses
 
 The built HTML embeds the following libraries; their license texts are in [`vendor/LICENSES.txt`](vendor/LICENSES.txt) and inside the HTML itself.
