@@ -64,16 +64,29 @@
 
   // ---------- source resolution hint ----------
   let hintToken = 0;
+  const dpiCache = new Map();   // "sourceId:index" → dpi (numbers only)
   async function updateDpiHint(sc) {
     const token = ++hintToken;
     const pdfItems = sc.items.filter(it => it.src.type === "pdf");
-    const k = Math.min(pdfItems.length, 12), dpis = [];
-    for (let i = 0; i < k; i++) {
-      const it = pdfItems[Math.floor((i + 0.5) * pdfItems.length / k)], src = PE.sources.get(it.src.sourceId);
-      const pg = src && src.pages[it.src.index];
-      if (pg) { const d = await X().imageDpi(src.bytes, it.src.index, pg.w, pg.h); if (d) dpis.push(d); }
+    const k = Math.min(pdfItems.length, 12), sample = [];
+    for (let i = 0; i < k; i++) sample.push(pdfItems[Math.floor((i + 0.5) * pdfItems.length / k)]);
+    // look up the missing pages, one parse per source
+    const missing = new Map();
+    for (const it of sample) {
+      const ck = `${it.src.sourceId}:${it.src.index}`;
+      if (dpiCache.has(ck)) continue;
+      if (!missing.has(it.src.sourceId)) missing.set(it.src.sourceId, []);
+      missing.get(it.src.sourceId).push(it.src.index);
+    }
+    for (const [sid, idx] of missing) {
+      const src = PE.sources.get(sid);
+      if (!src) continue;
+      const list = [...new Set(idx)].map(index => ({ index, w: src.pages[index].w, h: src.pages[index].h }));
+      const d = await X().imageDpis(src.bytes, list);
+      list.forEach((p, j) => dpiCache.set(`${sid}:${p.index}`, d[j]));
       if (token !== hintToken) return;
     }
+    const dpis = sample.map(it => dpiCache.get(`${it.src.sourceId}:${it.src.index}`)).filter(Boolean);
     const el = $("ixDpiHint");
     if (!dpis.length) { el.textContent = ""; return; }
     const r5 = v => Math.round(v / 5) * 5, min = r5(Math.min(...dpis)), max = r5(Math.max(...dpis));
@@ -282,9 +295,11 @@
   function open() {
     if (PE.dialogs.isBusy() || !PE.app.state().items.length || panel().open) return;
     const s = PE.app.state();
-    document.querySelector(`input[name=ixScope][value=${s.sel.length ? "sel" : "all"}]`).checked = true;
+    // the default scope applies until there are results; after that, keep what they were made with
+    if (!S.job) document.querySelector(`input[name=ixScope][value=${s.sel.length ? "sel" : "all"}]`).checked = true;
     panel().showModal();
     update();
+    X().startWorkers().then(update);   // time estimates depend on the worker pool
     if (!S.job && !S.running && !isDefault()) status(t("ix.restored", { label: settingsLabel() }));
     else if (!S.running) status("");
   }

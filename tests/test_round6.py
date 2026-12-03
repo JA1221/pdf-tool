@@ -586,3 +586,43 @@ def test_compare_english(app):
     app.click("#ixCompare details:last-of-type summary")
     txt = app.inner_text("#ixCompare")
     assert not re.search(r"[㐀-鿿]", txt.replace("a4_5p", "")), txt
+
+
+# ---------- final review fixes ----------
+def test_first_find_best_uses_worker_pool(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    app.evaluate("""() => { window.__ok = []; const o = PE.imgx.prepare;
+      PE.imgx.prepare = (...a) => { window.__ok.push(PE.imgx.workerOk()); return o(...a); }; }""")
+    open_panel(app)
+    for d in ("150", "200", "300"):
+        app.uncheck(f".ixBdpi[value='{d}']")
+    app.check(".ixBdpi[value='100']")
+    app.click("#ixFindBest")
+    wait_batch(app)
+    # the comparison's runners decide how many run in parallel from workerOk(): it must be ready
+    assert app.evaluate("() => window.__ok")[0] is True
+
+
+def test_reopen_keeps_scope_and_results_fresh(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    app.locator("#wall .thumb").nth(0).click()        # something selected on the wall
+    open_panel(app)
+    app.fill("#ixPages", "3-4")
+    app.select_option("#ixDpi", "100")
+    app.click("#ixConvert")
+    wait_results(app, 2)
+    app.click("#ixClose")
+    open_panel(app)
+    assert app.is_checked("input[name=ixScope][value=pages]")
+    assert app.is_hidden("#ixStale")
+    assert app.is_disabled("#ixConvert")               # "✓ converted"
+
+
+def test_scan_dpi_hint_without_keeping_parsers(hpage):
+    r = evaljs(hpage, """
+      const S = await PE.sources.importFile({name: 's.pdf', bytes: PE.b64ToBytes(args.b64)}, async () => null);
+      return await PE.imgx.imageDpis(S.bytes, S.pages.map((p, i) => ({index: i, w: p.w, h: p.h})));
+    """, b64=to_js_b64(fx("scan_jpeg_3p.pdf")))
+    assert [round(x) for x in r] == [150, 150, 150]

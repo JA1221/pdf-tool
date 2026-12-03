@@ -132,6 +132,7 @@
     const t0 = performance.now(), failedTasks = [], measured = [], okPages = new Set(), origs = new Map();
     try {
       status(st, t("ix.preparing"));
+      await X().startWorkers();   // the runner count below depends on whether the workers are up
       const { bytes } = await X().prepare(sc.items);
       const tasks = jobs.flatMap(j => j.pages.flatMap(n => dpis.map(dpi => ({ gid: j.gid, n, dpi }))));
       let next = 0, miniP = null;
