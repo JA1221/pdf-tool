@@ -10,7 +10,8 @@
   const t = (k, v) => PE.t(k, v);
 
   // ---------- constants (copied from the converter) ----------
-  const DPIS = [100, 150, 200, 300];
+  const DPIS = [150, 200, 300];
+  const BW_MAX_DPI = 600;   // black-and-white pages are saved at their own resolution, up to this
   const JPG_QS = [95, 90, 85, 80, 75, 70, 60, 50];
   const VARIANTS = [
     { id: "png", get label() { return t("ix.png"); }, type: "image/png" },
@@ -212,6 +213,48 @@ onmessage = async e => {
     return { blob: out[i].blob, ext: vs[i] === PNG ? "png" : "jpg" };
   }
 
+  // ---------- black-and-white PNG ----------
+  // A 1-bit grayscale PNG (luma < 128 → black). Browsers only write 8-bit PNGs, so the file is
+  // assembled here: IHDR, one zlib IDAT (CompressionStream "deflate" is zlib, as PNG wants), IEND.
+  let crcTable = null;
+  function crc32(parts) {
+    if (!crcTable) {
+      crcTable = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcTable[n] = c >>> 0; }
+    }
+    let c = 0xFFFFFFFF;
+    for (const p of parts) for (let i = 0; i < p.length; i++) c = crcTable[(c ^ p[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function pngChunk(type, data) {
+    const head = new Uint8Array(8), tail = new Uint8Array(4), t = new TextEncoder().encode(type);
+    new DataView(head.buffer).setUint32(0, data.length);
+    head.set(t, 4);
+    new DataView(tail.buffer).setUint32(0, crc32([t, data]));
+    return [head, data, tail];
+  }
+  async function encodeBw(c) {
+    const w = c.width, h = c.height, stride = Math.ceil(w / 8) + 1, raw = new Uint8Array(stride * h);
+    const ctx = c.getContext("2d");
+    const BAND = 256;   // read the canvas in bands: a whole 600 dpi page at once would be ~140 MB
+    for (let y0 = 0; y0 < h; y0 += BAND) {
+      const bh = Math.min(BAND, h - y0), d = ctx.getImageData(0, y0, w, bh).data;
+      for (let y = 0; y < bh; y++) {
+        const o = (y0 + y) * stride + 1;   // byte 0 of each row: filter type 0
+        for (let x = 0, i = y * w * 4; x < w; x++, i += 4)
+          if (299 * d[i] + 587 * d[i + 1] + 114 * d[i + 2] >= 128000) raw[o + (x >> 3)] |= 0x80 >> (x & 7);   // integer luma: 128 gray is white
+      }
+    }
+    const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+    const ihdr = new Uint8Array(13), v = new DataView(ihdr.buffer);
+    v.setUint32(0, w); v.setUint32(4, h);
+    ihdr[8] = 1;    // bit depth
+    ihdr[9] = 0;    // grayscale
+    const sig = new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+    return new Blob([sig, ...pngChunk("IHDR", ihdr), ...pngChunk("IDAT", z), ...pngChunk("IEND", new Uint8Array(0))], { type: "image/png" });
+  }
+  const bwDpi = dpi => Math.min(BW_MAX_DPI, Math.round(dpi));
+
   // ---------- original image extraction ----------
   // A scanned page is usually one JPEG. When it is safe, hand out that JPEG untouched. Two checks:
   //   1. MiniPdf reads the PDF structure: the page has one image object, a plain JPEG browsers show as-is
@@ -387,6 +430,26 @@ onmessage = async e => {
       if (info.w !== this.resolve(d.Width) || info.h !== this.resolve(d.Height)) return null;
       return { bytes, w: info.w, h: info.h, comps: info.comps, name: "/" + names[0] };
     }
+    // Page i's only image → {name, kind, w, h, size} or null. kind: "jpg" (pageJpeg hands it out),
+    // "bw" (1-bit gray: a black-and-white scan), "other". size = the stored stream's length
+    async pageImage(i) {
+      const pg = this.pages && this.pages[i];
+      const xo = this.resolve((this.resolve(pg && pg.res) || {}).XObject);
+      const names = xo && typeof xo === "object" ? Object.keys(xo) : [], refs = names.map(k => xo[k]);
+      if (refs.length !== 1 || !refs[0] || !refs[0].ref) return null;
+      const e = this.get(refs[0].ref), d = e && e.val;
+      if (!d || d.Subtype !== "/Image" || e.stream == null) return null;
+      const w = this.resolve(d.Width), h = this.resolve(d.Height);
+      if (!(w > 0 && h > 0)) return null;
+      const f = this.resolve(d.Filter), fs = (Array.isArray(f) ? f : f ? [f] : []).map(x => this.resolve(x));
+      const cs = this.resolve(d.ColorSpace), csName = Array.isArray(cs) ? this.resolve(cs[0]) : cs;
+      const oneBit = this.resolve(d.BitsPerComponent) === 1 || fs.includes("/CCITTFaxDecode") || fs.includes("/JBIG2Decode");
+      const gray = cs === undefined || csName === "/DeviceGray" || csName === "/CalGray";
+      let kind = "other";
+      if (oneBit && gray && this.resolve(d.ImageMask) !== true && !d.SMask && !d.Mask) kind = "bw";
+      else if (fs.includes("/DCTDecode") && await this.pageJpeg(i)) kind = "jpg";
+      return { name: "/" + names[0], kind, w, h, size: this.streamOf(e).length };
+    }
     // If page i holds one image: its resolution relative to the page (pixels ÷ inches), else 0
     pageImageDpi(i, view) {
       const pg = this.pages && this.pages[i];
@@ -536,6 +599,35 @@ onmessage = async e => {
     } catch (err) { console.warn(`page ${n}: original image not extractable`, err); return null; }
   }
 
+  // What page n of a prepared PDF holds → {kind: "jpg"|"bw"|"other"|"none", dpi, size, bw}.
+  // bw: a black-and-white image and nothing else drawn (invisible OCR text allowed); rotation and
+  // crop don't matter, the page is rendered. dpi comes from the size the image is drawn at.
+  async function pageInfo(mini, pdf, n) {
+    const none = { kind: "none", dpi: 0, size: 0, bw: false };
+    if (!mini) return none;
+    try {
+      const img = await mini.pageImage(n - 1);
+      if (!img) return none;
+      const v = (await pdf.getPage(n)).view;
+      let dpi = Math.max(img.w, img.h) / (Math.max(Math.abs(v[2] - v[0]), Math.abs(v[3] - v[1])) / 72);
+      const m = await mini.imageMatrix(n - 1, img.name);
+      if (m) {
+        const wpt = Math.hypot(m[0], m[1]), hpt = Math.hypot(m[2], m[3]);
+        if (wpt > 0 && hpt > 0) dpi = Math.max(img.w / (wpt / 72), img.h / (hpt / 72));
+      }
+      return { kind: img.kind, dpi, size: img.size, bw: img.kind === "bw" && !!m };
+    } catch (err) { console.warn(`page ${n}: not analysed`, err); return none; }
+  }
+  // Every page of a prepared PDF → {pdfSize, pages: [pageInfo]}
+  async function analyze(bytes, numPages) {
+    const pdf = await PE.engine.open(bytes);
+    try {
+      const mini = await openOriginals(bytes, pdf), pages = [];
+      for (let n = 1; n <= numPages; n++) pages.push(await pageInfo(mini, pdf, n));
+      return { pdfSize: bytes.length, pages };
+    } finally { pdf.destroy(); }
+  }
+
   // Resolution of each listed page's only image relative to its w×h pt box (0 if it isn't one
   // image), for the "original scan resolution" hint. Parses the file once and keeps nothing:
   // a parsed file holds a full string copy of it.
@@ -612,7 +704,7 @@ onmessage = async e => {
 
   // Convert every page of a prepared job. hooks: onItem(output), onFail(page, err),
   // onProgress(done, total), isCancelled(), thumbs (default true).
-  // output = {index, page, name, blob, ext, orig, origDpi, thumb}
+  // output = {index, page, name, blob, ext, orig, origDpi, bw, thumb}
   async function convert({ bytes, numPages, numbers, total, base, settings: s }, hooks = {}) {
     await startWorkers();
     const outputs = new Array(numPages), failed = [];
@@ -625,19 +717,25 @@ onmessage = async e => {
           const n = ++next, page = numbers[n - 1];
           let c = null;
           try {
-            let orig = null, blob, ext;
-            if (s.fmt === "orig") {
-              miniP ||= openOriginals(bytes, pdf);   // parse the structure once per job
+            let orig = null, blob, ext, info = null;
+            if (s.fmt === "orig" || s.bw) miniP ||= openOriginals(bytes, pdf);   // parse the structure once per job
+            if (s.bw) info = await pageInfo(await miniP, pdf, n);
+            if (s.fmt === "orig" && !(info && info.bw)) {
               orig = await extractOriginal(await miniP, pdf, n, s.gray);
               if (orig && orig.dpi > s.dpi * ORIG_MAX_RATIO + 1) orig = null;
             }
-            if (orig) { blob = orig.blob; ext = "jpg"; origCount++; } else {
+            if (info && info.bw) {
+              c = await renderPage(pdf, n, bwDpi(info.dpi), false);
+              clamped ||= c.clamped;
+              blob = await encodeBw(c); ext = "png";
+            } else if (orig) { blob = orig.blob; ext = "jpg"; origCount++; } else {
               c = await renderPage(pdf, n, s.dpi, s.gray);
               clamped ||= c.clamped;
               ({ blob, ext } = await encode(c, s.fmt === "orig" ? "auto" : s.fmt, s.q));
             }
             const thumb = hooks.thumbs === false ? null : await makeThumb(c || blob);
-            const o = { index: n - 1, page, name: pageName(base, page, total, ext), blob, ext, orig: !!orig, origDpi: orig ? orig.dpi : 0, thumb };
+            const o = { index: n - 1, page, name: pageName(base, page, total, ext), blob, ext, orig: !!orig, origDpi: orig ? orig.dpi : 0,
+              bw: !!(info && info.bw), thumb };
             outputs[n - 1] = o;
             if (hooks.onItem) hooks.onItem(o);
           } catch (err) {
@@ -659,7 +757,8 @@ onmessage = async e => {
   }
 
   PE.imgx = {
-    DPIS, VARIANTS, AUTO_VARIANTS, GRADE, BASE_ID, SIZE_SLACK, SAMPLE_MAX, ORIG_MAX_RATIO,
+    DPIS, VARIANTS, AUTO_VARIANTS, GRADE, BASE_ID, SIZE_SLACK, SAMPLE_MAX, ORIG_MAX_RATIO, BW_MAX_DPI, JPG_QS,
+    encodeBw, bwDpi, pageInfo, analyze,
     fmtSize, psnr, encodeVariants, renderPage, makeThumb, encode, openOriginals, extractOriginal,
     gradeRank, jpgBase, rankText, absNote, lossText, qualityScore, pickRec, jpgRanks, gradeReason, fmtDb, measure,
     prepare, convert, pageName, imageDpis, startWorkers, workerOk: () => workerOk,

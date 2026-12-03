@@ -289,7 +289,7 @@ def test_orig_skipped_when_far_above_dpi(hpage):
 
 def test_names_use_wall_numbers(hpage):
     r = conv(hpage, {"a4_5p.pdf": to_js_b64(fx("a4_5p.pdf"))}, "[0, 1, 2].map(i => item('a4_5p.pdf', i))",
-             numbers=[3, 7, 9], total=12, base="報告", settings={"fmt": "jpg", "dpi": 100})
+             numbers=[3, 7, 9], total=12, base="報告", settings={"fmt": "jpg", "dpi": 150})
     assert [o["name"] for o in r["info"]] == ["報告_p03.jpg", "報告_p07.jpg", "報告_p09.jpg"]
 
 
@@ -306,7 +306,7 @@ def test_grade_helpers_match_old_tool(hpage):
     assert r["ranks"] == [2, 2, 1, 2, 1, 0]
     assert r["rec"] == "b"
     assert r["jr"] == {"j95": 2, "j90": 2, "j85": 2, "j80": 1, "j75": 1, "j70": 1, "j60": 1, "j50": 0}
-    assert r["consts"] == [{"hiAbs": 40, "midAbs": 35, "hiGap": 2, "midGap": 4}, 0.05, 30, 2, "j95", [100, 150, 200, 300]]
+    assert r["consts"] == [{"hiAbs": 40, "midAbs": 35, "hiGap": 2, "midGap": 4}, 0.05, 30, 2, "j95", [150, 200, 300]]
 
 
 # ---------- Task 5: image panel ----------
@@ -547,7 +547,7 @@ def test_single_compare_table_and_diff(app):
     app.select_option("#ixCmpPage", "2")
     app.click("#ixCompareBtn")
     app.wait_for_function("!document.getElementById('ixCmpResult').hidden", timeout=120000)
-    assert app.locator("#ixCmpBody td.ixcell").count() == 36
+    assert app.locator("#ixCmpBody td.ixcell").count() == 27
     app.wait_for_function("document.querySelectorAll('#ixCrops figure').length >= 3")
     n = app.locator("#ixCrops figure").count()
     cell = app.locator("#ixCmpBody td.ixcell:not(.sel)").first

@@ -376,7 +376,7 @@
         status(st, t("ix.cmp.testingDpi", { dpi }));
         const c = await X().renderPage(doc, 1, dpi, gray);
         try {
-          if (dpi === 100) {
+          if (dpi === DPIS[0]) {   // the lowest resolution doubles as the overview
             cmp.overviewSrc = document.createElement("canvas");
             cmp.overviewSrc.width = c.width; cmp.overviewSrc.height = c.height;
             cmp.overviewSrc.getContext("2d").drawImage(c, 0, 0);
@@ -387,7 +387,7 @@
       }
       Object.assign(cmp, { ready: true, numPages: UI().scope().items.length || 1, page: wallPage, gray });
       const rec = recommend(), recId = rec.split("|")[1], curDpi = +$("ixDpi").value;
-      cmp.selected = [...new Set([key(curDpi, "png"), rec, key(curDpi, "j70"), key(curDpi, "j50"), key(100, recId), key(300, recId)])].slice(0, 6);
+      cmp.selected = [...new Set([key(curDpi, "png"), rec, key(curDpi, "j70"), key(curDpi, "j50"), key(DPIS[0], recId), key(300, recId)])].slice(0, 6);
       $("ixCmpResult").hidden = false;
       buildTable();
       drawOverview();
@@ -477,7 +477,7 @@
     ov.width = 400; ov.height = Math.round(400 * src.height / src.width);
     const ctx = ov.getContext("2d");
     ctx.drawImage(src, 0, 0, ov.width, ov.height);
-    const r = cropRect(100, src.width, src.height), k = ov.width / src.width;
+    const r = cropRect(X().DPIS[0], src.width, src.height), k = ov.width / src.width;
     ctx.strokeStyle = "#2f6fed"; ctx.lineWidth = 3;
     ctx.fillStyle = "rgba(47,111,237,.15)";
     ctx.fillRect(r.sx * k, r.sy * k, r.sw * k, r.sh * k);

@@ -230,9 +230,82 @@ def scan_jpeg():
          owner_pw="owner-pw", user_pw="pw")
 
 
+def _bw_page(w, h, seed):
+    """A white 1-bit 'document' with black text-like bars and a black square at the top left."""
+    im = Image.new("1", (w, h), 1)
+    d = ImageDraw.Draw(im)
+    rnd = random.Random(seed)
+    m = max(8, w // 20)
+    d.rectangle([m // 2, m // 2, m // 2 + m, m // 2 + m], fill=0)
+    for y in range(m * 3, h - m * 2, max(6, h // 60)):
+        x = m * 2
+        while x < w - m * 3:
+            ln = rnd.randint(m // 2, m * 3)
+            d.rectangle([x, y, min(w - m * 2, x + ln), y + max(2, h // 200)], fill=0)
+            x += ln + rnd.randint(m // 4, m)
+    return im
+
+
+def _g4_strip(im):
+    """CCITT Group 4 data of a mode '1' image, as one TIFF strip, and whether 1 bits are black."""
+    b = io.BytesIO()
+    im.save(b, "TIFF", compression="group4", tiffinfo={278: im.height})
+    t = Image.open(io.BytesIO(b.getvalue()))
+    off, n = t.tag_v2[273][0], t.tag_v2[279][0]
+    return b.getvalue()[off:off + n], t.tag_v2[262] == 1   # 262 photometric: 1 = BlackIsZero
+
+
+def scan_mixed():
+    """Black-and-white and colour scan pages in one PDF:
+    1. A4, CCITT G4 1-bit at 300 dpi; 2. A4, RGB JPEG at 300 dpi;
+    3. A4, Flate 1-bit at 300 dpi stored inverted with /Decode [1 0];
+    4. 2×2 inch page, Flate 1-bit at 1200 dpi."""
+    import zlib
+    W, H = 2480, 3508
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>", None]
+    kids = []
+
+    def page(box, img_dict, data):
+        n = len(objs) + 1
+        kids.append(f"{n} 0 R")
+        content = f"q {box[0]} 0 0 {box[1]} 0 0 cm /Im0 Do Q".encode()
+        objs.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {box[0]} {box[1]}] /Contents {n + 1} 0 R "
+                    f"/Resources << /XObject << /Im0 {n + 2} 0 R >> >> >>".encode())
+        objs.append(f"<< /Length {len(content)} >>\nstream\n".encode() + content + b"\nendstream")
+        objs.append(f"<< /Type /XObject /Subtype /Image {img_dict} /Length {len(data)} >>\nstream\n".encode()
+                    + data + b"\nendstream")
+
+    g4, black_is_zero = _g4_strip(_bw_page(W, H, 1))
+    # PIL writes 1-bit TIFFs as BlackIsZero; set BlackIs1 so the page shows black on white
+    page(A4, f"/Width {W} /Height {H} /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /CCITTFaxDecode "
+             f"/DecodeParms << /K -1 /Columns {W} /Rows {H}{' /BlackIs1 true' if black_is_zero else ''} >>", g4)
+    im = Image.new("RGB", (W, H), (250, 246, 238))
+    d = ImageDraw.Draw(im)
+    for y in range(240, H - 240, 90):
+        d.line([(240, y), (W - 240 - (y * 7) % 600, y)], fill=(30, 40, 90), width=10)
+    d.rectangle([120, 120, 400, 400], fill=(200, 30, 30))
+    b = io.BytesIO(); im.save(b, "JPEG", quality=80)
+    page(A4, f"/Width {W} /Height {H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode", b.getvalue())
+
+    def packed(im, invert):
+        raw = im.tobytes()   # mode '1': 1 = white
+        if invert:
+            raw = bytes(x ^ 0xFF for x in raw)
+        return zlib.compress(raw, 9)
+
+    page(A4, f"/Width {W} /Height {H} /ColorSpace /DeviceGray /BitsPerComponent 1 /Decode [1 0] /Filter /FlateDecode",
+         packed(_bw_page(W, H, 3), True))
+    S = 2400
+    page((144, 144), f"/Width {S} /Height {S} /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /FlateDecode",
+         packed(_bw_page(S, S, 4), False))
+    objs[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {len(kids)} >>".encode()
+    (OUT / "scan_mixed.pdf").write_bytes(raw_pdf(objs))
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     scan_jpeg()
+    scan_mixed()
     save(labelled([f"A{i}" for i in range(1, 6)]), "a4_5p.pdf")
     save(labelled([f"B{i}" for i in range(1, 4)], LETTER_LAND), "letter_land_3p.pdf")
     rotated_inherit()
