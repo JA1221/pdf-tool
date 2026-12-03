@@ -204,8 +204,8 @@
   let closes = 0;   // counts panel closes: a conversion asked for before a close doesn't start after it
   async function convert() {
     const seen = closes;
-    if (S.comparing && PE.imgxCompare) await PE.imgxCompare.cancel();
     if (S.running) { S.cancel = true; await runP; }
+    if (PE.imgxCompare) await PE.imgxCompare.yieldTo();   // nothing new starts before we do, below
     if (S.running || S.comparing || seen !== closes || !panel().open) return;   // another call got there first, or the panel was closed
     runP = runConvert();
     await runP;

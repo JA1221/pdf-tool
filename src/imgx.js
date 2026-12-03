@@ -253,7 +253,8 @@ onmessage = async e => {
     const sig = new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
     return new Blob([sig, ...pngChunk("IHDR", ihdr), ...pngChunk("IDAT", z), ...pngChunk("IEND", new Uint8Array(0))], { type: "image/png" });
   }
-  const bwDpi = dpi => Math.min(BW_MAX_DPI, Math.round(dpi));
+  // (at least 72: a tiny image stretched over the page would otherwise give an empty canvas)
+  const bwDpi = dpi => Math.max(72, Math.min(BW_MAX_DPI, Math.round(dpi)));
 
   // ---------- original image extraction ----------
   // A scanned page is usually one JPEG. When it is safe, hand out that JPEG untouched. Two checks:

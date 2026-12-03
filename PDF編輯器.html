@@ -3762,7 +3762,8 @@ onmessage = async e => {
     const sig = new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
     return new Blob([sig, ...pngChunk("IHDR", ihdr), ...pngChunk("IDAT", z), ...pngChunk("IEND", new Uint8Array(0))], { type: "image/png" });
   }
-  const bwDpi = dpi => Math.min(BW_MAX_DPI, Math.round(dpi));
+  // (at least 72: a tiny image stretched over the page would otherwise give an empty canvas)
+  const bwDpi = dpi => Math.max(72, Math.min(BW_MAX_DPI, Math.round(dpi)));
 
   // ---------- original image extraction ----------
   // A scanned page is usually one JPEG. When it is safe, hand out that JPEG untouched. Two checks:
@@ -5228,8 +5229,8 @@ onmessage = async e => {
   let closes = 0;   // counts panel closes: a conversion asked for before a close doesn't start after it
   async function convert() {
     const seen = closes;
-    if (S.comparing && PE.imgxCompare) await PE.imgxCompare.cancel();
     if (S.running) { S.cancel = true; await runP; }
+    if (PE.imgxCompare) await PE.imgxCompare.yieldTo();   // nothing new starts before we do, below
     if (S.running || S.comparing || seen !== closes || !panel().open) return;   // another call got there first, or the panel was closed
     runP = runConvert();
     await runP;
@@ -5460,7 +5461,8 @@ onmessage = async e => {
     prepJob = { sig, p };
     try {
       const r = await p;
-      if (prepSig(UI().scope()) === sig) prep = r;
+      // finished after the panel closed: keep the page info, not a copy of the pages
+      if (prepSig(UI().scope()) === sig) prep = $("imgPanel").open ? r : { ...r, bytes: null };
       return r;
     } finally { if (prepJob && prepJob.p === p) prepJob = null; }
   }
@@ -5500,6 +5502,7 @@ onmessage = async e => {
   const batch = { ready: false };
   let job = null;           // what is running: {kind: "est"|"cmp", sig, done}
   let batchCancel = false, estTimer = 0, estToken = 0, stoppedSig = null;
+  let userWaiting = 0;   // a Convert or Compare click waiting for the estimate to stop: it goes first
   const estSig = sc => { const s = UI().settings(); return JSON.stringify([prepSig(sc), s.gray, s.bw, $("ixFullTest").checked]); };
   const groupName = gid => (gid === "blank" ? t("ix.cmp.blank") : (PE.sources.get(gid) || {}).name || t("ix.cmp.removed"));
 
@@ -5548,10 +5551,11 @@ onmessage = async e => {
   async function estimate() {
     clearTimeout(estTimer);
     const my = ++estToken;
+    if (userWaiting) return;
     if (job) {
       if (job.kind !== "est") return;   // a single-page compare: the estimate follows when it ends
       await cancel();
-      if (my !== estToken) return;
+      if (my !== estToken || job || userWaiting) return;   // someone else started meanwhile
     }
     const sc = UI().scope();
     if (!canEstimate(sc)) return;
@@ -5889,8 +5893,8 @@ onmessage = async e => {
 
   async function compare() {
     if ((job && job.kind === "cmp") || UI().isRunning()) return;
-    if (job) await cancel();   // an estimate gives way; it runs again afterwards
-    if (job) return;
+    await yieldTo();   // an estimate gives way; it runs again afterwards
+    if (job || UI().isRunning()) return;
     let resolve;
     job = { kind: "cmp", sig: "cmp", done: new Promise(r => { resolve = r; }) };
     try { await runCompare(); } finally { job = null; resolve(); UI().update(); }
@@ -6137,6 +6141,12 @@ onmessage = async e => {
     if (cmp.ready) $("ixCmpStale").hidden = !cmpStale();
     scheduleEstimate(sc);
   }
+  // For a user action: stop whatever runs and keep a new estimate from starting until the caller has
+  // started its own work (synchronously after this resolves)
+  async function yieldTo() {
+    userWaiting++;
+    try { while (job) await cancel(); } finally { userWaiting--; }
+  }
   // stop whatever runs (estimate or single-page compare); resolves once it has stopped
   function cancel() {
     clearTimeout(estTimer);
@@ -6173,7 +6183,7 @@ onmessage = async e => {
     });
   }
 
-  PE.imgxCompare = { bind, update, cancel, estimate, isComparing: () => comparing, ensurePrep };
+  PE.imgxCompare = { bind, update, cancel, yieldTo, estimate, isComparing: () => comparing, ensurePrep, cached: () => prep };
 })();
 
 // ---- ui-wall.js ----

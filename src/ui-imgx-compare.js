@@ -67,7 +67,8 @@
     prepJob = { sig, p };
     try {
       const r = await p;
-      if (prepSig(UI().scope()) === sig) prep = r;
+      // finished after the panel closed: keep the page info, not a copy of the pages
+      if (prepSig(UI().scope()) === sig) prep = $("imgPanel").open ? r : { ...r, bytes: null };
       return r;
     } finally { if (prepJob && prepJob.p === p) prepJob = null; }
   }
@@ -107,6 +108,7 @@
   const batch = { ready: false };
   let job = null;           // what is running: {kind: "est"|"cmp", sig, done}
   let batchCancel = false, estTimer = 0, estToken = 0, stoppedSig = null;
+  let userWaiting = 0;   // a Convert or Compare click waiting for the estimate to stop: it goes first
   const estSig = sc => { const s = UI().settings(); return JSON.stringify([prepSig(sc), s.gray, s.bw, $("ixFullTest").checked]); };
   const groupName = gid => (gid === "blank" ? t("ix.cmp.blank") : (PE.sources.get(gid) || {}).name || t("ix.cmp.removed"));
 
@@ -155,10 +157,11 @@
   async function estimate() {
     clearTimeout(estTimer);
     const my = ++estToken;
+    if (userWaiting) return;
     if (job) {
       if (job.kind !== "est") return;   // a single-page compare: the estimate follows when it ends
       await cancel();
-      if (my !== estToken) return;
+      if (my !== estToken || job || userWaiting) return;   // someone else started meanwhile
     }
     const sc = UI().scope();
     if (!canEstimate(sc)) return;
@@ -496,8 +499,8 @@
 
   async function compare() {
     if ((job && job.kind === "cmp") || UI().isRunning()) return;
-    if (job) await cancel();   // an estimate gives way; it runs again afterwards
-    if (job) return;
+    await yieldTo();   // an estimate gives way; it runs again afterwards
+    if (job || UI().isRunning()) return;
     let resolve;
     job = { kind: "cmp", sig: "cmp", done: new Promise(r => { resolve = r; }) };
     try { await runCompare(); } finally { job = null; resolve(); UI().update(); }
@@ -744,6 +747,12 @@
     if (cmp.ready) $("ixCmpStale").hidden = !cmpStale();
     scheduleEstimate(sc);
   }
+  // For a user action: stop whatever runs and keep a new estimate from starting until the caller has
+  // started its own work (synchronously after this resolves)
+  async function yieldTo() {
+    userWaiting++;
+    try { while (job) await cancel(); } finally { userWaiting--; }
+  }
   // stop whatever runs (estimate or single-page compare); resolves once it has stopped
   function cancel() {
     clearTimeout(estTimer);
@@ -780,5 +789,5 @@
     });
   }
 
-  PE.imgxCompare = { bind, update, cancel, estimate, isComparing: () => comparing, ensurePrep };
+  PE.imgxCompare = { bind, update, cancel, yieldTo, estimate, isComparing: () => comparing, ensurePrep, cached: () => prep };
 })();

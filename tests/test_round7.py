@@ -488,3 +488,34 @@ def test_duplex_dialog_updates_when_files_added(app):
     wait_thumbs(app, 7)
     app.wait_for_function("document.getElementById('duplexGo').disabled && !document.getElementById('duplexErr').hidden")
     assert "7" in app.inner_text("#duplexScope")
+
+
+# ---------- final review fixes ----------
+
+def test_convert_wins_over_restarting_estimate(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.wait_for_selector("#ixEstCancel:not([hidden])")
+    r = app.evaluate("""async () => {
+      document.getElementById('ixColor').value = 'gray';      // the estimate is now out of date…
+      const e = PE.imgxCompare.estimate();                    // …and restarts: it waits for the old one to stop
+      const c = PE.imgxUI.convert();                          // the user clicks Convert meanwhile
+      await Promise.all([e, c]);
+      return {job: !!PE.imgxUI.state.job, running: PE.imgxUI.isRunning()};
+    }""")
+    assert r["job"]
+    wait_results(app, 4)
+
+
+def test_closed_panel_keeps_no_pdf_copy(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    app.click("#btnImages")
+    app.evaluate("() => document.getElementById('imgPanel').close()")   # closed while the PDF is being prepared
+    app.wait_for_timeout(3000)
+    assert app.evaluate("() => { const p = PE.imgxCompare.cached(); return !p || p.bytes === null; }")
+
+
+def test_bw_dpi_has_a_floor(hpage):
+    assert evaljs(hpage, "return [PE.imgx.bwDpi(0.4), PE.imgx.bwDpi(300), PE.imgx.bwDpi(1200)];") == [72, 300, 600]
