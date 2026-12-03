@@ -457,3 +457,34 @@ def test_single_compare_stale_after_edit(app):
     app.click("#btnRotR")
     open_panel(app)
     assert app.is_visible("#ixCmpStale")
+
+
+# ---------- Task 6: remaining round 6 fixes ----------
+
+def test_status_retranslated_after_lang_switch_while_closed(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_est(app)
+    assert re.search(r"[㐀-鿿]", app.inner_text("#ixEstStatus"))
+    app.click("#ixClose")
+    app.evaluate("() => PE.i18n.setLang('en')")
+    open_panel(app)
+    txt = app.inner_text("#ixEstStatus")
+    assert txt and not re.search(r"[㐀-鿿]", txt), txt
+
+
+def test_duplex_dialog_updates_when_files_added(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    app.evaluate("() => PE.app.commit(PE.model.duplicate(PE.app.state(), [PE.app.state().items[4].id]))")
+    app.evaluate("() => PE.app.setSelection([])")
+    wait_thumbs(app, 6)
+    app.click("#btnArrangeMenu")
+    app.click("#arrangeMenu [data-act=duplex]")
+    app.wait_for_selector("#duplexDialog[open]")
+    assert app.is_enabled("#duplexGo")
+    imp(app, "photo.jpg")
+    wait_thumbs(app, 7)
+    app.wait_for_function("document.getElementById('duplexGo').disabled && !document.getElementById('duplexErr').hidden")
+    assert "7" in app.inner_text("#duplexScope")

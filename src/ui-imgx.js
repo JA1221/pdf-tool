@@ -4,6 +4,7 @@
   const PE = window.PE;
   const $ = PE.$, t = (k, v) => PE.i18n.t(k, v);
   const X = () => PE.imgx;
+  const tk = (k, v) => () => t(k, v);   // translated when shown, with these values
   const radio = name => (document.querySelector(`input[name=${name}]:checked`) || {}).value;
   const panel = () => $("imgPanel");
 
@@ -58,8 +59,11 @@
   const S = { running: false, cancel: false, job: null, comparing: false };
   // job = {key, base, settings, outputs: [], slots: Map(page → el), partial, meta}
 
+  // text, or a function giving it so it can be redone in another language
   function status(text, err = false) {
-    $("ixStatus").textContent = text;
+    const el = $("ixStatus");
+    el._say = typeof text === "function" ? text : null;
+    el.textContent = el._say ? el._say() : text;
     $("ixStatus").classList.toggle("err", !!err);
   }
   function progress(el, f) {
@@ -222,7 +226,7 @@
     $("ixMeta").textContent = settingsLabel(set);
     S.running = true; S.cancel = false;
     update();
-    status(t("ix.preparing"));
+    status(tk("ix.preparing"));
     progress($("ixProgress"), 0);
     const t0 = performance.now();
     let done = 0;
@@ -231,19 +235,19 @@
       const r = await X().convert({ ...prep, numbers: sc.numbers, total: sc.total, base, settings: set }, {
         onItem: o => fillSlot(job, o),
         onFail: page => failSlot(job, page),
-        onProgress: (d, n) => { done = d; if (!S.cancel) status(t("ix.progress", { done: d, n })); progress($("ixProgress"), d / n); },
+        onProgress: (d, n) => { done = d; if (!S.cancel) status(tk("ix.progress", { done: d, n })); progress($("ixProgress"), d / n); },
         isCancelled: () => S.cancel,
       });
       job.clamped = r.clamped;
       job.partial = r.cancelled || r.failed.length > 0;
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
-      if (r.cancelled) status(t("ix.cancelled", { done: r.outputs.length, n: sc.items.length }));
-      else if (r.failed.length) status(t("ix.someFailed", { pages: r.failed.join(t("duplex.sep")) }), true);
-      else status(t("ix.finished", { n: r.outputs.length, secs }));
+      if (r.cancelled) status(tk("ix.cancelled", { done: r.outputs.length, n: sc.items.length }));
+      else if (r.failed.length) status(tk("ix.someFailed", { pages: r.failed.join(t("duplex.sep")) }), true);
+      else status(tk("ix.finished", { n: r.outputs.length, secs }));
     } catch (e) {
       console.error(e);
       job.partial = true;
-      status(t("ix.failed", { msg: PE.i18n.err(e) }), true);
+      status(tk("ix.failed", { msg: PE.i18n.err(e) }), true);
     }
     for (const [, el] of job.slots) if (el.classList.contains("pending")) el.remove();
     $("ixMeta").textContent = metaText(job);
@@ -258,13 +262,13 @@
     if (!job || !job.outputs.length || S.running) return;
     $("ixZip").disabled = true;
     try {
-      status(t("ix.zipping"));
+      status(tk("ix.zipping"));
       const blob = await PE.deliver.zip(job.outputs.map(o => ({ name: o.name, blob: o.blob })));
       const name = `${job.base}_images.zip`;
       PE.deliver.download(name, blob);
-      status(t("ix.zipped", { name, size: X().fmtSize(blob.size) }));
+      status(tk("ix.zipped", { name, size: X().fmtSize(blob.size) }));
     } catch (e) {
-      status(t("ix.failed", { msg: PE.i18n.err(e) }), true);
+      status(tk("ix.failed", { msg: PE.i18n.err(e) }), true);
     }
     update();
   }
@@ -277,14 +281,14 @@
     try {
       let i = 0;
       for (const o of job.outputs) {
-        status(t("ix.saving", { i: ++i, n: job.outputs.length }));
+        status(tk("ix.saving", { i: ++i, n: job.outputs.length }));
         const h = await dir.getFileHandle(o.name, { create: true });
         const w = await h.createWritable();
         await w.write(o.blob); await w.close();
       }
-      status(t("ix.saved", { n: job.outputs.length, dir: dir.name }));
+      status(tk("ix.saved", { n: job.outputs.length, dir: dir.name }));
     } catch (e) {
-      status(t("ix.saveFailed", { msg: (e && e.message) || String(e) }), true);
+      status(tk("ix.saveFailed", { msg: (e && e.message) || String(e) }), true);
     }
     update();
   }
@@ -318,7 +322,7 @@
     update();
     if (PE.imgxCompare) PE.imgxCompare.estimate();
     X().startWorkers().then(update);   // time estimates depend on the worker pool
-    if (!S.job && !S.running && !isDefault()) status(t("ix.restored", { label: settingsLabel() }));
+    if (!S.job && !S.running && !isDefault()) status(tk("ix.restored", { label: settingsLabel() }));
     else if (!S.running) status("");
   }
   function close() { if (panel().open) panel().close(); }
@@ -333,9 +337,9 @@
     document.querySelectorAll("input[name=ixScope]").forEach(r => r.addEventListener("change", update));
     $("ixPages").addEventListener("input", () => { document.querySelector("input[name=ixScope][value=pages]").checked = true; update(); });
     $("ixPages").addEventListener("focus", () => { if ($("ixPages").value) { document.querySelector("input[name=ixScope][value=pages]").checked = true; update(); } });
-    $("ixReset").addEventListener("click", () => { applySettings({}); saveSettings(); update(); status(t("ix.resetDone", { label: settingsLabel() })); });
+    $("ixReset").addEventListener("click", () => { applySettings({}); saveSettings(); update(); status(tk("ix.resetDone", { label: settingsLabel() })); });
     $("ixConvert").addEventListener("click", convert);
-    $("ixCancel").addEventListener("click", () => { if (S.running) { S.cancel = true; status(t("ix.cancelling")); } });
+    $("ixCancel").addEventListener("click", () => { if (S.running) { S.cancel = true; status(tk("ix.cancelling")); } });
     $("ixZip").addEventListener("click", downloadZip);
     if ("showDirectoryPicker" in window) { $("ixDir").hidden = false; $("ixDir").addEventListener("click", saveToFolder); }
     $("ixShowAll").addEventListener("click", () => { if (S.job) S.job.showAll = true; update(); });
@@ -349,6 +353,7 @@
     });
     document.addEventListener("pe:state", update);
     document.addEventListener("pe:lang", () => {
+      for (const id of ["ixStatus", "ixEstStatus", "ixCmpStatus"]) { const el = $(id); if (el._say) el.textContent = el._say(); }
       if (S.job) {
         for (const o of S.job.outputs) { const sl = S.job.slots.get(o.page); if (sl && sl.querySelector(".t-info")) labelSlot(o, sl); }
         $("ixMeta").textContent = S.running ? settingsLabel(S.job.settings) : metaText(S.job);

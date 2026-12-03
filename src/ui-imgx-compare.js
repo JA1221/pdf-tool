@@ -7,7 +7,13 @@
   const X = () => PE.imgx, UI = () => PE.imgxUI;
   const key = (dpi, id) => `${dpi}|${id}`;
   const RANK = ["lo", "mid", "hi"];
-  const status = (el, text, err = false) => { el.textContent = text; el.classList.toggle("err", !!err); };
+  // status lines take text, or a function giving it, so they can be redone in another language
+  const status = (el, text, err = false) => {
+    el._say = typeof text === "function" ? text : null;
+    el.textContent = el._say ? el._say() : text;
+    el.classList.toggle("err", !!err);
+  };
+  const tk = (k, v) => () => t(k, v);   // translated later, with these values
   const progress = (el, f) => UI().progress(el, f);
   const fmtSize = b => X().fmtSize(b);
   const itemKey = sc => sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]);
@@ -186,7 +192,7 @@
     const t0 = performance.now(), failedTasks = [], measured = [], okPages = new Set();
     const origs = new Map(), bwSizes = new Map(), byPage = new Map(), gidOf = new Map();
     try {
-      status(st, t("ix.preparing"));
+      status(st, tk("ix.preparing"));
       await X().startWorkers();   // the runner count below depends on whether the workers are up
       const p = await ensurePrep(sc);
       if (batchCancel) throw new Error("cancelled");
@@ -200,7 +206,7 @@
       for (const x of tasks) left.set(x.n, (left.get(x.n) || 0) + 1);
       let step = 0, next = 0, pagesDone = 0, miniP = null;
       const tick = () => progress($("ixEstProgress"), ++step / total);
-      status(st, t("ix.est.running", { i: 0, n: plan.tested }));
+      status(st, tk("ix.est.running", { i: 0, n: plan.tested }));
       const runner = async i => {
         const doc = await PE.engine.open(bytes, i);
         try {
@@ -231,7 +237,7 @@
             }
             left.set(n, left.get(n) - 1);
             if (!left.get(n)) pagesDone++;
-            if (!batchCancel) status(st, t("ix.est.running", { i: pagesDone, n: plan.tested }));
+            if (!batchCancel) status(st, tk("ix.est.running", { i: pagesDone, n: plan.tested }));
           }
         } finally { doc.destroy(); }
       };
@@ -261,8 +267,8 @@
         for (const d of okDpis) for (const v of [...VARIANTS, ...AUTO]) add(key(d, v.id), d, v, gid, n, { size, psnr: Infinity }, 2, Infinity, w);
       }
       if (!batchCancel && okDpis.length && !okPages.size) okDpis.length = 0;
-      if (batchCancel) status(st, t("ix.cmp.cancelled"));
-      else if (!okDpis.length) status(st, t("ix.cmp.allFailed", { first: failedTasks[0] ? failedTasks[0].label : "" }), true);
+      if (batchCancel) status(st, tk("ix.cmp.cancelled"));
+      else if (!okDpis.length) status(st, tk("ix.cmp.allFailed", { first: failedTasks[0] ? failedTasks[0].label : "" }), true);
       else {
         // show the "PNG/JPG" rows only where auto is really smaller than plain JPG
         const showAuto = okDpis.some(d => AUTO.some(v => agg[key(d, v.id)].total < agg[key(d, "j" + v.id.slice(1))].total));
@@ -276,15 +282,15 @@
         buildBatch();
         buildOpts();
         const secs = ((performance.now() - t0) / 1000).toFixed(0);
-        status(st, failedTasks.length
+        status(st, () => (failedTasks.length
           ? t("ix.cmp.doneSome", { secs, n: failedTasks.length, list: failedTasks.slice(0, 3).map(x => x.label).join(t("duplex.sep")) + (failedTasks.length > 3 ? "…" : "") }) +
             (badPages.size ? t("ix.cmp.badPages", { n: badPages.size }) : "")
           : plan.sampled ? t("ix.cmp.doneSampled", { tested: okPages.size, all: plan.all, secs })
-            : t("ix.cmp.done", { n: okPages.size, secs }), failedTasks.length > 0);
+            : t("ix.cmp.done", { n: okPages.size, secs })), failedTasks.length > 0);
       }
     } catch (err) {
-      if (batchCancel) status(st, t("ix.cmp.cancelled"));
-      else { console.error(err); status(st, t("ix.cmp.failed", { msg: PE.i18n.err(err) }), true); }
+      if (batchCancel) status(st, tk("ix.cmp.cancelled"));
+      else { console.error(err); status(st, tk("ix.cmp.failed", { msg: PE.i18n.err(err) }), true); }
     }
     progress($("ixEstProgress"), null);
     $("ixEstCancel").hidden = true;
@@ -518,7 +524,7 @@
       cmp.orig = orig;
       for (const dpi of DPIS) {
         if (cmpCancel) throw new Error("cancelled");
-        status(st, t("ix.cmp.testingDpi", { dpi }));
+        status(st, tk("ix.cmp.testingDpi", { dpi }));
         const c = await X().renderPage(doc, 1, dpi, gray);
         try {
           if (dpi === DPIS[0]) {   // the lowest resolution doubles as the overview
@@ -537,11 +543,11 @@
       buildTable();
       drawOverview();
       await drawCrops();
-      status(st, t("ix.cmp.singleDone", { page: wallPage, gray: gray ? t("ix.cmp.grayNote") : "" }));
+      status(st, () => t("ix.cmp.singleDone", { page: wallPage, gray: gray ? t("ix.cmp.grayNote") : "" }));
     } catch (err) {
       resetCompare();
-      if (cmpCancel) status(st, t("ix.cmp.cancelled"));
-      else { console.error(err); status(st, t("ix.cmp.failed", { msg: PE.i18n.err(err) }), true); }
+      if (cmpCancel) status(st, tk("ix.cmp.cancelled"));
+      else { console.error(err); status(st, tk("ix.cmp.failed", { msg: PE.i18n.err(err) }), true); }
     }
     if (doc) doc.destroy();
     progress($("ixCmpProgress"), null);
@@ -751,7 +757,7 @@
     $("ixFullTest").addEventListener("change", () => UI().update());
     $("ixEstCancel").addEventListener("click", () => {
       if (!job || job.kind !== "est") return;
-      batchCancel = true; status($("ixEstStatus"), t("ix.cmp.cancelling"));
+      batchCancel = true; status($("ixEstStatus"), tk("ix.cmp.cancelling"));
       clearTimeout(estTimer);
       stoppedSig = job.sig;   // not restarted by itself until something changes
     });

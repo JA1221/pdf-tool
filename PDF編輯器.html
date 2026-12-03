@@ -5028,6 +5028,7 @@ onmessage = async e => {
   const PE = window.PE;
   const $ = PE.$, t = (k, v) => PE.i18n.t(k, v);
   const X = () => PE.imgx;
+  const tk = (k, v) => () => t(k, v);   // translated when shown, with these values
   const radio = name => (document.querySelector(`input[name=${name}]:checked`) || {}).value;
   const panel = () => $("imgPanel");
 
@@ -5082,8 +5083,11 @@ onmessage = async e => {
   const S = { running: false, cancel: false, job: null, comparing: false };
   // job = {key, base, settings, outputs: [], slots: Map(page → el), partial, meta}
 
+  // text, or a function giving it so it can be redone in another language
   function status(text, err = false) {
-    $("ixStatus").textContent = text;
+    const el = $("ixStatus");
+    el._say = typeof text === "function" ? text : null;
+    el.textContent = el._say ? el._say() : text;
     $("ixStatus").classList.toggle("err", !!err);
   }
   function progress(el, f) {
@@ -5246,7 +5250,7 @@ onmessage = async e => {
     $("ixMeta").textContent = settingsLabel(set);
     S.running = true; S.cancel = false;
     update();
-    status(t("ix.preparing"));
+    status(tk("ix.preparing"));
     progress($("ixProgress"), 0);
     const t0 = performance.now();
     let done = 0;
@@ -5255,19 +5259,19 @@ onmessage = async e => {
       const r = await X().convert({ ...prep, numbers: sc.numbers, total: sc.total, base, settings: set }, {
         onItem: o => fillSlot(job, o),
         onFail: page => failSlot(job, page),
-        onProgress: (d, n) => { done = d; if (!S.cancel) status(t("ix.progress", { done: d, n })); progress($("ixProgress"), d / n); },
+        onProgress: (d, n) => { done = d; if (!S.cancel) status(tk("ix.progress", { done: d, n })); progress($("ixProgress"), d / n); },
         isCancelled: () => S.cancel,
       });
       job.clamped = r.clamped;
       job.partial = r.cancelled || r.failed.length > 0;
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
-      if (r.cancelled) status(t("ix.cancelled", { done: r.outputs.length, n: sc.items.length }));
-      else if (r.failed.length) status(t("ix.someFailed", { pages: r.failed.join(t("duplex.sep")) }), true);
-      else status(t("ix.finished", { n: r.outputs.length, secs }));
+      if (r.cancelled) status(tk("ix.cancelled", { done: r.outputs.length, n: sc.items.length }));
+      else if (r.failed.length) status(tk("ix.someFailed", { pages: r.failed.join(t("duplex.sep")) }), true);
+      else status(tk("ix.finished", { n: r.outputs.length, secs }));
     } catch (e) {
       console.error(e);
       job.partial = true;
-      status(t("ix.failed", { msg: PE.i18n.err(e) }), true);
+      status(tk("ix.failed", { msg: PE.i18n.err(e) }), true);
     }
     for (const [, el] of job.slots) if (el.classList.contains("pending")) el.remove();
     $("ixMeta").textContent = metaText(job);
@@ -5282,13 +5286,13 @@ onmessage = async e => {
     if (!job || !job.outputs.length || S.running) return;
     $("ixZip").disabled = true;
     try {
-      status(t("ix.zipping"));
+      status(tk("ix.zipping"));
       const blob = await PE.deliver.zip(job.outputs.map(o => ({ name: o.name, blob: o.blob })));
       const name = `${job.base}_images.zip`;
       PE.deliver.download(name, blob);
-      status(t("ix.zipped", { name, size: X().fmtSize(blob.size) }));
+      status(tk("ix.zipped", { name, size: X().fmtSize(blob.size) }));
     } catch (e) {
-      status(t("ix.failed", { msg: PE.i18n.err(e) }), true);
+      status(tk("ix.failed", { msg: PE.i18n.err(e) }), true);
     }
     update();
   }
@@ -5301,14 +5305,14 @@ onmessage = async e => {
     try {
       let i = 0;
       for (const o of job.outputs) {
-        status(t("ix.saving", { i: ++i, n: job.outputs.length }));
+        status(tk("ix.saving", { i: ++i, n: job.outputs.length }));
         const h = await dir.getFileHandle(o.name, { create: true });
         const w = await h.createWritable();
         await w.write(o.blob); await w.close();
       }
-      status(t("ix.saved", { n: job.outputs.length, dir: dir.name }));
+      status(tk("ix.saved", { n: job.outputs.length, dir: dir.name }));
     } catch (e) {
-      status(t("ix.saveFailed", { msg: (e && e.message) || String(e) }), true);
+      status(tk("ix.saveFailed", { msg: (e && e.message) || String(e) }), true);
     }
     update();
   }
@@ -5342,7 +5346,7 @@ onmessage = async e => {
     update();
     if (PE.imgxCompare) PE.imgxCompare.estimate();
     X().startWorkers().then(update);   // time estimates depend on the worker pool
-    if (!S.job && !S.running && !isDefault()) status(t("ix.restored", { label: settingsLabel() }));
+    if (!S.job && !S.running && !isDefault()) status(tk("ix.restored", { label: settingsLabel() }));
     else if (!S.running) status("");
   }
   function close() { if (panel().open) panel().close(); }
@@ -5357,9 +5361,9 @@ onmessage = async e => {
     document.querySelectorAll("input[name=ixScope]").forEach(r => r.addEventListener("change", update));
     $("ixPages").addEventListener("input", () => { document.querySelector("input[name=ixScope][value=pages]").checked = true; update(); });
     $("ixPages").addEventListener("focus", () => { if ($("ixPages").value) { document.querySelector("input[name=ixScope][value=pages]").checked = true; update(); } });
-    $("ixReset").addEventListener("click", () => { applySettings({}); saveSettings(); update(); status(t("ix.resetDone", { label: settingsLabel() })); });
+    $("ixReset").addEventListener("click", () => { applySettings({}); saveSettings(); update(); status(tk("ix.resetDone", { label: settingsLabel() })); });
     $("ixConvert").addEventListener("click", convert);
-    $("ixCancel").addEventListener("click", () => { if (S.running) { S.cancel = true; status(t("ix.cancelling")); } });
+    $("ixCancel").addEventListener("click", () => { if (S.running) { S.cancel = true; status(tk("ix.cancelling")); } });
     $("ixZip").addEventListener("click", downloadZip);
     if ("showDirectoryPicker" in window) { $("ixDir").hidden = false; $("ixDir").addEventListener("click", saveToFolder); }
     $("ixShowAll").addEventListener("click", () => { if (S.job) S.job.showAll = true; update(); });
@@ -5373,6 +5377,7 @@ onmessage = async e => {
     });
     document.addEventListener("pe:state", update);
     document.addEventListener("pe:lang", () => {
+      for (const id of ["ixStatus", "ixEstStatus", "ixCmpStatus"]) { const el = $(id); if (el._say) el.textContent = el._say(); }
       if (S.job) {
         for (const o of S.job.outputs) { const sl = S.job.slots.get(o.page); if (sl && sl.querySelector(".t-info")) labelSlot(o, sl); }
         $("ixMeta").textContent = S.running ? settingsLabel(S.job.settings) : metaText(S.job);
@@ -5395,7 +5400,13 @@ onmessage = async e => {
   const X = () => PE.imgx, UI = () => PE.imgxUI;
   const key = (dpi, id) => `${dpi}|${id}`;
   const RANK = ["lo", "mid", "hi"];
-  const status = (el, text, err = false) => { el.textContent = text; el.classList.toggle("err", !!err); };
+  // status lines take text, or a function giving it, so they can be redone in another language
+  const status = (el, text, err = false) => {
+    el._say = typeof text === "function" ? text : null;
+    el.textContent = el._say ? el._say() : text;
+    el.classList.toggle("err", !!err);
+  };
+  const tk = (k, v) => () => t(k, v);   // translated later, with these values
   const progress = (el, f) => UI().progress(el, f);
   const fmtSize = b => X().fmtSize(b);
   const itemKey = sc => sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]);
@@ -5574,7 +5585,7 @@ onmessage = async e => {
     const t0 = performance.now(), failedTasks = [], measured = [], okPages = new Set();
     const origs = new Map(), bwSizes = new Map(), byPage = new Map(), gidOf = new Map();
     try {
-      status(st, t("ix.preparing"));
+      status(st, tk("ix.preparing"));
       await X().startWorkers();   // the runner count below depends on whether the workers are up
       const p = await ensurePrep(sc);
       if (batchCancel) throw new Error("cancelled");
@@ -5588,7 +5599,7 @@ onmessage = async e => {
       for (const x of tasks) left.set(x.n, (left.get(x.n) || 0) + 1);
       let step = 0, next = 0, pagesDone = 0, miniP = null;
       const tick = () => progress($("ixEstProgress"), ++step / total);
-      status(st, t("ix.est.running", { i: 0, n: plan.tested }));
+      status(st, tk("ix.est.running", { i: 0, n: plan.tested }));
       const runner = async i => {
         const doc = await PE.engine.open(bytes, i);
         try {
@@ -5619,7 +5630,7 @@ onmessage = async e => {
             }
             left.set(n, left.get(n) - 1);
             if (!left.get(n)) pagesDone++;
-            if (!batchCancel) status(st, t("ix.est.running", { i: pagesDone, n: plan.tested }));
+            if (!batchCancel) status(st, tk("ix.est.running", { i: pagesDone, n: plan.tested }));
           }
         } finally { doc.destroy(); }
       };
@@ -5649,8 +5660,8 @@ onmessage = async e => {
         for (const d of okDpis) for (const v of [...VARIANTS, ...AUTO]) add(key(d, v.id), d, v, gid, n, { size, psnr: Infinity }, 2, Infinity, w);
       }
       if (!batchCancel && okDpis.length && !okPages.size) okDpis.length = 0;
-      if (batchCancel) status(st, t("ix.cmp.cancelled"));
-      else if (!okDpis.length) status(st, t("ix.cmp.allFailed", { first: failedTasks[0] ? failedTasks[0].label : "" }), true);
+      if (batchCancel) status(st, tk("ix.cmp.cancelled"));
+      else if (!okDpis.length) status(st, tk("ix.cmp.allFailed", { first: failedTasks[0] ? failedTasks[0].label : "" }), true);
       else {
         // show the "PNG/JPG" rows only where auto is really smaller than plain JPG
         const showAuto = okDpis.some(d => AUTO.some(v => agg[key(d, v.id)].total < agg[key(d, "j" + v.id.slice(1))].total));
@@ -5664,15 +5675,15 @@ onmessage = async e => {
         buildBatch();
         buildOpts();
         const secs = ((performance.now() - t0) / 1000).toFixed(0);
-        status(st, failedTasks.length
+        status(st, () => (failedTasks.length
           ? t("ix.cmp.doneSome", { secs, n: failedTasks.length, list: failedTasks.slice(0, 3).map(x => x.label).join(t("duplex.sep")) + (failedTasks.length > 3 ? "…" : "") }) +
             (badPages.size ? t("ix.cmp.badPages", { n: badPages.size }) : "")
           : plan.sampled ? t("ix.cmp.doneSampled", { tested: okPages.size, all: plan.all, secs })
-            : t("ix.cmp.done", { n: okPages.size, secs }), failedTasks.length > 0);
+            : t("ix.cmp.done", { n: okPages.size, secs })), failedTasks.length > 0);
       }
     } catch (err) {
-      if (batchCancel) status(st, t("ix.cmp.cancelled"));
-      else { console.error(err); status(st, t("ix.cmp.failed", { msg: PE.i18n.err(err) }), true); }
+      if (batchCancel) status(st, tk("ix.cmp.cancelled"));
+      else { console.error(err); status(st, tk("ix.cmp.failed", { msg: PE.i18n.err(err) }), true); }
     }
     progress($("ixEstProgress"), null);
     $("ixEstCancel").hidden = true;
@@ -5906,7 +5917,7 @@ onmessage = async e => {
       cmp.orig = orig;
       for (const dpi of DPIS) {
         if (cmpCancel) throw new Error("cancelled");
-        status(st, t("ix.cmp.testingDpi", { dpi }));
+        status(st, tk("ix.cmp.testingDpi", { dpi }));
         const c = await X().renderPage(doc, 1, dpi, gray);
         try {
           if (dpi === DPIS[0]) {   // the lowest resolution doubles as the overview
@@ -5925,11 +5936,11 @@ onmessage = async e => {
       buildTable();
       drawOverview();
       await drawCrops();
-      status(st, t("ix.cmp.singleDone", { page: wallPage, gray: gray ? t("ix.cmp.grayNote") : "" }));
+      status(st, () => t("ix.cmp.singleDone", { page: wallPage, gray: gray ? t("ix.cmp.grayNote") : "" }));
     } catch (err) {
       resetCompare();
-      if (cmpCancel) status(st, t("ix.cmp.cancelled"));
-      else { console.error(err); status(st, t("ix.cmp.failed", { msg: PE.i18n.err(err) }), true); }
+      if (cmpCancel) status(st, tk("ix.cmp.cancelled"));
+      else { console.error(err); status(st, tk("ix.cmp.failed", { msg: PE.i18n.err(err) }), true); }
     }
     if (doc) doc.destroy();
     progress($("ixCmpProgress"), null);
@@ -6139,7 +6150,7 @@ onmessage = async e => {
     $("ixFullTest").addEventListener("change", () => UI().update());
     $("ixEstCancel").addEventListener("click", () => {
       if (!job || job.kind !== "est") return;
-      batchCancel = true; status($("ixEstStatus"), t("ix.cmp.cancelling"));
+      batchCancel = true; status($("ixEstStatus"), tk("ix.cmp.cancelling"));
       clearTimeout(estTimer);
       stoppedSig = job.sig;   // not restarted by itself until something changes
     });
@@ -6399,11 +6410,18 @@ onmessage = async e => {
       PE.dialogs.toast(t("toast.reversed", { n }), "ok");
     },
     duplex() {
-      const ids = act.scopeIds(), s = state(), idx = [];
-      s.items.forEach((it, i) => { if (!ids.length || ids.includes(it.id)) idx.push(i + 1); });
-      const n = idx.length, dlg = $("duplexDialog");
-      $("duplexScope").textContent = t(ids.length ? "duplex.scopeSel" : "duplex.scopeAll", { n });
+      const dlg = $("duplexDialog");
+      // the scope is read again whenever the wall changes while the dialog is open (e.g. files dropped in)
+      let ids, idx, n;
+      const scope = () => {
+        const s = state();
+        ids = act.scopeIds(); idx = [];
+        s.items.forEach((it, i) => { if (!ids.length || ids.includes(it.id)) idx.push(i + 1); });
+        n = idx.length;
+        $("duplexScope").textContent = t(ids.length ? "duplex.scopeSel" : "duplex.scopeAll", { n });
+      };
       const preview = () => {
+        scope();
         const odd = n % 2 === 1;
         $("duplexErr").hidden = !odd;
         $("duplexErr").textContent = odd ? t("duplex.odd", { n }) : "";
@@ -6418,10 +6436,19 @@ onmessage = async e => {
       $("duplexRev").onchange = preview;
       $("duplexCancel").onclick = () => dlg.close();
       $("duplexGo").onclick = () => {
+        scope();
+        let next;
+        try { next = M.interleave(state(), ids, $("duplexRev").checked); } catch (e) {
+          preview();   // shows why (e.g. the count became odd)
+          PE.dialogs.toast(PE.i18n.err(e), "error");
+          return;
+        }
         dlg.close();
-        PE.app.commit(M.interleave(state(), ids, $("duplexRev").checked));
+        PE.app.commit(next);
         PE.dialogs.toast(t("toast.duplexed", { n }), "ok");
       };
+      document.addEventListener("pe:state", preview);
+      dlg.addEventListener("close", () => document.removeEventListener("pe:state", preview), { once: true });
       preview();
       dlg.showModal();
       (n % 2 ? $("duplexCancel") : $("duplexGo")).focus();

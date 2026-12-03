@@ -231,11 +231,18 @@
       PE.dialogs.toast(t("toast.reversed", { n }), "ok");
     },
     duplex() {
-      const ids = act.scopeIds(), s = state(), idx = [];
-      s.items.forEach((it, i) => { if (!ids.length || ids.includes(it.id)) idx.push(i + 1); });
-      const n = idx.length, dlg = $("duplexDialog");
-      $("duplexScope").textContent = t(ids.length ? "duplex.scopeSel" : "duplex.scopeAll", { n });
+      const dlg = $("duplexDialog");
+      // the scope is read again whenever the wall changes while the dialog is open (e.g. files dropped in)
+      let ids, idx, n;
+      const scope = () => {
+        const s = state();
+        ids = act.scopeIds(); idx = [];
+        s.items.forEach((it, i) => { if (!ids.length || ids.includes(it.id)) idx.push(i + 1); });
+        n = idx.length;
+        $("duplexScope").textContent = t(ids.length ? "duplex.scopeSel" : "duplex.scopeAll", { n });
+      };
       const preview = () => {
+        scope();
         const odd = n % 2 === 1;
         $("duplexErr").hidden = !odd;
         $("duplexErr").textContent = odd ? t("duplex.odd", { n }) : "";
@@ -250,10 +257,19 @@
       $("duplexRev").onchange = preview;
       $("duplexCancel").onclick = () => dlg.close();
       $("duplexGo").onclick = () => {
+        scope();
+        let next;
+        try { next = M.interleave(state(), ids, $("duplexRev").checked); } catch (e) {
+          preview();   // shows why (e.g. the count became odd)
+          PE.dialogs.toast(PE.i18n.err(e), "error");
+          return;
+        }
         dlg.close();
-        PE.app.commit(M.interleave(state(), ids, $("duplexRev").checked));
+        PE.app.commit(next);
         PE.dialogs.toast(t("toast.duplexed", { n }), "ok");
       };
+      document.addEventListener("pe:state", preview);
+      dlg.addEventListener("close", () => document.removeEventListener("pe:state", preview), { once: true });
       preview();
       dlg.showModal();
       (n % 2 ? $("duplexCancel") : $("duplexGo")).focus();
