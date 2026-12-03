@@ -484,3 +484,105 @@ def test_panel_english(app):
     wait_results(app, 3)
     txt = app.inner_text("#imgPanel")
     assert not re.search(r"[㐀-鿿]", txt.replace("scan_jpeg_3p", "")), txt
+
+
+# ---------- Task 6: find best settings and single-page compare ----------
+def wait_batch(app, timeout=120000):
+    app.wait_for_function("!document.getElementById('ixBatchResult').hidden && !document.getElementById('ixBatchCancel').checkVisibility()", timeout=timeout)
+
+
+def test_find_best_cards_and_apply(app):
+    imp(app, "scan_jpeg_3p.pdf")
+    wait_thumbs(app, 3)
+    open_panel(app)
+    app.uncheck(".ixBdpi[value='300']")
+    app.click("#ixFindBest")
+    wait_batch(app)
+    cards = app.locator("#ixBatchCards .ix-c")
+    assert cards.count() >= 2
+    assert app.locator("#ixBatchCards .ix-c.orig").count() == 1
+    assert app.locator("#ixBatchBody tr").count() >= 9
+    assert app.locator("#ixBdBody tr").count() == 1
+    app.select_option("#ixFmt", "png")
+    app.locator("#ixBatchCards .ix-c.orig button").click()
+    wait_results(app, 3)
+    assert app.input_value("#ixFmt") == "orig"
+    assert app.locator("#ixResults .ixthumb.orig").count() == 3
+
+
+def test_batch_sampling_label(app):
+    imp(app, "big_linked_50p.pdf")
+    wait_thumbs(app, 50, timeout=30000)
+    open_panel(app)
+    assert "30/50" in app.inner_text("#ixBatchInfo")
+    assert app.is_visible("#ixFullTestLabel")
+
+
+def test_breakdown_by_source_with_blank_row(app):
+    imp(app, "a4_5p.pdf", "letter_land_3p.pdf")
+    wait_thumbs(app, 8)
+    app.locator("#wall .thumb").nth(0).click(button="right")
+    app.click("#ctxMenu [data-act=blankAfter]")
+    wait_thumbs(app, 9)
+    app.evaluate("() => PE.app.setSelection([])")
+    open_panel(app)
+    for d in ("150", "200", "300"):
+        app.uncheck(f".ixBdpi[value='{d}']")
+    app.check(".ixBdpi[value='100']")
+    app.click("#ixBatchBtn")
+    wait_batch(app)
+    app.click("#ixBatchMore summary")
+    names = app.eval_on_selector_all("#ixBdBody td.name", "els => els.map(e => e.textContent)")
+    assert names == ["a4_5p.pdf", "空白頁", "letter_land_3p.pdf"]
+    app.locator("#ixBdBody button").first.click()          # "look closer" → single-page tab
+    app.wait_for_function("!document.getElementById('ixCmpResult').hidden", timeout=120000)
+    assert not app.is_visible("#ixPaneBatch")
+
+
+def test_single_compare_table_and_diff(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    app.click("#ixTabSingle")
+    app.select_option("#ixCmpPage", "2")
+    app.click("#ixCompareBtn")
+    app.wait_for_function("!document.getElementById('ixCmpResult').hidden", timeout=120000)
+    assert app.locator("#ixCmpBody td.ixcell").count() == 36
+    app.wait_for_function("document.querySelectorAll('#ixCrops figure').length >= 3")
+    n = app.locator("#ixCrops figure").count()
+    cell = app.locator("#ixCmpBody td.ixcell:not(.sel)").first
+    cell.click()
+    app.wait_for_function(f"document.querySelectorAll('#ixCrops figure').length === {min(6, n + 1)}")
+    app.select_option("#ixMode", "diff")
+    app.select_option("#ixZoom", "4")
+    app.wait_for_timeout(300)
+    assert app.console_errors == []
+    app.locator("#ixCrops figure button").first.click()     # "use this" → converts with that spec
+    wait_results(app, 5)
+
+
+def test_compare_cancel_recovers(app):
+    imp(app, "big_linked_50p.pdf")
+    wait_thumbs(app, 50, timeout=30000)
+    open_panel(app)
+    app.check("#ixFullTest")
+    app.click("#ixBatchBtn")
+    app.wait_for_selector("#ixBatchCancel:not([hidden])")
+    app.click("#ixBatchCancel")
+    app.wait_for_function("!document.getElementById('ixBatchCancel').checkVisibility()", timeout=120000)
+    assert app.is_enabled("#ixBatchBtn") and app.is_enabled("#ixConvert") and app.is_enabled("#ixFindBest")
+
+
+def test_compare_english(app):
+    app.click("#langBtn")
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    for d in ("150", "300"):
+        app.uncheck(f".ixBdpi[value='{d}']")
+    app.click("#ixBatchBtn")
+    wait_batch(app)
+    app.click("#ixBatchMore summary")
+    app.click("#ixCompare details:last-of-type summary")
+    txt = app.inner_text("#ixCompare")
+    assert not re.search(r"[㐀-鿿]", txt.replace("a4_5p", "")), txt

@@ -138,6 +138,7 @@
     if (PE.viewer) PE.viewer.bind();
     if (PE.exportUI) PE.exportUI.bind();
     if (PE.imgxUI) PE.imgxUI.bind();
+    if (PE.imgxCompare) PE.imgxCompare.bind();
     refresh();
     PE.ready = true;
   });
