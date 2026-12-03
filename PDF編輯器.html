@@ -700,7 +700,6 @@ table.ixgrid small { font-size: 11.5px; color: var(--muted); }
           </select></label>
         <label><span class="lbl" id="ixDpiText"></span>
           <select id="ixDpi">
-            <option value="100" data-i18n="ix.dpi.100"></option>
             <option value="150" data-i18n="ix.dpi.150"></option>
             <option value="200" data-i18n="ix.dpi.200"></option>
             <option value="300" data-i18n="ix.dpi.300"></option>
@@ -713,6 +712,7 @@ table.ixgrid small { font-size: 11.5px; color: var(--muted); }
             <option value="gray" data-i18n="ix.color.gray"></option>
           </select></label>
       </div>
+      <div class="ix-row"><label id="ixBwLabel" data-i18n-title="ix.bwTip"><input type="checkbox" id="ixBw"> <span data-i18n="ix.bw"></span> <span class="muted small" id="ixBwCount"></span></label></div>
       <p class="muted small"><span id="ixFmtHint"></span> <span id="ixDpiHint"></span></p>
       <div class="ix-row">
         <button id="ixConvert"></button>
@@ -1893,9 +1893,11 @@ window.PE = window.PE || {};
       "ix.scope": "範圍", "ix.scope.all": "全部 {n} 頁", "ix.scope.sel": "選取的 {n} 頁", "ix.scope.selNone": "選取的頁面（目前沒有選取）",
       "ix.scope.pages": "頁碼", "ix.pagesPh": "例如 1-3, 5",
       "ix.fmt": "格式", "ix.fmt.orig": "原始影像優先（建議）", "ix.fmt.auto": "PNG/JPG 自動",
-      "ix.dpi": "解析度", "ix.dpiOther": "其餘頁解析度", "ix.dpi.100": "100 DPI · 螢幕", "ix.dpi.150": "150 DPI · 一般",
+      "ix.dpi": "解析度", "ix.dpiOther": "其餘頁解析度", "ix.dpi.150": "150 DPI · 一般",
       "ix.dpi.200": "200 DPI · 清晰", "ix.dpi.300": "300 DPI · 列印", "ix.q": "JPG 品質", "ix.qOther": "其餘頁 JPG 品質",
       "ix.color": "色彩", "ix.color.rgb": "彩色", "ix.color.gray": "灰階",
+      "ix.bw": "黑白掃描頁存成黑白 PNG", "ix.bwTip": "掃描器用黑白模式掃的頁面，用原本的解析度存成黑白 PNG：無損，而且比 JPG 小很多",
+      "ix.bwCount": "（{n} 頁）", "ix.bwPng": "黑白 PNG", "ix.bwSome": "{n} 頁黑白 PNG",
       "ix.hint.png": "無損，但掃描檔會非常大（約 JPG 的 5–10 倍）", "ix.hint.auto": "每頁取 PNG 或 JPG 較小的",
       "ix.hint.orig": "掃描頁直接取原圖、不重新壓縮；其餘頁面轉成 PNG 或 JPG（取較小的）",
       "ix.hint.origTip": "原圖解析度超過所選解析度 {r} 倍時（例如 600 DPI 掃描），改用所選解析度轉換，避免檔案過大",
@@ -1923,7 +1925,7 @@ window.PE = window.PE || {};
       "ix.cmp.doneSome": "比較完成（{secs} 秒），但 {n} 項無法測試：{list}。", "ix.cmp.badPages": "為了公平比較，這 {n} 頁在所有解析度都不列入。",
       "ix.cmp.doneSampled": "比較完成（抽樣 {tested}/{all} 頁，{secs} 秒）", "ix.cmp.done": "比較完成（{n} 頁，{secs} 秒）",
       "ix.cmp.failLabel": "第 {page} 頁（{dpi} DPI）", "ix.cmp.stale": "頁面、範圍或色彩已變更，以下結果可能不準，請重新比較。",
-      "ix.cmp.use.100": "螢幕瀏覽", "ix.cmp.use.150": "一般閱讀", "ix.cmp.use.200": "清晰", "ix.cmp.use.300": "列印", "ix.cmp.use.orig": "原始畫質",
+      "ix.cmp.use.150": "一般閱讀", "ix.cmp.use.200": "清晰", "ix.cmp.use.300": "列印", "ix.cmp.use.orig": "原始畫質",
       "ix.cmp.rec": "★ 建議", "ix.cmp.origSpec": "原始影像 · {dpi}", "ix.cmp.noteOrig": "不重新壓縮、畫質等於原檔",
       "ix.cmp.noteOrigSmaller": "不重新壓縮、畫質等於原檔，比同解析度的 {label}（{size}）還小",
       "ix.cmp.noteOrigSame": "不重新壓縮、畫質等於原檔，跟同解析度的 {label}（{size}）差不多",
@@ -2045,9 +2047,11 @@ window.PE = window.PE || {};
       "ix.scope": "Pages", "ix.scope.all": "All {n} pages", "ix.scope.sel": { one: "The selected page", other: "The {n} selected pages" },
       "ix.scope.selNone": "Selected pages (none selected)", "ix.scope.pages": "Page numbers", "ix.pagesPh": "e.g. 1-3, 5",
       "ix.fmt": "Format", "ix.fmt.orig": "Original image first (recommended)", "ix.fmt.auto": "PNG or JPG, whichever is smaller",
-      "ix.dpi": "Resolution", "ix.dpiOther": "Resolution for other pages", "ix.dpi.100": "100 DPI · screen", "ix.dpi.150": "150 DPI · normal",
+      "ix.dpi": "Resolution", "ix.dpiOther": "Resolution for other pages", "ix.dpi.150": "150 DPI · normal",
       "ix.dpi.200": "200 DPI · sharp", "ix.dpi.300": "300 DPI · print", "ix.q": "JPG quality", "ix.qOther": "JPG quality for other pages",
       "ix.color": "Colour", "ix.color.rgb": "Colour", "ix.color.gray": "Grayscale",
+      "ix.bw": "Save black-and-white scan pages as black-and-white PNG", "ix.bwTip": "Pages the scanner saved in black-and-white mode are kept at their own resolution as black-and-white PNG: lossless, and much smaller than JPG",
+      "ix.bwCount": "({n} pages)", "ix.bwPng": "B&W PNG", "ix.bwSome": "{n} B&W PNG pages",
       "ix.hint.png": "Lossless, but scans get very large (about 5–10× JPG)", "ix.hint.auto": "Each page uses whichever of PNG and JPG is smaller",
       "ix.hint.orig": "Scanned pages keep their original image, not recompressed; other pages become PNG or JPG (whichever is smaller)",
       "ix.hint.origTip": "An original more than {r}× the chosen resolution (e.g. a 600 DPI scan) is converted at the chosen resolution instead, to keep files reasonable",
@@ -2075,7 +2079,7 @@ window.PE = window.PE || {};
       "ix.cmp.doneSome": "Comparison done ({secs} s), but {n} items couldn't be tested: {list}. ", "ix.cmp.badPages": "For a fair comparison, these {n} pages are left out at every resolution.",
       "ix.cmp.doneSampled": "Comparison done (sampled {tested}/{all} pages, {secs} s)", "ix.cmp.done": "Comparison done ({n} pages, {secs} s)",
       "ix.cmp.failLabel": "page {page} ({dpi} DPI)", "ix.cmp.stale": "The pages, range or colour have changed, so these results may be off. Compare again.",
-      "ix.cmp.use.100": "Screen", "ix.cmp.use.150": "Reading", "ix.cmp.use.200": "Sharp", "ix.cmp.use.300": "Print", "ix.cmp.use.orig": "Original quality",
+      "ix.cmp.use.150": "Reading", "ix.cmp.use.200": "Sharp", "ix.cmp.use.300": "Print", "ix.cmp.use.orig": "Original quality",
       "ix.cmp.rec": "★ Suggested", "ix.cmp.origSpec": "Original image · {dpi}", "ix.cmp.noteOrig": "Not recompressed: same quality as the original",
       "ix.cmp.noteOrigSmaller": "Not recompressed: same quality as the original, and smaller than {label} at the same resolution ({size})",
       "ix.cmp.noteOrigSame": "Not recompressed: same quality as the original, about the size of {label} at the same resolution ({size})",
@@ -4997,24 +5001,28 @@ onmessage = async e => {
 
   // ---------- settings (remembered) ----------
   const KEY = "pe.imgx";
-  const DEFAULTS = { fmt: "orig", dpi: "200", q: "85", color: "rgb" };
-  const FIELDS = { fmt: "ixFmt", dpi: "ixDpi", q: "ixQ", color: "ixColor" };
+  const DEFAULTS = { fmt: "orig", dpi: "200", q: "85", color: "rgb", bw: "1" };
+  const FIELDS = { fmt: "ixFmt", dpi: "ixDpi", q: "ixQ", color: "ixColor", bw: "ixBw" };
+  const getField = id => ($(id).type === "checkbox" ? ($(id).checked ? "1" : "0") : $(id).value);
   function applySettings(o) {
+    if (o.dpi === "100") o = { ...o, dpi: "150" };   // 100 DPI was removed
     for (const [k, id] of Object.entries(FIELDS)) {
-      $(id).value = k in o ? o[k] : DEFAULTS[k];
+      const v = k in o ? o[k] : DEFAULTS[k];
+      if ($(id).type === "checkbox") { $(id).checked = v !== "0"; continue; }
+      $(id).value = v;
       if (!$(id).value) $(id).value = DEFAULTS[k];   // stored value no longer valid
     }
   }
   function saveSettings() {
     try { localStorage.setItem(KEY, JSON.stringify(rawSettings())); } catch { /* storage unavailable */ }
   }
-  const rawSettings = () => Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, $(id).value]));
+  const rawSettings = () => Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, getField(id)]));
   // what the engine takes
-  const settings = () => { const r = rawSettings(); return { fmt: r.fmt, dpi: +r.dpi, q: r.q / 100, gray: r.color === "gray" }; };
+  const settings = () => { const r = rawSettings(); return { fmt: r.fmt, dpi: +r.dpi, q: r.q / 100, gray: r.color === "gray", bw: r.bw === "1" }; };
   function settingsLabel(s = settings()) {
     return t("ix.lbl." + s.fmt, { dpi: s.dpi, q: Math.round(s.q * 100) }) + (s.gray ? t("ix.lbl.gray") : "");
   }
-  const isDefault = () => Object.entries(DEFAULTS).every(([k, v]) => $(FIELDS[k]).value === v);
+  const isDefault = () => Object.entries(DEFAULTS).every(([k, v]) => getField(FIELDS[k]) === v);
 
   // ---------- scope ----------
   function pagesFromText(text, n) {
@@ -5035,7 +5043,8 @@ onmessage = async e => {
     return { items: idx.map(i => all[i]), numbers: idx.map(i => i + 1), total: all.length, bad: false };
   }
   // results are "stale" when the pages (or their edits), the range or the settings changed
-  const jobKey = (sc, s) => JSON.stringify([sc.numbers, sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]), s]);
+  // (PNG never uses the JPG quality)
+  const jobKey = (sc, s) => JSON.stringify([sc.numbers, sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]), s.fmt === "png" ? { ...s, q: null } : s]);
 
   // ---------- state ----------
   const S = { running: false, cancel: false, job: null, comparing: false };
@@ -5130,7 +5139,8 @@ onmessage = async e => {
     S.job = null;
     $("ixResults").replaceChildren();
   }
-  const outLabel = o => `${t("ix.page", { n: o.page })} · ${o.orig ? t("ix.orig") : o.ext.toUpperCase()} · ${X().fmtSize(o.blob.size)}`;
+  const kindLabel = o => (o.orig ? t("ix.orig") : o.bw ? t("ix.bwPng") : o.ext.toUpperCase());
+  const outLabel = o => `${t("ix.page", { n: o.page })} · ${kindLabel(o)} · ${X().fmtSize(o.blob.size)}`;
   function fillSlot(job, o) {
     const slot = job.slots.get(o.page);
     o.url = URL.createObjectURL(o.blob);
@@ -5173,7 +5183,8 @@ onmessage = async e => {
   function metaText(job) {
     const n = job.outputs.length, oc = job.outputs.filter(o => o.orig).length;
     const origNote = job.settings.fmt !== "orig" || !oc ? "" : " · " + (oc === n ? t("ix.origAll") : t("ix.origSome", { a: oc, b: n - oc }));
-    return settingsLabel(job.settings) + origNote + (job.clamped ? " · " + t("ix.clamped") : "");
+    const bw = job.outputs.filter(o => o.bw).length;
+    return settingsLabel(job.settings) + origNote + (bw ? " · " + t("ix.bwSome", { n: bw }) : "") + (job.clamped ? " · " + t("ix.clamped") : "");
   }
 
   async function convert() {
@@ -5273,7 +5284,7 @@ onmessage = async e => {
     lbIndex = (i + list.length) % list.length;
     const o = list[lbIndex];
     $("ixLbImg").src = o.url;
-    const kind = o.orig ? t("ix.origLong", { dpi: Math.round(o.origDpi) }) : o.ext.toUpperCase();
+    const kind = o.orig ? t("ix.origLong", { dpi: Math.round(o.origDpi) }) : kindLabel(o);
     $("ixLbCap").textContent = `${lbIndex + 1}/${list.length} · ${t("ix.page", { n: o.page })} · ${kind} · ${X().fmtSize(o.blob.size)}`;
     $("ixLbDl").href = o.url; $("ixLbDl").download = o.name;
     $("ixLbPrev").hidden = $("ixLbNext").hidden = list.length < 2;

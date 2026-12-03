@@ -123,3 +123,68 @@ def test_bw_inverted_decode_matches_wall(hpage):
 def test_bw_capped_at_600(hpage):
     o = conv(hpage, "[item(3)]")["out"][0]
     assert o["bw"] and (o["w"], o["h"]) == (1200, 1200)
+
+
+# ---------- Task 2: settings ----------
+from test_e2e_wall import imp, wait_thumbs  # noqa: E402
+from test_round6 import open_panel, wait_results  # noqa: E402
+
+
+def reload_app(app):
+    app.reload()
+    app.wait_for_function("!!window.PE && !!window.PE.ready")
+
+
+def test_bw_setting_default_on_and_persists(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    assert app.is_checked("#ixBw")
+    app.uncheck("#ixBw")
+    reload_app(app)
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    assert not app.is_checked("#ixBw")
+    assert app.evaluate("() => PE.imgxUI.settings().bw") is False
+    app.click("#ixReset")
+    assert app.is_checked("#ixBw") and app.evaluate("() => PE.imgxUI.settings().bw") is True
+
+
+def test_dpi_100_migrates_to_150(app):
+    app.evaluate("() => localStorage.setItem('pe.imgx', JSON.stringify({dpi: '100'}))")
+    reload_app(app)
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    assert app.input_value("#ixDpi") == "150"
+    assert app.eval_on_selector_all("#ixDpi option", "os => os.map(o => o.value)") == ["150", "200", "300"]
+
+
+def test_png_quality_change_not_stale(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    app.fill("#ixPages", "1")
+    app.select_option("#ixFmt", "png")
+    app.select_option("#ixDpi", "150")
+    app.click("#ixConvert")
+    wait_results(app, 1)
+    app.eval_on_selector("#ixQ", "el => { el.value = 60; el.dispatchEvent(new Event('input')); }")
+    assert not app.is_visible("#ixStale")
+    app.select_option("#ixFmt", "jpg")
+    assert app.is_visible("#ixStale")
+
+
+def test_bw_result_label(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.fill("#ixPages", "1-2")
+    app.select_option("#ixFmt", "jpg")
+    app.select_option("#ixDpi", "150")
+    app.click("#ixConvert")
+    wait_results(app, 2)
+    labels = app.eval_on_selector_all("#ixResults .ixthumb .t-info", "els => els.map(e => e.textContent)")
+    assert "黑白 PNG" in labels[0] and "JPG" in labels[1]
+    assert "黑白 PNG" in app.inner_text("#ixMeta")

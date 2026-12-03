@@ -9,24 +9,28 @@
 
   // ---------- settings (remembered) ----------
   const KEY = "pe.imgx";
-  const DEFAULTS = { fmt: "orig", dpi: "200", q: "85", color: "rgb" };
-  const FIELDS = { fmt: "ixFmt", dpi: "ixDpi", q: "ixQ", color: "ixColor" };
+  const DEFAULTS = { fmt: "orig", dpi: "200", q: "85", color: "rgb", bw: "1" };
+  const FIELDS = { fmt: "ixFmt", dpi: "ixDpi", q: "ixQ", color: "ixColor", bw: "ixBw" };
+  const getField = id => ($(id).type === "checkbox" ? ($(id).checked ? "1" : "0") : $(id).value);
   function applySettings(o) {
+    if (o.dpi === "100") o = { ...o, dpi: "150" };   // 100 DPI was removed
     for (const [k, id] of Object.entries(FIELDS)) {
-      $(id).value = k in o ? o[k] : DEFAULTS[k];
+      const v = k in o ? o[k] : DEFAULTS[k];
+      if ($(id).type === "checkbox") { $(id).checked = v !== "0"; continue; }
+      $(id).value = v;
       if (!$(id).value) $(id).value = DEFAULTS[k];   // stored value no longer valid
     }
   }
   function saveSettings() {
     try { localStorage.setItem(KEY, JSON.stringify(rawSettings())); } catch { /* storage unavailable */ }
   }
-  const rawSettings = () => Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, $(id).value]));
+  const rawSettings = () => Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, getField(id)]));
   // what the engine takes
-  const settings = () => { const r = rawSettings(); return { fmt: r.fmt, dpi: +r.dpi, q: r.q / 100, gray: r.color === "gray" }; };
+  const settings = () => { const r = rawSettings(); return { fmt: r.fmt, dpi: +r.dpi, q: r.q / 100, gray: r.color === "gray", bw: r.bw === "1" }; };
   function settingsLabel(s = settings()) {
     return t("ix.lbl." + s.fmt, { dpi: s.dpi, q: Math.round(s.q * 100) }) + (s.gray ? t("ix.lbl.gray") : "");
   }
-  const isDefault = () => Object.entries(DEFAULTS).every(([k, v]) => $(FIELDS[k]).value === v);
+  const isDefault = () => Object.entries(DEFAULTS).every(([k, v]) => getField(FIELDS[k]) === v);
 
   // ---------- scope ----------
   function pagesFromText(text, n) {
@@ -47,7 +51,8 @@
     return { items: idx.map(i => all[i]), numbers: idx.map(i => i + 1), total: all.length, bad: false };
   }
   // results are "stale" when the pages (or their edits), the range or the settings changed
-  const jobKey = (sc, s) => JSON.stringify([sc.numbers, sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]), s]);
+  // (PNG never uses the JPG quality)
+  const jobKey = (sc, s) => JSON.stringify([sc.numbers, sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]), s.fmt === "png" ? { ...s, q: null } : s]);
 
   // ---------- state ----------
   const S = { running: false, cancel: false, job: null, comparing: false };
@@ -142,7 +147,8 @@
     S.job = null;
     $("ixResults").replaceChildren();
   }
-  const outLabel = o => `${t("ix.page", { n: o.page })} · ${o.orig ? t("ix.orig") : o.ext.toUpperCase()} · ${X().fmtSize(o.blob.size)}`;
+  const kindLabel = o => (o.orig ? t("ix.orig") : o.bw ? t("ix.bwPng") : o.ext.toUpperCase());
+  const outLabel = o => `${t("ix.page", { n: o.page })} · ${kindLabel(o)} · ${X().fmtSize(o.blob.size)}`;
   function fillSlot(job, o) {
     const slot = job.slots.get(o.page);
     o.url = URL.createObjectURL(o.blob);
@@ -185,7 +191,8 @@
   function metaText(job) {
     const n = job.outputs.length, oc = job.outputs.filter(o => o.orig).length;
     const origNote = job.settings.fmt !== "orig" || !oc ? "" : " · " + (oc === n ? t("ix.origAll") : t("ix.origSome", { a: oc, b: n - oc }));
-    return settingsLabel(job.settings) + origNote + (job.clamped ? " · " + t("ix.clamped") : "");
+    const bw = job.outputs.filter(o => o.bw).length;
+    return settingsLabel(job.settings) + origNote + (bw ? " · " + t("ix.bwSome", { n: bw }) : "") + (job.clamped ? " · " + t("ix.clamped") : "");
   }
 
   async function convert() {
@@ -285,7 +292,7 @@
     lbIndex = (i + list.length) % list.length;
     const o = list[lbIndex];
     $("ixLbImg").src = o.url;
-    const kind = o.orig ? t("ix.origLong", { dpi: Math.round(o.origDpi) }) : o.ext.toUpperCase();
+    const kind = o.orig ? t("ix.origLong", { dpi: Math.round(o.origDpi) }) : kindLabel(o);
     $("ixLbCap").textContent = `${lbIndex + 1}/${list.length} · ${t("ix.page", { n: o.page })} · ${kind} · ${X().fmtSize(o.blob.size)}`;
     $("ixLbDl").href = o.url; $("ixLbDl").download = o.name;
     $("ixLbPrev").hidden = $("ixLbNext").hidden = list.length < 2;
