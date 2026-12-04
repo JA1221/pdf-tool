@@ -1,4 +1,4 @@
-// imgx.js — page → image conversion engine, ported from PDF轉圖片工具.html.
+// imgx.js — page → image conversion engine (also measures scan pages for PDF compression).
 //
 // It works on a temporary PDF that export.buildPdf makes from the chosen wall pages, so rotation,
 // crop and stamps are already applied. "Original image first" (fmt "orig") hands out a page's own

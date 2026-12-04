@@ -1,13 +1,12 @@
-# PDF 編輯器 · PDF tools
+# PDF 編輯器 · PDF editor
 
-兩個**單一 HTML 檔**的離線 PDF 工具：下載後用瀏覽器雙擊打開就能用，不需安裝、不需網路，檔案只在本機瀏覽器處理，不會上傳。
+一個**單一 HTML 檔**的離線 PDF 工具：下載後用瀏覽器雙擊打開就能用，不需安裝、不需網路，檔案只在本機瀏覽器處理，不會上傳。
 
-Two offline, single-file PDF tools. Download the `.html`, open it in a browser, done — nothing is installed and no file ever leaves your computer. The UI is Traditional Chinese or English (follows the system; switchable).
+An offline, single-file PDF tool. Download the `.html`, open it in a browser, done — nothing is installed and no file ever leaves your computer. The UI is Traditional Chinese or English (follows the system; switchable).
 
 | 檔案 | 用途 |
 |---|---|
-| [`PDF編輯器.html`](PDF編輯器.html) | 合併、排序、旋轉、拆分 PDF，無損輸出；也能轉成 JPG／PNG |
-| [`PDF轉圖片工具.html`](PDF轉圖片工具.html) | 舊版的 PDF 轉圖片工具。功能已全部併入編輯器的「轉成圖片」，這個檔案保留但不再更新 |
+| [`PDF編輯器.html`](PDF編輯器.html) | 合併、排序、旋轉、拆分 PDF，無損輸出；也能壓縮掃描檔、轉成 JPG／PNG |
 
 **下載方式**：在 GitHub 點開檔案後，按右上角的「Download raw file」（下載圖示）存到電腦，再雙擊打開。直接在 GitHub 上點開只會看到原始碼。
 
@@ -20,7 +19,8 @@ Two offline, single-file PDF tools. Download the `.html`, open it in a browser, 
 - **拆分**：在頁面之間點剪刀、輸入頁碼範圍（如 `1-3, 5, 8-`），或只輸出選取的頁面；拆出的多份可打包成 ZIP 或逐個下載
 - **無損輸出**：直接複製原始頁面內容，文字仍可選取、搜尋，掃描圖不重新壓縮；盡量保留連結與表單
 - **大圖預覽**：放大縮小、裁切頁面邊界、蓋簽名或印章（自動去白底）
-- **輸出選項**：統一頁面尺寸、多頁合一、頁碼、文字浮水印、文件資訊、AES-256 開啟密碼、可選的有損壓縮
+- **輸出選項**：統一頁面尺寸、多頁合一、頁碼、文字浮水印、文件資訊、AES-256 開啟密碼
+- **壓縮檔案大小**：四個等級（不壓縮、原畫質、較小、最小），用長條圖顯示每個等級約多大、畫質差多少，可以四格比較畫質；只把彩色掃描頁的圖片換成較小的 JPG，文字、OCR 文字層、連結、簽名和黑白掃描頁都原封不動
 - **轉成圖片**：打開就自動估算，用長條圖顯示四個等級（原圖、原畫質、較小、最小）跟原始大小（100%）的比較；原圖完全不重新壓縮（旋轉頁加方向標記，黑白頁無損 PNG），原畫質挑看不出差異又最小的壓縮，畫質一律跟原圖解析度比；JPG 或 PNG（副檔名一致），或黑白頁 PNG、其他 JPG 的混用；四格同時比較同一頁同一塊區域（拖曳移動、按住看原圖）；結果可打包 ZIP 或存到資料夾
 - **其他**：圖片轉 PDF、開啟有密碼的 PDF、淺色／深色主題
 
@@ -59,7 +59,7 @@ The tests drive a real installed browser (`channel="chrome"` by default; set `PE
 
 ## License
 
-本專案以 [MIT 授權](LICENSE)釋出。內嵌的第三方元件（`vendor/` 與兩個 HTML 檔中的 pdf.js、pdf-lib、JSZip）各自沿用原本的授權，列在下方。
+本專案以 [MIT 授權](LICENSE)釋出。內嵌的第三方元件（`vendor/` 與 HTML 檔中的 pdf.js、pdf-lib、JSZip）各自沿用原本的授權，列在下方。
 
 This project is released under the [MIT License](LICENSE). The bundled third-party libraries keep their own licenses, listed below.
 

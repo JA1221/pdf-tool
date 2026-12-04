@@ -1,4 +1,4 @@
-// ui-imgx.js — "Convert to images" panel (the former PDF轉圖片工具.html, working on wall pages)
+// ui-imgx.js — "Convert to images" panel (working on wall pages)
 "use strict";
 (() => {
   const PE = window.PE;

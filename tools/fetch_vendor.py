@@ -1,7 +1,6 @@
 """Download vendored libraries from the npm registry, verify their SHA-512
 integrity against the values pinned below, and write them (unmodified) into vendor/.  Also packs the pdf.js
-CJK cmaps into one gzip+base64 blob with an index (same format as
-PDF轉圖片工具.html).
+CJK cmaps into one gzip+base64 blob with an index.
 
 Run: python tools/fetch_vendor.py
 """
