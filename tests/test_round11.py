@@ -134,6 +134,29 @@ def test_compress_failure_keeps_original(hpage):
     assert raw(dk, page_images(dk, 0)[0][0]) == raw(dp, page_images(dp, 0)[0][0])
 
 
+def test_compress_pick_failure_keeps_original(hpage):
+    # a page that cannot be looked up or measured keeps its image; the other pages are still compressed
+    items = "[item('scan_jpeg_3p.pdf', 0), item('scan_jpeg_3p.pdf', 1)]"
+    plain, _ = buildc(hpage, ["scan_jpeg_3p.pdf"], items)
+    r = evaljs(hpage, BUILDC.replace("return args.picks[k] ?? null;", "if (k === 0) throw new Error('boom'); return args.picks[k] ?? null;"),
+               files={"scan_jpeg_3p.pdf": to_js_b64(fx("scan_jpeg_3p.pdf"))}, items=items, opts={}, sig=None,
+               picks={"0": {"kind": "jpg", "dpi": 75, "q": 0.5, "imgDpi": 150}, "1": {"kind": "jpg", "dpi": 75, "q": 0.5, "imgDpi": 150}})
+    dp, ds = doc(plain), doc(from_b64(r["b64"]))
+    assert raw(ds, page_images(ds, 0)[0][0]) == raw(dp, page_images(dp, 0)[0][0])
+    assert page_images(ds, 1)[0][1:3] == (620, 877)
+
+
+def test_recompress_ignores_embedded_colour_profile(hpage):
+    # a PDF draws a JPG's pixels in its own colour space: the JPG's embedded profile must not be applied
+    r = evaljs(hpage, """
+      const real = window.createImageBitmap, seen = [];
+      window.createImageBitmap = (src, o) => { if (src instanceof Blob) seen.push(o || {}); return real(src, o); };   // the JPG's decode
+      try { await PE.imgx.recompressJpeg(PE.b64ToBytes(args.jpg), 100, 140, 0.8); } finally { window.createImageBitmap = real; }
+      return seen;
+    """, jpg=to_js_b64(fx("scan_p1.jpg")))
+    assert r and all(o.get("colorSpaceConversion") == "none" and o.get("imageOrientation") == "none" for o in r)
+
+
 def test_compressible(hpage):
     r = evaljs(hpage, """
       const X = PE.imgx, base = {kind: 'jpg', dpi: 300, size: 1, bw: false, rot: false, fits: true, alone: true};

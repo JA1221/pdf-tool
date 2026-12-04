@@ -297,28 +297,30 @@
       const ref = refs[k];
       if (!ref || seen.has(ref.toString())) continue;
       seen.add(ref.toString());
-      const pick = await compress.pickFor(items[k], k);
-      if (!pick || pick.kind !== "jpg" || !(pick.imgDpi > 0)) continue;
-      const s = ctx.lookup(ref);
-      const jpg = s instanceof PDFStream ? await storedJpeg(ctx, s) : null;
-      if (!jpg) continue;
-      const scale = Math.min(1, pick.dpi / pick.imgDpi);
-      const w = Math.max(1, Math.round(jpg.w * scale)), h = Math.max(1, Math.round(jpg.h * scale));
-      let bytes;
-      try { bytes = await PE.imgx.recompressJpeg(jpg.bytes, w, h, pick.q); } catch (err) {
-        console.warn("image not recompressed, kept as it is", err);   // compression never fails the export
-        continue;
+      // compression never fails the export: an image that cannot be looked up, read or encoded stays
+      try { await swapImage(ctx, ref, await compress.pickFor(items[k], k)); } catch (err) {
+        console.warn("image not recompressed, kept as it is", err);
       }
-      if (bytes.length >= s.getContentsSize()) continue;
-      const d = s.dict.clone(ctx);
-      for (const key of ["Filter", "DecodeParms", "Length", "DL"]) d.delete(N(key));
-      d.set(N("Width"), PDFNumber.of(w));
-      d.set(N("Height"), PDFNumber.of(h));
-      d.set(N("BitsPerComponent"), PDFNumber.of(8));
-      d.set(N("Filter"), N("DCTDecode"));
-      if (jpg.comps === 1) d.set(N("ColorSpace"), N("DeviceRGB"));   // browsers only write colour JPGs
-      ctx.assign(ref, PDFRawStream.of(d, bytes));
     }
+  }
+  // One image: swapped for its pick's JPG when that is smaller than what is stored
+  async function swapImage(ctx, ref, pick) {
+    if (!pick || pick.kind !== "jpg" || !(pick.imgDpi > 0)) return;
+    const s = ctx.lookup(ref);
+    const jpg = s instanceof PDFStream ? await storedJpeg(ctx, s) : null;
+    if (!jpg) return;
+    const scale = Math.min(1, pick.dpi / pick.imgDpi);
+    const w = Math.max(1, Math.round(jpg.w * scale)), h = Math.max(1, Math.round(jpg.h * scale));
+    const bytes = await PE.imgx.recompressJpeg(jpg.bytes, w, h, pick.q);
+    if (bytes.length >= s.getContentsSize()) return;
+    const d = s.dict.clone(ctx);
+    for (const key of ["Filter", "DecodeParms", "Length", "DL"]) d.delete(N(key));
+    d.set(N("Width"), PDFNumber.of(w));
+    d.set(N("Height"), PDFNumber.of(h));
+    d.set(N("BitsPerComponent"), PDFNumber.of(8));
+    d.set(N("Filter"), N("DCTDecode"));
+    if (jpg.comps === 1) d.set(N("ColorSpace"), N("DeviceRGB"));   // browsers only write colour JPGs
+    ctx.assign(ref, PDFRawStream.of(d, bytes));
   }
   // A stored image that is a plain JPG (maybe Flate-wrapped) → {bytes, w, h, comps}, else null
   async function storedJpeg(ctx, s) {

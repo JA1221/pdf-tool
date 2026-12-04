@@ -786,9 +786,10 @@ onmessage = async e => {
   // A page whose scan image can be swapped for a smaller JPG: one JPG and nothing else drawn
   // (invisible OCR text allowed). Black-and-white scans stay: their PDF compression is already the smallest.
   const compressible = info => !!info && info.kind === "jpg" && !!info.alone;
-  // A JPG decoded as stored (no Exif rotation), scaled to w×h and encoded as JPG quality q
+  // A JPG decoded as stored (no Exif rotation, no embedded colour profile: a PDF draws the pixels in its
+  // own colour space), scaled to w×h and encoded as JPG quality q
   async function recompressJpeg(bytes, w, h, q) {
-    const bmp = await createImageBitmap(new Blob([bytes], { type: "image/jpeg" }), { imageOrientation: "none" });
+    const bmp = await createImageBitmap(new Blob([bytes], { type: "image/jpeg" }), { imageOrientation: "none", colorSpaceConversion: "none" });
     const c = document.createElement("canvas");
     try {
       c.width = w; c.height = h;

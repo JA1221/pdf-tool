@@ -234,7 +234,11 @@
     const opts = collectOpts(), base = PE.export.sanitize($("outName").value);
     let z = null;
     starting = true;
-    try { z = PE.pdfz ? await PE.pdfz.beforeExport() : null; } finally { starting = false; }
+    try { z = PE.pdfz ? await PE.pdfz.beforeExport() : null; } catch (e) {
+      console.error(e);
+      PE.dialogs.toast(t("ex.failed", { msg: PE.i18n.err(e) }), "error", 10000);
+      return;
+    } finally { starting = false; }
     if (z) opts.compress = z;
     $("exportDialog").close();
     const busy = PE.dialogs.busy(t("ex.busy"));
