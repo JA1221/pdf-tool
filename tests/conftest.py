@@ -22,6 +22,10 @@ SRC_ORDER = ["core", "i18n", "engine", "model", "sources", "render", "stamps", "
              "deliver", "ui-dialogs", "ui-viewer", "ui-imgx", "ui-imgx-compare", "ui-imgx-tiles", "ui-pdfz", "ui-wall", "app"]
 
 
+def pytest_configure(config):
+    config.addinivalue_line("markers", "slow: long-running (large documents)")
+
+
 def fx(name: str) -> bytes:
     return (FX / name).read_bytes()
 
