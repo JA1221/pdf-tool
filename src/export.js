@@ -2,7 +2,7 @@
 "use strict";
 (() => {
   const PE = window.PE;
-  const { PDFDocument, PDFName, PDFArray, PDFDict, PDFRef, PDFStream, PDFNull, PDFNumber, PDFString, PDFHexString, degrees } = PDFLib;
+  const { PDFDocument, PDFName, PDFArray, PDFDict, PDFRef, PDFStream, PDFRawStream, PDFNull, PDFNumber, PDFString, PDFHexString, degrees } = PDFLib;
   const N = s => PDFName.of(s);
 
   // ---------- link handling ----------
@@ -229,12 +229,14 @@
   async function buildCore(out, items) {
     const copied = await copySourcePages(out, items);
     const imgCache = new Map(), stampCache = new Map();
-    const pages = [];
+    const pages = [], imgRefs = [];
     for (let k = 0; k < items.length; k++) {
       const it = items[k], src = it.src;
       let page;
+      let imgRef = null;
       if (src.type === "pdf") {
         page = out.addPage(copied[k]);
+        imgRef = onlyImage(out, page);   // before stamps add theirs
       } else if (src.type === "blank") {
         page = out.addPage([src.w, src.h]);
       } else {
@@ -244,6 +246,7 @@
         const img = await imgCache.get(s.id), er = s.exifRot || 0;
         const f = fit(er % 180 ? img.height : img.width, er % 180 ? img.width : img.height, { x: 0, y: 0, w: box.w, h: box.h });
         drawAt(page, img, f.cx, f.cy, img.width * f.s, img.height * f.s, -er);
+        imgRef = img.ref;
       }
       const intrinsic = PE.model.pageBox(it).rotate;
       page.setRotation(degrees(((intrinsic + it.rot) % 360 + 360) % 360));
@@ -268,8 +271,81 @@
         drawAt(page, img, st.x + st.w / 2, st.y + st.h / 2, iw, ih, st.rot);
       }
       pages.push(page);
+      imgRefs.push(imgRef);
     }
+    pages.imgRefs = imgRefs;   // per item: its page's one image object (before stamps), or null
     return pages;
+  }
+  // The page's only XObject when it is an image (a scan page), else null
+  function onlyImage(doc, page) {
+    const ctx = doc.context, res = ctx.lookup(page.node.get(N("Resources")));
+    const xo = res instanceof PDFDict ? ctx.lookup(res.get(N("XObject"))) : null;
+    if (!(xo instanceof PDFDict)) return null;
+    const vals = [...xo.entries()].map(([, v]) => v);
+    if (vals.length !== 1 || !(vals[0] instanceof PDFRef)) return null;
+    const o = ctx.lookup(vals[0]);
+    return o instanceof PDFStream && o.dict.get(N("Subtype")) === N("Image") ? vals[0] : null;
+  }
+
+  // ---------- compression (round 11): swap scan images for smaller JPGs ----------
+  // compress.pickFor(item, k) → {kind, dpi, q, imgDpi} or null. Each image is asked about once (pages
+  // repeated in the output share it). Only plain 8-bit JPGs are swapped, scaled by dpi / imgDpi
+  // (never up), and only when the new one is smaller than what is stored.
+  async function compressImages(doc, items, refs, compress) {
+    const ctx = doc.context, seen = new Set();
+    for (let k = 0; k < items.length; k++) {
+      const ref = refs[k];
+      if (!ref || seen.has(ref.toString())) continue;
+      seen.add(ref.toString());
+      const pick = await compress.pickFor(items[k], k);
+      if (!pick || pick.kind !== "jpg" || !(pick.imgDpi > 0)) continue;
+      const s = ctx.lookup(ref);
+      const jpg = s instanceof PDFStream ? await storedJpeg(ctx, s) : null;
+      if (!jpg) continue;
+      const scale = Math.min(1, pick.dpi / pick.imgDpi);
+      const w = Math.max(1, Math.round(jpg.w * scale)), h = Math.max(1, Math.round(jpg.h * scale));
+      let bytes;
+      try { bytes = await PE.imgx.recompressJpeg(jpg.bytes, w, h, pick.q); } catch (err) {
+        console.warn("image not recompressed, kept as it is", err);   // compression never fails the export
+        continue;
+      }
+      if (bytes.length >= s.getContentsSize()) continue;
+      const d = s.dict.clone(ctx);
+      for (const key of ["Filter", "DecodeParms", "Length", "DL"]) d.delete(N(key));
+      d.set(N("Width"), PDFNumber.of(w));
+      d.set(N("Height"), PDFNumber.of(h));
+      d.set(N("BitsPerComponent"), PDFNumber.of(8));
+      d.set(N("Filter"), N("DCTDecode"));
+      if (jpg.comps === 1) d.set(N("ColorSpace"), N("DeviceRGB"));   // browsers only write colour JPGs
+      ctx.assign(ref, PDFRawStream.of(d, bytes));
+    }
+  }
+  // A stored image that is a plain JPG (maybe Flate-wrapped) → {bytes, w, h, comps}, else null
+  async function storedJpeg(ctx, s) {
+    const d = s.dict, get = k => ctx.lookup(d.get(N(k)));
+    const num = k => { const v = get(k); return v instanceof PDFNumber ? v.asNumber() : null; };
+    if (d.get(N("Subtype")) !== N("Image") || !(s instanceof PDFRawStream)) return null;
+    if (d.get(N("SMask")) || d.get(N("Mask")) || d.get(N("Decode")) || get("ImageMask") === PDFLib.PDFBool.True) return null;
+    const parms = get("DecodeParms");
+    if (parms && !(parms instanceof PDFArray && parms.asArray().every(v => ctx.lookup(v) === PDFNull || v === PDFNull))) return null;
+    if ((num("BitsPerComponent") ?? 8) !== 8) return null;
+    const f = get("Filter"), fs = f instanceof PDFArray ? f.asArray().map(v => ctx.lookup(v)) : f ? [f] : [];
+    const names = fs.map(x => (x instanceof PDFName ? x.asString() : "?")).join(" ");
+    if (names !== "/DCTDecode" && names !== "/FlateDecode /DCTDecode") return null;
+    // the colour space must be one a colour JPG can stand in for
+    const cs = get("ColorSpace"), csName = cs instanceof PDFName ? cs.asString() : cs instanceof PDFArray ? ctx.lookup(cs.get(0)) : null;
+    const csKind = csName instanceof PDFName ? csName.asString() : csName;
+    if (!["/DeviceRGB", "/DeviceGray", "/CalRGB", "/CalGray", "/ICCBased", null].includes(csKind)) return null;
+    const raw = s.getContents();
+    const bytes = names === "/DCTDecode" ? raw : await PE.imgx.inflate(raw);
+    const info = PE.imgx.jpegInfo(bytes);
+    if (!info || info.rotated || ![1, 3].includes(info.comps)) return null;
+    if (info.w !== num("Width") || info.h !== num("Height")) return null;
+    if (csKind === "/ICCBased") {
+      const icc = ctx.lookup(cs.get(1)), n = icc instanceof PDFStream ? ctx.lookup(icc.dict.get(N("N"))) : null;
+      if (!(n instanceof PDFNumber) || n.asNumber() !== info.comps) return null;
+    }
+    return { bytes, w: info.w, h: info.h, comps: info.comps };
   }
 
   // ---------- extras ----------
@@ -390,49 +466,21 @@
     if (meta.keywords) doc.setKeywords([meta.keywords]);
   }
 
-  const COMPRESS = { high: [150, 0.8], medium: [110, 0.7], low: [72, 0.5] };
-
-  // Lossy: every page becomes one JPEG (only when the user asks for it)
-  async function rasterize(bytes, level) {
-    const [dpi, q] = COMPRESS[level] || COMPRESS.medium;
-    const rdoc = await PE.engine.open(bytes);
-    const doc = await PDFDocument.create();
-    try {
-      for (let n = 1; n <= rdoc.numPages; n++) {
-        const pg = await rdoc.getPage(n);
-        const vp1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: dpi / 72 });
-        const c = document.createElement("canvas");
-        c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
-        const ctx = c.getContext("2d");
-        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
-        await pg.render({ canvasContext: ctx, viewport: vp }).promise;
-        const blob = await new Promise(res => c.toBlob(res, "image/jpeg", q));
-        c.width = c.height = 0;
-        if (!blob) throw new PE.KeyError("img.tooLarge");
-        const img = await doc.embedJpg(new Uint8Array(await blob.arrayBuffer()));
-        const page = doc.addPage([vp1.width, vp1.height]);
-        page.drawImage(img, { x: 0, y: 0, width: vp1.width, height: vp1.height });
-        pg.cleanup();
-      }
-    } finally { rdoc.destroy(); }
-    return doc;
-  }
-
   // items: PageItem[]; opts: ExportOpts. Returns Uint8Array.
   async function buildPdf(items, opts = {}) {
     if (!items.length) throw new PE.KeyError("out.empty");
     const out = await PDFDocument.create();
     const corePages = await buildCore(out, items);
+    if (opts.compress) {
+      await out.flush();   // image pages' JPGs are embedded on flush
+      await compressImages(out, items, corePages.imgRefs, opts.compress);
+    }
     let doc = out, sheets = corePages;
     if (opts.unify || (opts.nup || 1) > 1) ({ doc, sheets } = await makeSheets(corePages, out, opts));
     await drawOverlays(doc, sheets, opts);
     await doc.flush(); // materialise lazily embedded images/pages before pruning
     prune(doc);
     applyMeta(doc, opts.meta);
-    if (opts.compress) {
-      doc = await rasterize(await doc.save({ useObjectStreams: false }), opts.compress);
-      applyMeta(doc, opts.meta);
-    }
     if (opts.password) {
       doc.encrypt({
         userPassword: opts.password, ownerPassword: opts.password,

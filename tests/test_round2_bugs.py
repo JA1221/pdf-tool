@@ -50,16 +50,6 @@ def test_default_base_name_prefers_first_imported(hpage):
     assert r == "first"
 
 
-def test_compress_too_large_message(hpage):
-    r = evaljs(hpage, """
-      const s = await PE.sources.importFile({name: 'x.pdf', bytes: PE.b64ToBytes(args.b64)}, async () => null);
-      HTMLCanvasElement.prototype.toBlob = function (cb) { cb(null); };
-      try { await PE.export.buildPdf(PE.sources.itemsFor(s).slice(0, 1), {compress: 'low'}); return 'ok'; }
-      catch (e) { return e.key || e.message; }
-    """, b64=to_js_b64(fx("a4_5p.pdf")))
-    assert r == "img.tooLarge"
-
-
 def test_import_failure_destroys_render_doc(hpage):
     r = evaljs(hpage, """
       let destroyed = 0;

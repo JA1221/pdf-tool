@@ -778,6 +778,24 @@ onmessage = async e => {
   const PNG_V = { type: "image/png" };
   async function encodeOne(c, v) { return (await encodeVariants(c, [v], { keep: true }))[0].blob; }
 
+  // ---------- PDF compression (round 11) ----------
+  // A page whose scan image can be swapped for a smaller JPG: one JPG and nothing else drawn
+  // (invisible OCR text allowed). Black-and-white scans stay: their PDF compression is already the smallest.
+  const compressible = info => !!info && info.kind === "jpg" && !!info.alone;
+  // A JPG decoded as stored (no Exif rotation), scaled to w×h and encoded as JPG quality q
+  async function recompressJpeg(bytes, w, h, q) {
+    const bmp = await createImageBitmap(new Blob([bytes], { type: "image/jpeg" }), { imageOrientation: "none" });
+    const c = document.createElement("canvas");
+    try {
+      c.width = w; c.height = h;
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+      g.drawImage(bmp, 0, 0, w, h);
+      return new Uint8Array(await (await encodeOne(c, { type: "image/jpeg", q })).arrayBuffer());
+    } finally { bmp.close(); c.width = c.height = 0; }
+  }
+
   // Convert every page of a prepared job from per-page picks (see pickPage). picks[n-1] may be null:
   // hooks.resolve(n, pdf, mini, info) then supplies one (a page the estimate did not measure).
   // Other hooks: onItem(output), onFail(page, err), onProgress(done, total), isCancelled(), thumbs.
@@ -843,5 +861,6 @@ onmessage = async e => {
     fmtSize, psnr, encodeVariants, renderPage, makeThumb, openOriginals, extractOriginal,
     gradeRank, jpgBase, jpgRanks, measure,
     prepare, convert, pageName, startWorkers, workerOk: () => workerOk,
+    compressible, recompressJpeg, jpegInfo, inflate,
   };
 })();

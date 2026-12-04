@@ -1,4 +1,4 @@
-"""Task 6: unify size, N-up, page numbers, watermark, stamps, metadata, password, compression."""
+"""Task 6: unify size, N-up, page numbers, watermark, stamps, metadata, password (compression: test_round11)."""
 import io
 import re
 
@@ -128,22 +128,6 @@ def test_password_aes256(hpage):
     assert d.needs_pass and d.authenticate("x1")
     assert "AES" in d.metadata["encryption"] and "256" in d.metadata["encryption"]
     assert "A1" in d[0].get_text() and d.metadata["title"] == "T"
-
-
-def test_compress_rasterizes(hpage):
-    # the fixture's noise images don't compress, so check dpi and low < high instead of "smaller than original"
-    items = "[0,1,2,3,4].map(i => item('big_linked_50p.pdf', i))"
-    small = build(hpage, ["big_linked_50p.pdf"], items + ".map((it, i) => i === 1 ? {...it, rot: 90} : it)",
-                  {"compress": "low", "meta": {"title": "C"}}, raw=True)
-    high = build(hpage, ["big_linked_50p.pdf"], items, {"compress": "high"}, raw=True)
-    assert len(small) < len(high)
-    dh = fitz.open(stream=high, filetype="pdf")
-    assert abs(dh[0].get_images(full=True)[0][2] - round(A4W * 150 / 72)) <= 1   # 150 dpi
-    d = fitz.open(stream=small, filetype="pdf")
-    assert abs(d[0].get_images(full=True)[0][2] - round(A4W)) <= 1                 # 72 dpi
-    assert d.page_count == 5 and d.metadata["title"] == "C"
-    assert all(len(p.get_images()) == 1 and p.get_text().strip() == "" for p in d)
-    assert size(d[1]) == (A4H, A4W) and d[1].rotation == 0
 
 
 def test_blank_page_with_nup_and_unify(hpage):
