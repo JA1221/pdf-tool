@@ -287,7 +287,9 @@ def test_panel_english_strings(app):
     wait_thumbs(app, 4)
     open_panel(app)
     wait_ready(app)
+    wait_tiles(app)
     txt = app.inner_text("#imgPanel")
+    assert "Original" in app.inner_text("#ixTiles")
     assert not re.search(CJK, txt), re.findall(r".{0,20}[㐀-鿿]+.{0,20}", txt)[:5]
     app.click("#ixCustomBtn")
     assert not re.search(CJK, app.inner_text("#ixCustom"))
