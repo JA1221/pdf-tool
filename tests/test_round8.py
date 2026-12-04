@@ -116,51 +116,17 @@ def rotate_all(app):
     app.click("#btnRotR")
 
 
-def test_rot_setting_default_off_and_persists(app):
-    imp(app, "a4_5p.pdf")
-    wait_thumbs(app, 5)
-    open_panel(app)
-    assert app.is_hidden("#ixRotRow")                      # no rotated JPG page here
-    assert not app.is_checked("#ixRot") and app.evaluate("() => PE.imgxUI.settings().rot") is False
-    app.evaluate("() => { const c = document.getElementById('ixRot'); c.checked = true; c.dispatchEvent(new Event('input')); }")
-    reload_app(app)
-    imp(app, "a4_5p.pdf")
-    wait_thumbs(app, 5)
-    open_panel(app)
-    assert app.is_checked("#ixRot") and app.evaluate("() => PE.imgxUI.settings().rot") is True
-
-
-def test_rot_checkbox_count(app):
-    imp(app, "scan_jpeg_3p.pdf")
-    wait_thumbs(app, 3)
-    app.locator("#wall .thumb").nth(0).click()
-    app.click("#btnRotR")
-    open_panel(app)
-    app.click("#ixCustomBtn")
-    app.wait_for_function("document.getElementById('ixRotCount').textContent === '（1 頁）'", timeout=60000)
-    assert app.is_visible("#ixRotRow")
-
-
-def test_orig_level_follows_rot_checkbox_without_reestimate(app):
+def test_raw_level_hands_out_rotated_originals(app):
     imp(app, "scan_jpeg_3p.pdf")
     wait_thumbs(app, 3)
     rotate_all(app)
     open_panel(app)
     app.wait_for_function("PE.imgxCompare.isReady()", timeout=180000)
-    picks = "() => PE.imgxCompare.picks('orig', 'jpg').map(p => p.kind)"
-    assert "orig" not in app.evaluate(picks)
-    app.evaluate("() => { window.__n = 0; const o = PE.imgx.measure; PE.imgx.measure = (...a) => { window.__n++; return o(...a); }; }")
-    app.click("#ixCustomBtn")
-    app.check("#ixRot")
-    app.wait_for_timeout(800)
-    assert app.evaluate("() => window.__n") == 0
-    d = fitz.open(FX / "scan_jpeg_3p.pdf")
-    raw = [len(d.xref_stream_raw(p.get_images()[0][0])) for p in d]
-    kinds = app.evaluate(picks)
-    sizes = app.evaluate("() => PE.imgxCompare.picks('orig', 'jpg').map(p => p.size)")
-    for k, s, r in zip(kinds, sizes, raw):          # an original is picked only when it is the smallest
-        assert k != "orig" or abs(s - r) < 64
-    if "orig" in kinds:
-        app.click("#ixConvert")
-        wait_results(app, 3)
-        assert app.evaluate("() => PE.imgxUI.state.job.outputs.some(o => o.orig && o.rotTag)")
+    app.click("#ixLevels .ix-lv[data-level=raw]")
+    app.click("#ixConvert")
+    wait_results(app, 3)
+    outs = app.evaluate("""async () => Promise.all(PE.imgxUI.state.job.outputs.map(async o =>
+      [o.orig, o.rotTag, PE.bytesToB64(new Uint8Array(await o.blob.arrayBuffer()))]))""")
+    assert all(o and r for o, r, _ in outs)
+    tag, rest = exif_orientation(from_b64(outs[0][2]))
+    assert tag == 6 and rest == P1                        # the original, only the tag added

@@ -341,11 +341,6 @@ dialog.ixpanel[open] { display: flex; }
 .ix-seg button + button { border-left: 1px solid var(--line); }
 .ix-seg button[aria-checked=true] { background: var(--text); color: var(--card); }
 .ix-seg button:hover:not([aria-checked=true]):not(:disabled) { background: var(--accent-soft); filter: none; }
-.ix-custom { position: relative; }
-.ix-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; min-width: 300px; display: flex; flex-direction: column; gap: 10px;
-  background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.14); }
-.ix-pop[hidden] { display: none; }
-.ix-pop label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 #ixConvert { font-weight: 700; }
 .ix-progress { height: 4px; background: var(--line); overflow: hidden; }
 .ix-progress.top { position: absolute; left: 0; right: 0; top: 54px; z-index: 2; }
@@ -715,19 +710,6 @@ dialog.ixlb[open] { display: flex; flex-direction: column; }
       <button type="button" role="radio" data-mode="jpg" data-i18n-title="ix.mode.jpgTip">JPG</button><button type="button" role="radio" data-mode="png" data-i18n-title="ix.mode.pngTip">PNG</button><button type="button" role="radio" data-mode="mix" data-i18n="ix.mode.mix" data-i18n-title="ix.mode.mixTip"></button>
     </span>
     <span class="ix-sp"></span>
-    <div class="ix-custom">
-      <button type="button" id="ixCustomBtn" class="plain" aria-expanded="false" aria-controls="ixCustom" data-i18n="ix.custom"></button>
-      <div id="ixCustom" class="ix-pop" hidden>
-        <label><span data-i18n="ix.dpi"></span>
-          <select id="ixDpi">
-            <option value="auto" data-i18n="ix.dpi.auto"></option>
-            <option value="72">72 DPI</option><option value="96">96 DPI</option><option value="150">150 DPI</option>
-            <option value="200">200 DPI</option><option value="300">300 DPI</option><option value="600">600 DPI</option>
-            <option value="orig" data-i18n="ix.dpi.orig"></option>
-          </select></label>
-        <div id="ixRotRow" hidden><label id="ixRotLabel" data-i18n-title="ix.rotTip"><input type="checkbox" id="ixRot"> <span data-i18n="ix.rot"></span> <span class="muted small" id="ixRotCount"></span></label></div>
-      </div>
-    </div>
     <button id="ixConvert"></button>
     <button id="ixCancel" class="plain danger-text" data-i18n="ix.cancel" hidden></button>
     <button id="ixClose" class="plain" data-i18n="ix.close"></button>
@@ -1830,7 +1812,6 @@ window.PE = window.PE || {};
       "out.empty": "目前沒有任何頁面", "out.noSelection": "請先選取要抽出的頁面", "out.noCuts": "還沒有剪開的位置：在兩頁之間點一下就能剪開",
       "img.tooLarge": "圖片太大，瀏覽器無法產生，請降低解析度",
       "ix.lossless": "無損", 
-      
       "err.generic": "發生未預期的錯誤（{detail}）",
       "page.n": "第 {n} 頁", "tip.preview": "放大預覽", "tip.rotL1": "向左轉", "tip.rotR1": "向右轉", "tip.delete1": "刪除這一頁",
       "tip.selectFile": "點一下選取這個檔案的所有頁面",
@@ -1870,18 +1851,14 @@ window.PE = window.PE || {};
       "compress.warning": "壓縮會把每一頁轉成圖片：畫質會下降，文字也無法再選取或搜尋。原始檔案不受影響。",
       "ex.go": "輸出", "ex.busy": "正在產生 PDF…", "ex.busyFile": "正在產生 {name}（{i}/{n}）…",
       "ex.doneOne": "已輸出「{name}」", "ex.doneMany": "已輸出 {n} 個檔案", "ex.failed": "輸出失敗：{msg}",
-      "ix.mode": "格式", "ix.mode.jpgTip": "全部存成 JPG：彩色和照片最小", "ix.mode.pngTip": "全部存成 PNG：無損，彩色頁很大", "ix.mode.mix": "混用", "ix.mode.mixTip": "黑白頁存 PNG、其他存 JPG：最小，但副檔名不一致", "ix.custom": "自訂", "ix.dpi.auto": "自動（依原圖）", "ix.dpi.orig": "跟原圖一樣", "ix.levels": "畫質等級", "ix.lv.orig": "原畫質", "ix.lv.orig.tip": "原圖的解析度，挑看不出差異又最小的壓縮", "ix.lv.smaller": "較小", "ix.lv.smaller.tip": "最多 200 DPI：放大看得出來", "ix.lv.smallest": "最小", "ix.lv.smallest.tip": "最多 150 DPI：看得出來，適合在螢幕上看", "ix.lv.clear": "清楚", "ix.lv.clear.tip": "所選的解析度，壓縮看不出差異", "ix.lv.min": "最小", "ix.lv.min.tip": "所選的解析度，壓縮放大看得出來", "ix.lv.png": "PNG", "ix.lv.png.tip": "所選的解析度，無損", "ix.grade2": "看不出差異", "ix.grade1": "放大看得出來", "ix.grade0": "看得出來", "ix.base.pre": "原始", "ix.base.post": "= 100%", "ix.base.tip": "這些頁存成 PDF 的大小，每個等級都跟它比", "ix.rotCount": "（{n} 頁）", "ix.tiles": "畫質比較", "ix.zoom": "放大", "ix.tiles.hint": "拖曳移動 · 按住看原圖", "ix.strip": "頁面", "ix.tile.ref": "原圖", "ix.tile.bw": "PNG 黑白", "ix.tiles.hold": "按住看原圖", "ix.tile.wait": "準備中…", "ix.about": "約 {size}", "ix.est.done": "估算完成（{n} 頁，{secs} 秒）", "ix.est.sampled": "抽樣估算 {n}/{all} 頁（{secs} 秒），大小是大約", "ix.est.someFailed": "估算完成，但第 {pages} 頁無法估算（轉換時再試）", "ix.est.stopped": "已停止估算", "ix.convertSize": "轉換 · {size}", "ix.origJpg": "原圖 JPG", "ix.meta.one": "{n} 張 {ext}", "ix.meta.mixed": "{a} 張 JPG、{b} 張 PNG", "ix.meta.pct": "原始的 {pct}%",
+      "ix.mode": "格式", "ix.mode.jpgTip": "全部存成 JPG：彩色和照片最小", "ix.mode.pngTip": "全部存成 PNG：無損，彩色頁很大", "ix.mode.mix": "混用", "ix.mode.mixTip": "黑白頁存 PNG、其他存 JPG：最小，但副檔名不一致", "ix.levels": "畫質等級", "ix.lv.orig": "原畫質", "ix.lv.orig.tip": "原圖的解析度，挑看不出差異又最小的壓縮", "ix.lv.smaller": "較小", "ix.lv.smaller.tip": "最多 200 DPI：放大看得出來", "ix.lv.smallest": "最小", "ix.lv.smallest.tip": "最多 150 DPI：看得出來，適合在螢幕上看", "ix.grade2": "看不出差異", "ix.grade1": "放大看得出來", "ix.grade0": "看得出來", "ix.base.pre": "原始", "ix.base.post": "= 100%", "ix.base.tip": "這些頁存成 PDF 的大小，每個等級都跟它比", "ix.tiles": "畫質比較", "ix.zoom": "放大", "ix.tiles.hint": "拖曳移動 · 按住看原圖", "ix.strip": "頁面", "ix.tile.ref": "原圖", "ix.tile.bw": "PNG 黑白", "ix.tiles.hold": "按住看原圖", "ix.tile.wait": "準備中…", "ix.about": "約 {size}", "ix.est.done": "估算完成（{n} 頁，{secs} 秒）", "ix.est.sampled": "抽樣估算 {n}/{all} 頁（{secs} 秒），大小是大約", "ix.est.someFailed": "估算完成，但第 {pages} 頁無法估算（轉換時再試）", "ix.est.stopped": "已停止估算", "ix.convertSize": "轉換 · {size}", "ix.origJpg": "原圖 JPG", "ix.meta.one": "{n} 張 {ext}", "ix.meta.mixed": "{a} 張 JPG、{b} 張 PNG", "ix.meta.pct": "原始的 {pct}%",
+      "ix.lv.raw": "原圖", "ix.lv.raw.tip": "不重新壓縮：能取出的 JPG 原封不動，黑白頁無損 PNG",
       "ix.title": "轉成圖片", "ix.close": "關閉", 
       "ix.scope": "範圍", "ix.scope.all": "全部 {n} 頁", "ix.scope.sel": "選取的 {n} 頁", "ix.scope.selNone": "選取的頁面（目前沒有選取）",
       "ix.scope.pages": "頁碼", "ix.pagesPh": "例如 1-3, 5",
-      "ix.dpi": "解析度", 
-      
       
       "ix.est.stop": "停止估算", "ix.est.running": "估算中…（第 {i}/{n} 頁）", 
       
-      
-      
-      "ix.rot": "旋轉過的 JPG 頁也直接取出原圖（加方向標記）", "ix.rotTip": "原圖不重新壓縮，只加上「顯示時要轉向」的標記：畫質無損，大小跟原圖一樣。瀏覽器、Windows 相片、手機、Word 都會自動轉正；少數舊軟體會顯示成沒轉的方向。", 
       
       
       "ix.convert": "開始轉換", "ix.converting": "轉換中…", "ix.done": "✓ 已轉換", "ix.cancel": "取消",
@@ -1895,15 +1872,6 @@ window.PE = window.PE || {};
       "ix.stale": "頁面、範圍或設定已經改過，下面是之前的結果。再按一次轉換更新。",
       "ix.page": "第 {n} 頁", "ix.pageFailed": "第 {n} 頁轉換失敗", 
       "ix.download": "下載", "ix.showAll": "顯示全部 {n} 頁", "ix.zoomHint": "點擊放大", "ix.prev": "上一張", "ix.next": "下一張",
-      
-      
-      
-      
-      
-      
-      
-      
-      
       
       
       
@@ -1962,7 +1930,6 @@ window.PE = window.PE || {};
       "out.empty": "There are no pages yet", "out.noSelection": "Select the pages to extract first", "out.noCuts": "No splits yet: click between two pages to split there",
       "img.tooLarge": "The image is too large for the browser. Lower the resolution.",
       "ix.lossless": "Lossless", 
-      
       "err.generic": "Something unexpected went wrong ({detail})",
       "page.n": "page {n}", "tip.preview": "Preview", "tip.rotL1": "Rotate left", "tip.rotR1": "Rotate right", "tip.delete1": "Delete this page",
       "tip.selectFile": "Click to select all pages of this file",
@@ -2002,18 +1969,14 @@ window.PE = window.PE || {};
       "compress.warning": "Reducing size turns every page into a picture: quality drops and text can no longer be selected or searched. Your original files are not changed.",
       "ex.go": "Save", "ex.busy": "Creating PDF…", "ex.busyFile": "Creating {name} ({i}/{n})…",
       "ex.doneOne": "Saved “{name}”", "ex.doneMany": "Saved {n} files", "ex.failed": "Couldn't save: {msg}",
-      "ix.mode": "Format", "ix.mode.jpgTip": "Every page as JPG: smallest for colour and photos", "ix.mode.pngTip": "Every page as PNG: lossless, colour pages are big", "ix.mode.mix": "Mixed", "ix.mode.mixTip": "Black-and-white pages as PNG, the rest as JPG: smallest, but the file types differ", "ix.custom": "Custom", "ix.dpi.auto": "Automatic (from the original)", "ix.dpi.orig": "Same as the original", "ix.levels": "Quality levels", "ix.lv.orig": "Original quality", "ix.lv.orig.tip": "The original resolution, with the smallest compression that looks the same", "ix.lv.smaller": "Smaller", "ix.lv.smaller.tip": "At most 200 DPI: visible up close", "ix.lv.smallest": "Smallest", "ix.lv.smallest.tip": "At most 150 DPI: visible, fine on screen", "ix.lv.clear": "Clear", "ix.lv.clear.tip": "The chosen resolution, compression that looks the same", "ix.lv.min": "Smallest", "ix.lv.min.tip": "The chosen resolution, compression visible up close", "ix.lv.png": "PNG", "ix.lv.png.tip": "The chosen resolution, lossless", "ix.grade2": "looks the same", "ix.grade1": "visible up close", "ix.grade0": "visible", "ix.base.pre": "Original", "ix.base.post": "= 100%", "ix.base.tip": "These pages saved as a PDF; every level is compared with it", "ix.rotCount": "({n} pages)", "ix.tiles": "Quality comparison", "ix.zoom": "Zoom", "ix.tiles.hint": "Drag to move · hold to see the original", "ix.strip": "Pages", "ix.tile.ref": "Original", "ix.tile.bw": "B&W PNG", "ix.tiles.hold": "Hold to see the original", "ix.tile.wait": "Preparing…", "ix.about": "about {size}", "ix.est.done": "Estimate done ({n} pages, {secs} s)", "ix.est.sampled": "Estimated from {n} of {all} pages ({secs} s): sizes are approximate", "ix.est.someFailed": "Estimate done, but page {pages} could not be estimated (tried again when converting)", "ix.est.stopped": "Estimate stopped", "ix.convertSize": "Convert · {size}", "ix.origJpg": "Original JPG", "ix.meta.one": "{n} {ext}", "ix.meta.mixed": "{a} JPG, {b} PNG", "ix.meta.pct": "{pct}% of the original",
+      "ix.mode": "Format", "ix.mode.jpgTip": "Every page as JPG: smallest for colour and photos", "ix.mode.pngTip": "Every page as PNG: lossless, colour pages are big", "ix.mode.mix": "Mixed", "ix.mode.mixTip": "Black-and-white pages as PNG, the rest as JPG: smallest, but the file types differ", "ix.levels": "Quality levels", "ix.lv.orig": "Original quality", "ix.lv.orig.tip": "The original resolution, with the smallest compression that looks the same", "ix.lv.smaller": "Smaller", "ix.lv.smaller.tip": "At most 200 DPI: visible up close", "ix.lv.smallest": "Smallest", "ix.lv.smallest.tip": "At most 150 DPI: visible, fine on screen", "ix.grade2": "looks the same", "ix.grade1": "visible up close", "ix.grade0": "visible", "ix.base.pre": "Original", "ix.base.post": "= 100%", "ix.base.tip": "These pages saved as a PDF; every level is compared with it", "ix.tiles": "Quality comparison", "ix.zoom": "Zoom", "ix.tiles.hint": "Drag to move · hold to see the original", "ix.strip": "Pages", "ix.tile.ref": "Original", "ix.tile.bw": "B&W PNG", "ix.tiles.hold": "Hold to see the original", "ix.tile.wait": "Preparing…", "ix.about": "about {size}", "ix.est.done": "Estimate done ({n} pages, {secs} s)", "ix.est.sampled": "Estimated from {n} of {all} pages ({secs} s): sizes are approximate", "ix.est.someFailed": "Estimate done, but page {pages} could not be estimated (tried again when converting)", "ix.est.stopped": "Estimate stopped", "ix.convertSize": "Convert · {size}", "ix.origJpg": "Original JPG", "ix.meta.one": "{n} {ext}", "ix.meta.mixed": "{a} JPG, {b} PNG", "ix.meta.pct": "{pct}% of the original",
+      "ix.lv.raw": "Original", "ix.lv.raw.tip": "Not recompressed: JPG originals as they are, black-and-white pages as lossless PNG",
       "ix.title": "Convert to images", "ix.close": "Close", 
       "ix.scope": "Pages", "ix.scope.all": "All {n} pages", "ix.scope.sel": { one: "The selected page", other: "The {n} selected pages" },
       "ix.scope.selNone": "Selected pages (none selected)", "ix.scope.pages": "Page numbers", "ix.pagesPh": "e.g. 1-3, 5",
-      "ix.dpi": "Resolution", 
-      
       
       "ix.est.stop": "Stop estimating", "ix.est.running": "Estimating… (page {i} of {n})", 
       
-      
-      
-      "ix.rot": "Hand out rotated JPG pages as originals too (with an orientation tag)", "ix.rotTip": "The original is not recompressed; only a “turn when shown” tag is added: lossless and the same size. Browsers, Windows Photos, phones and Word turn it upright; a few older programs show it unturned.", 
       
       
       "ix.convert": "Convert", "ix.converting": "Converting…", "ix.done": "✓ Converted", "ix.cancel": "Cancel",
@@ -2027,15 +1990,6 @@ window.PE = window.PE || {};
       "ix.stale": "The pages, range or settings have changed; these are the earlier results. Convert again to update them.",
       "ix.page": "Page {n}", "ix.pageFailed": "Page {n} failed", 
       "ix.download": "Download", "ix.showAll": "Show all {n} pages", "ix.zoomHint": "Click to enlarge", "ix.prev": "Previous", "ix.next": "Next",
-      
-      
-      
-      
-      
-      
-      
-      
-      
       
       
       
@@ -3427,7 +3381,9 @@ window.PE = window.PE || {};
 
   // ---------- constants (copied from the converter) ----------
   const BW_MAX_DPI = 600;   // black-and-white pages are saved at their own resolution, up to this
-  const JPG_QS = [95, 90, 85, 80, 75, 70, 60, 50];
+  // measured JPG qualities: 95 is the baseline, 50 the lowest users accepted in the calibration (round 9);
+  // five steps keep the estimate quick
+  const JPG_QS = [95, 85, 75, 65, 50];
   const VARIANTS = [
     { id: "png", type: "image/png" },
     ...JPG_QS.map(q => ({ id: "j" + q, type: "image/jpeg", q: q / 100 })),
@@ -4077,47 +4033,47 @@ onmessage = async e => {
     return d > 0 ? Math.max(REF_MIN, Math.min(BW_MAX_DPI, Math.round(d))) : REF_DEFAULT;
   }
   const resGrade = (dpi, D) => (dpi >= D - 0.5 ? 2 : dpi >= D * 2 / 3 - 0.5 ? 1 : 0);
-  // level id → resolution. fixed: "auto", a number, or "orig" (each page's own resolution)
-  function levelDpis(D, fixed) {
-    if (fixed === "auto" || fixed == null) return { orig: D, smaller: Math.min(D, 200), smallest: Math.min(D, 150) };
-    const f = fixed === "orig" ? D : +fixed;
-    return { clear: f, min: f };
-  }
-  const LEVEL_MIN_RANK = { orig: 2, smaller: 2, smallest: 2, clear: 2, min: 1, png: 2 };
-  // One page's smallest encoding meeting the level. m = measurement record (see measurePage);
-  // mode "jpg" | "png" | "mix". → {kind: "orig"|"jpg"|"png"|"bw", dpi, q?, size, grade, lossless}, or
-  // null when the needed measurement is missing.
-  function pickPage(m, level, mode, { fixed = "auto", rotOk = false } = {}) {
-    const dpi = levelDpis(m.D, fixed)[level === "png" ? "clear" : level];
+  // level id → resolution: raw (the original, untouched where possible) and orig (original quality)
+  // keep the page's own resolution; smaller and smallest go down to 200 and 150 DPI
+  const levelDpis = D => ({ raw: D, orig: D, smaller: Math.min(D, 200), smallest: Math.min(D, 150) });
+  const LEVELS = ["raw", "orig", "smaller", "smallest"];
+  // One page's encoding for a level. m = measurement record (see measurePage); mode "jpg" | "png" |
+  // "mix". raw: the original JPG as it is (rotated ones get an orientation tag unless rotOk is false),
+  // a 1-bit PNG for black-and-white pages outside JPG mode, else the best JPG (95%) or PNG at the
+  // page's resolution. The other levels: the smallest encoding that looks the same at their
+  // resolution (an original JPG included). → {kind: "orig"|"jpg"|"png"|"bw", dpi, q?, size, grade,
+  // lossless}, or null when the needed measurement is missing.
+  function pickPage(m, level, mode, { rotOk = true } = {}) {
+    const dpi = levelDpis(m.D)[level];
     if (dpi == null) return null;
     const rg = resGrade(dpi, m.D);
     if (m.info.bw && mode !== "jpg") {
-      const bd = fixed === "auto" || fixed == null ? bwDpi(m.info.dpi) : dpi, size = m.bw1 && m.bw1[bd];
+      const bd = bwDpi(m.info.dpi), size = m.bw1 && m.bw1[bd];
       return size == null ? null : { kind: "bw", dpi: bd, size, grade: Math.min(2, resGrade(bd, m.D)), lossless: true };
     }
-    const r = m.at && m.at[dpi];
-    if (mode === "png") return r ? { kind: "png", dpi, size: r.png.size, grade: rg, lossless: true } : null;
+    const r = m.at && m.at[dpi], o = m.orig;
+    const origOk = o && (!o.rot || rotOk) && o.dpi <= dpi * ORIG_MAX_RATIO + 1;
+    const origPick = () => ({ kind: "orig", dpi: Math.round(o.dpi), size: o.size, grade: 2, lossless: true });
+    if (mode === "png") return r && r.png ? { kind: "png", dpi, size: r.png.size, grade: rg, lossless: true } : null;
+    if (level === "raw" && origOk) return origPick();
     if (!r) return null;
-    const ranks = jpgRanks(r, jpgBase(r)), need = LEVEL_MIN_RANK[level] ?? 2;
+    const ranks = jpgRanks(r, jpgBase(r));
+    if (level === "raw") return { kind: "jpg", dpi, q: 0.95, size: r.j95.size, grade: Math.min(rg, ranks.j95), lossless: false };
     let best = null;
     for (const v of VARIANTS) {
-      if (!v.q || ranks[v.id] < need) continue;
+      if (!v.q || ranks[v.id] < 2) continue;
       const size = r[v.id].size;
       if (!best || size < best.size) best = { kind: "jpg", dpi, q: v.q, size, grade: Math.min(rg, ranks[v.id]), lossless: false };
     }
-    const o = m.orig;
-    if (o && (!o.rot || rotOk) && o.dpi <= dpi * ORIG_MAX_RATIO + 1 && (!best || o.size <= best.size))
-      best = { kind: "orig", dpi: Math.round(o.dpi), size: o.size, grade: 2, lossless: false };
+    if (origOk && (!best || o.size <= best.size)) best = origPick();
     return best;
   }
   const pickKey = p => (p ? `${p.kind}:${p.dpi}:${p.q || ""}` : "-");
   // Levels for measured pages: [{id, picks, size, grade, lossless}] (size = Σ size × weight). A level
   // whose picks equal the one above it is left out.
   function planLevels(ms, mode, opts = {}) {
-    const fixed = opts.fixed ?? "auto";
-    const ids = fixed === "auto" ? ["orig", "smaller", "smallest"] : mode === "png" ? ["png"] : ["clear", "min"];
     const out = [];
-    for (const id of ids) {
+    for (const id of LEVELS) {
       const picks = ms.map(m => pickPage(m, id, mode, opts));
       const prev = out[out.length - 1];
       if (prev && picks.every((p, i) => pickKey(p) === pickKey(prev.picks[i]))) continue;
@@ -4136,9 +4092,10 @@ onmessage = async e => {
 
 
   // Encode one canvas as all 9 variants → {variantId: {size, psnr, blob?}}
-  async function measure(c, { keep = false, onStep } = {}) {
-    const out = await encodeVariants(c, VARIANTS, { measure: true, keep, onStep });
-    return Object.fromEntries(VARIANTS.map((v, i) => [v.id, keep ? out[i] : { size: out[i].size, psnr: out[i].psnr }]));
+  async function measure(c, { keep = false, onStep, jpgOnly = false } = {}) {
+    const vs = jpgOnly ? VARIANTS.filter(v => v.q) : VARIANTS;
+    const out = await encodeVariants(c, vs, { measure: true, keep, onStep });
+    return Object.fromEntries(vs.map((v, i) => [v.id, keep ? out[i] : { size: out[i].size, psnr: out[i].psnr }]));
   }
 
   // ---------- jobs ----------
@@ -4152,22 +4109,22 @@ onmessage = async e => {
 
   // One page measured for the levels: renders at each resolution the levels need and measures every
   // JPG quality and PNG there; the original JPG (rotated ones too, the setting decides later) and,
-  // for black-and-white pages, the 1-bit PNG. fixed: "auto", a number or "orig"; dpis: only these
-  // resolutions (one level's, when converting a page the estimate skipped)
-  async function measurePage(pdf, mini, n, info, { fixed = "auto", onStep, dpis: only } = {}) {
-    const D = refDpi(info), dpis = only || [...new Set(Object.values(levelDpis(D, fixed)))];
+  // for black-and-white pages, the 1-bit PNG (and no 8-bit PNG: PNG/mixed mode uses the 1-bit one).
+  // dpis: only these resolutions (one level's, when converting a page the estimate skipped)
+  async function measurePage(pdf, mini, n, info, { onStep, dpis: only } = {}) {
+    const D = refDpi(info), dpis = only || [...new Set(Object.values(levelDpis(D)))];
     const m = { n, w: 1, info, D, orig: null, bw1: {}, at: {} };
     if (info.kind === "jpg") {
       const o = await extractOriginal(mini, pdf, n, false, true);
       if (o) m.orig = { size: o.blob.size, dpi: o.dpi, rot: o.rotTag };
     }
     if (info.bw) {
-      const bd = fixed === "auto" ? bwDpi(info.dpi) : levelDpis(D, fixed).clear, c = await renderPage(pdf, n, bd, false);
+      const bd = bwDpi(info.dpi), c = await renderPage(pdf, n, bd, false);
       try { m.bw1[bd] = (await encodeBw(c)).size; } finally { c.width = c.height = 0; }
     }
     for (const dpi of dpis) {
       const c = await renderPage(pdf, n, dpi, false);
-      try { m.at[dpi] = await measure(c, { onStep }); } finally { c.width = c.height = 0; }
+      try { m.at[dpi] = await measure(c, { onStep, jpgOnly: info.bw }); } finally { c.width = c.height = 0; }
     }
     return m;
   }
@@ -4179,7 +4136,7 @@ onmessage = async e => {
   // hooks.resolve(n, pdf, mini, info) then supplies one (a page the estimate did not measure).
   // Other hooks: onItem(output), onFail(page, err), onProgress(done, total), isCancelled(), thumbs.
   // output = {index, page, name, blob, ext, kind, dpi, q, orig, origDpi, rotTag, bw, thumb}
-  async function convert({ bytes, numPages, numbers, total, base, picks, rotOk = false }, hooks = {}) {
+  async function convert({ bytes, numPages, numbers, total, base, picks, rotOk = true }, hooks = {}) {
     await startWorkers();
     const outputs = new Array(numPages), failed = [];
     let next = 0, done = 0, clamped = false, origCount = 0, miniP = null;
@@ -5000,31 +4957,6 @@ onmessage = async e => {
   const tk = (k, v) => () => t(k, v);   // translated when shown, with these values
   const panel = () => $("imgPanel");
 
-  // ---------- settings (remembered) ----------
-  // Only the resolution and the rotated-originals switch are remembered. The JPG/PNG/mixed mode and
-  // the quality level belong to the pages at hand and are chosen again for new pages.
-  const KEY = "pe.imgx";
-  const DEFAULTS = { dpi: "auto", rot: "0" };
-  const FIELDS = { dpi: "ixDpi", rot: "ixRot" };
-  const getField = id => ($(id).type === "checkbox" ? ($(id).checked ? "1" : "0") : $(id).value);
-  function applySettings(o) {
-    for (const [k, id] of Object.entries(FIELDS)) {
-      const v = k in o ? String(o[k]) : DEFAULTS[k];
-      if ($(id).type === "checkbox") { $(id).checked = v !== "0"; continue; }
-      $(id).value = v;
-      if (!$(id).value) $(id).value = DEFAULTS[k];   // stored value no longer offered (e.g. round 7's "150" kept, "100" not)
-    }
-  }
-  function saveSettings() {
-    try { localStorage.setItem(KEY, JSON.stringify(rawSettings())); } catch { /* storage unavailable */ }
-  }
-  const rawSettings = () => Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, getField(id)]));
-  // what the engine takes: dpi "auto" | number | "orig"
-  const settings = () => {
-    const r = rawSettings();
-    return { dpi: r.dpi === "auto" || r.dpi === "orig" ? r.dpi : +r.dpi, rot: r.rot === "1" };
-  };
-
   // ---------- scope ----------
   function pagesFromText(text, n) {
     if (!text.trim()) return null;
@@ -5056,15 +4988,15 @@ onmessage = async e => {
     return S.mode || (C() ? C().autoMode() : "jpg");
   }
   function setMode(m) { S.mode = m; S.modeSig = C().prepSigOf(scope()); update(); }
-  // the chosen level, or the first one shown when it is not among them (merged, or fixed resolution)
+  // the chosen level, or the first one shown when it is not among them (merged with the one above)
   function level() {
     const ids = C() ? C().levelIds(mode()) : [];
     return ids.includes(S.level) ? S.level : ids[0] || S.level;
   }
   function setLevel(id) { S.level = id; update(); }
 
-  // results are "stale" when the pages (or their edits), the range, the mode, the level or the settings changed
-  const jobKey = sc => JSON.stringify([sc.numbers, itemSig(sc), mode(), level(), settings()]);
+  // results are "stale" when the pages (or their edits), the range, the mode or the level changed
+  const jobKey = sc => JSON.stringify([sc.numbers, itemSig(sc), mode(), level()]);
 
   // text, or a function giving it so it can be redone in another language
   function status(text, err = false) {
@@ -5183,7 +5115,7 @@ onmessage = async e => {
     const sc = scope();
     if (sc.bad || !sc.items.length) return;
     const key = jobKey(sc), base = PE.export.defaultBaseName(PE.app.state().items);
-    const m = mode(), lv = level(), set = settings();
+    const m = mode(), lv = level();
     dropJob();
     const job = S.job = { key, base, outputs: [], slots: new Map(), partial: true, showAll: false, clamped: false, base100: 0 };
     for (const n of sc.numbers) {
@@ -5203,7 +5135,7 @@ onmessage = async e => {
       const prep = await C().ensurePrep(sc);
       job.base100 = prep.pdfSize;
       const picks = C().picks(lv, m);
-      const r = await X().convert({ bytes: prep.bytes, numPages: prep.numPages, numbers: sc.numbers, total: sc.total, base, picks, rotOk: set.rot }, {
+      const r = await X().convert({ bytes: prep.bytes, numPages: prep.numPages, numbers: sc.numbers, total: sc.total, base, picks }, {
         resolve: (n, pdf, mini, info) => C().resolvePick(n, pdf, mini, info, lv, m),
         onItem: o => fillSlot(job, o),
         onFail: page => failSlot(job, page),
@@ -5300,7 +5232,6 @@ onmessage = async e => {
   function close() { if (panel().open) panel().close(); }
 
   function bind() {
-    try { applySettings(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { applySettings({}); }
     $("btnImages").addEventListener("click", open);
     $("ixClose").addEventListener("click", close);
     // closing stops a running conversion (finished pages are kept)
@@ -5308,19 +5239,11 @@ onmessage = async e => {
       closes++; if (S.running) S.cancel = true;
       if (C()) C().cancel();
       if (PE.imgxTiles) PE.imgxTiles.release();
-      $("ixCustom").hidden = true; $("ixCustomBtn").setAttribute("aria-expanded", "false");
     });
-    for (const id of Object.values(FIELDS)) $(id).addEventListener("input", () => { saveSettings(); update(); });
     $("ixScope").addEventListener("change", () => { update(); if ($("ixScope").value === "pages") $("ixPages").focus(); });
     $("ixPages").addEventListener("input", update);
     $("ixMode").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) setMode(b.dataset.mode); });
-    $("ixCustomBtn").addEventListener("click", () => {
-      const open = $("ixCustom").hidden;
-      $("ixCustom").hidden = !open; $("ixCustomBtn").setAttribute("aria-expanded", String(open));
-    });
-    panel().addEventListener("pointerdown", e => {   // a click outside the popover closes it
-      if (!$("ixCustom").hidden && !e.target.closest(".ix-custom")) { $("ixCustom").hidden = true; $("ixCustomBtn").setAttribute("aria-expanded", "false"); }
-    });
+
     $("ixConvert").addEventListener("click", convert);
     $("ixCancel").addEventListener("click", () => { if (S.running) { S.cancel = true; status(tk("ix.cancelling")); } });
     $("ixZip").addEventListener("click", downloadZip);
@@ -5345,7 +5268,7 @@ onmessage = async e => {
     });
   }
 
-  PE.imgxUI = { open, close, bind, update, scope, settings, rawSettings, applySettings, saveSettings, convert, status, progress,
+  PE.imgxUI = { open, close, bind, update, scope, convert, status, progress,
     mode, setMode, level, setLevel, itemSig, jobKey: () => jobKey(scope()),
     isRunning: () => S.running, state: S, setComparing: v => { S.comparing = v; update(); } };
 })();
@@ -5396,16 +5319,12 @@ onmessage = async e => {
 
   function renderBase() {
     const p = prepFor(UI().scope()), el = $("ixBase");
-    if (!p) { el.textContent = ""; $("ixRotRow").hidden = true; return; }
+    if (!p) { el.textContent = ""; return; }
     el.replaceChildren();
     const b = document.createElement("b"); b.textContent = fmtSize(p.pdfSize);
     el.append(t("ix.base.pre"), " ", b, " ", t("ix.base.post"));
     el.dataset.pdfSize = p.pdfSize;
     el.title = t("ix.base.tip");
-    // rotated JPG pages whose original could be handed out with an orientation tag (custom setting)
-    const rot = p.pages.filter(x => x.kind === "jpg" && x.fits && x.rot).length;
-    $("ixRotRow").hidden = !rot;
-    $("ixRotCount").textContent = rot ? t("ix.rotCount", { n: rot }) : "";
   }
   let baseTimer = 0, baseToken = 0;
   function scheduleBase(sc) {
@@ -5427,8 +5346,7 @@ onmessage = async e => {
   let job = null;           // what is running: {kind: "est", sig, done}
   let estCancel = false, estTimer = 0, estToken = 0, stoppedSig = null;
   let userWaiting = 0;      // a Convert click waiting for the estimate to stop: it goes first
-  const estSig = sc => JSON.stringify([prepSigOf(sc), UI().settings().dpi]);
-  const fixedOf = () => UI().settings().dpi;
+  const estSig = sc => prepSigOf(sc);
 
   // Pages grouped by source file; with many pages, each group gets a share of SAMPLE_MAX by size,
   // spread evenly inside it, and sizes are scaled back up to the whole group
@@ -5464,7 +5382,7 @@ onmessage = async e => {
     return out.sort((a, b) => a.n - b.n);
   }
   const fresh = () => est.sig === estSig(UI().scope());
-  const opts = () => ({ fixed: fixedOf(), rotOk: UI().settings().rot });
+  const opts = () => ({});
   // [{id, picks, size, grade, lossless}] for the measured pages; null before anything is measured
   function levels(mode) {
     if (!fresh() || !est.ms.size || !est.plan) return null;
@@ -5473,7 +5391,7 @@ onmessage = async e => {
   const levelIds = mode => {
     const l = levels(mode);
     if (l) return l.map(x => x.id);
-    return fixedOf() === "auto" ? ["orig", "smaller", "smallest"] : mode === "png" ? ["png"] : ["clear", "min"];
+    return mode === "png" ? ["raw", "smaller", "smallest"] : ["raw", "orig", "smaller", "smallest"];
   };
   const approx = () => !est.ready || !!(est.plan && est.plan.sampled);
   function levelSize(id, mode) {
@@ -5501,7 +5419,7 @@ onmessage = async e => {
       const sc = UI().scope(), sig = estSig(sc), p = await ensurePrep(sc);
       const doc = await PE.engine.open(p.bytes, 0);
       try {
-        const m = await X().measurePage(doc, await X().openOriginals(p.bytes, doc), n, p.pages[n - 1], { fixed: fixedOf() });
+        const m = await X().measurePage(doc, await X().openOriginals(p.bytes, doc), n, p.pages[n - 1]);
         if (est.sig === sig && !est.ms.has(n)) est.ms.set(n, m);
       } finally { doc.destroy(); }
     })();
@@ -5511,11 +5429,10 @@ onmessage = async e => {
   // at the chosen level's resolution only (a 1-bit PNG page in PNG/mixed mode needs none). The
   // partial measurement is not kept: the other levels could not be worked out from it.
   async function resolvePick(n, pdf, mini, info, id, mode) {
-    const fixed = fixedOf(), dpiOf = X().levelDpis(X().refDpi(info), fixed);
-    const dpi = dpiOf[id === "png" ? "clear" : id] ?? Object.values(dpiOf)[0];
+    const dpi = X().levelDpis(X().refDpi(info))[id];
     const dpis = info.bw && mode !== "jpg" ? [] : [dpi];
-    const m = await X().measurePage(pdf, mini, n, info, { fixed, dpis });
-    return X().pickPage(m, dpiOf[id] != null ? id : Object.keys(dpiOf)[0], mode, opts());
+    const m = await X().measurePage(pdf, mini, n, info, { dpis });
+    return X().pickPage(m, id, mode, opts());
   }
 
   const canEstimate = sc => $("imgPanel").open && !UI().isRunning() && !sc.bad && sc.items.length > 0;
@@ -5553,7 +5470,6 @@ onmessage = async e => {
   }
 
   async function runEstimate(sc, sig) {
-    const fixed = fixedOf();
     estCancel = false;
     // the same pages again (after a stop or a conversion): keep what was measured
     if (est.sig !== sig) est.ms = new Map();
@@ -5579,7 +5495,7 @@ onmessage = async e => {
           while (next < todo.length && !estCancel) {
             const n = todo[next++];
             try {
-              const m = await X().measurePage(doc, mini, n, p.pages[n - 1], { fixed });
+              const m = await X().measurePage(doc, mini, n, p.pages[n - 1]);
               if (estCancel || est.sig !== sig) break;
               est.ms.set(n, m);
             } catch (err) {
@@ -5638,7 +5554,7 @@ onmessage = async e => {
       div.tabIndex = on ? 0 : -1;
       const nm = div.querySelector(".nm");
       nm.textContent = t("ix.lv." + id);
-      if (id === "orig" || id === "clear") { const st = document.createElement("span"); st.className = "star"; st.textContent = "★"; nm.append(st); }
+      if (id === (ids.includes("orig") ? "orig" : "raw")) { const st = document.createElement("span"); st.className = "star"; st.textContent = "★"; nm.append(st); }
       div.querySelector(".ref").style.left = `${(base / max * 100).toFixed(2)}%`;
       const fill = div.querySelector(".fill"), pe = div.querySelector(".pct"), dots = div.querySelector(".dots");
       if (!(r && base)) {
@@ -5773,7 +5689,7 @@ onmessage = async e => {
         let blob = null;
         if (pick.kind === "orig") {
           mini ||= await X().openOriginals(prep.bytes, pdf);
-          const o = await X().extractOriginal(mini, pdf, n, false, UI().settings().rot);
+          const o = await X().extractOriginal(mini, pdf, n, false, true);
           blob = o && o.blob;
         }
         const c = blob ? null : await canvasAt(pick.dpi);
@@ -5856,7 +5772,7 @@ onmessage = async e => {
     }
     for (const el of box.children) {
       const id = el.dataset.level, x = T.tiles.find(v => v.id === id);
-      el.className = "ix-tile" + (id === "ref" ? " ref" : x && x.pick ? (x.pick.lossless ? " lossless" : ` g${x.pick.grade}`) : "") + (id === cur ? " on" : "");
+      el.className = "ix-tile" + (id === "ref" ? " ref" : x && x.pick ? (x.pick.lossless ? " lossless" : ` g${x.pick.grade}`) : "") + (id === cur || (id === "ref" && cur === "raw") ? " on" : "");
       el.querySelector(".lb").textContent = id === "ref" ? `${t("ix.tile.ref")} · ${T.ref ? T.ref.dpi : ""} DPI`
         : `${t("ix.lv." + id)}${x && x.pick ? " · " + kindText(x.pick) : ""}`;
       el.querySelector(".sz").textContent = x && x.size ? X().fmtSize(x.size) : "";
@@ -5879,7 +5795,7 @@ onmessage = async e => {
       const r = p.size / info.size;
       return r < 0.95 ? "dn" : r > 1.05 ? "up" : "eq";
     };
-    const key = JSON.stringify([prep.sig, mode, lvId, ms.size, T.page, UI().settings(), PE.i18n.lang]);
+    const key = JSON.stringify([prep.sig, mode, lvId, ms.size, T.page, PE.i18n.lang]);
     if (key === T.stripKey) return;
     T.stripKey = key;
     $("ixStrip").replaceChildren(...sc.numbers.map((wall, i) => {
@@ -5911,7 +5827,7 @@ onmessage = async e => {
     const n = T.page, l = C().levels(UI().mode()), m = C().measures().get(n);
     if (!l || !m) {   // not measured yet (estimate running, or a page the sample skipped)
       // the level tiles must not keep showing another estimate's levels (e.g. before a resolution change)
-      const ids = C().levelIds(UI().mode()), ref = T.tiles[0] && T.tiles[0].id === "ref" && T.ref && T.ref.n === n ? T.tiles[0] : { id: "ref" };
+      const ids = C().levelIds(UI().mode()).filter(id => id !== "raw"), ref = T.tiles[0] && T.tiles[0].id === "ref" && T.ref && T.ref.n === n ? T.tiles[0] : { id: "ref" };
       if (T.tiles.slice(1).map(x => x.id).join() !== ids.join() || T.tiles.slice(1).some(x => x.bmp)) {
         for (const x of T.tiles) if (x !== ref && x.bmp) x.bmp.close();
         T.tiles = [ref, ...ids.map(id => ({ id, pick: null }))];
@@ -5922,8 +5838,9 @@ onmessage = async e => {
       buildTiles();
       return;
     }
-    const list = l.map(r => ({ id: r.id, pick: C().pickFor(n, r.id, UI().mode()) }));
-    const key = JSON.stringify([prep.sig, n, list.map(x => [x.id, X().pickKey(x.pick)]), UI().settings().rot]);
+    // the "original" level is the original tile (hold any tile to see it): three levels next to it
+    const list = l.filter(r => r.id !== "raw").map(r => ({ id: r.id, pick: C().pickFor(n, r.id, UI().mode()) }));
+    const key = JSON.stringify([prep.sig, n, list.map(x => [x.id, X().pickKey(x.pick)])]);
     if (key === T.key) { buildTiles(); return; }
     if (T.running) { T.again = true; return; }   // one encode at a time; the latest request follows
     T.key = key;

@@ -52,7 +52,7 @@
         let blob = null;
         if (pick.kind === "orig") {
           mini ||= await X().openOriginals(prep.bytes, pdf);
-          const o = await X().extractOriginal(mini, pdf, n, false, UI().settings().rot);
+          const o = await X().extractOriginal(mini, pdf, n, false, true);
           blob = o && o.blob;
         }
         const c = blob ? null : await canvasAt(pick.dpi);
@@ -135,7 +135,7 @@
     }
     for (const el of box.children) {
       const id = el.dataset.level, x = T.tiles.find(v => v.id === id);
-      el.className = "ix-tile" + (id === "ref" ? " ref" : x && x.pick ? (x.pick.lossless ? " lossless" : ` g${x.pick.grade}`) : "") + (id === cur ? " on" : "");
+      el.className = "ix-tile" + (id === "ref" ? " ref" : x && x.pick ? (x.pick.lossless ? " lossless" : ` g${x.pick.grade}`) : "") + (id === cur || (id === "ref" && cur === "raw") ? " on" : "");
       el.querySelector(".lb").textContent = id === "ref" ? `${t("ix.tile.ref")} · ${T.ref ? T.ref.dpi : ""} DPI`
         : `${t("ix.lv." + id)}${x && x.pick ? " · " + kindText(x.pick) : ""}`;
       el.querySelector(".sz").textContent = x && x.size ? X().fmtSize(x.size) : "";
@@ -158,7 +158,7 @@
       const r = p.size / info.size;
       return r < 0.95 ? "dn" : r > 1.05 ? "up" : "eq";
     };
-    const key = JSON.stringify([prep.sig, mode, lvId, ms.size, T.page, UI().settings(), PE.i18n.lang]);
+    const key = JSON.stringify([prep.sig, mode, lvId, ms.size, T.page, PE.i18n.lang]);
     if (key === T.stripKey) return;
     T.stripKey = key;
     $("ixStrip").replaceChildren(...sc.numbers.map((wall, i) => {
@@ -190,7 +190,7 @@
     const n = T.page, l = C().levels(UI().mode()), m = C().measures().get(n);
     if (!l || !m) {   // not measured yet (estimate running, or a page the sample skipped)
       // the level tiles must not keep showing another estimate's levels (e.g. before a resolution change)
-      const ids = C().levelIds(UI().mode()), ref = T.tiles[0] && T.tiles[0].id === "ref" && T.ref && T.ref.n === n ? T.tiles[0] : { id: "ref" };
+      const ids = C().levelIds(UI().mode()).filter(id => id !== "raw"), ref = T.tiles[0] && T.tiles[0].id === "ref" && T.ref && T.ref.n === n ? T.tiles[0] : { id: "ref" };
       if (T.tiles.slice(1).map(x => x.id).join() !== ids.join() || T.tiles.slice(1).some(x => x.bmp)) {
         for (const x of T.tiles) if (x !== ref && x.bmp) x.bmp.close();
         T.tiles = [ref, ...ids.map(id => ({ id, pick: null }))];
@@ -201,8 +201,9 @@
       buildTiles();
       return;
     }
-    const list = l.map(r => ({ id: r.id, pick: C().pickFor(n, r.id, UI().mode()) }));
-    const key = JSON.stringify([prep.sig, n, list.map(x => [x.id, X().pickKey(x.pick)]), UI().settings().rot]);
+    // the "original" level is the original tile (hold any tile to see it): three levels next to it
+    const list = l.filter(r => r.id !== "raw").map(r => ({ id: r.id, pick: C().pickFor(n, r.id, UI().mode()) }));
+    const key = JSON.stringify([prep.sig, n, list.map(x => [x.id, X().pickKey(x.pick)])]);
     if (key === T.key) { buildTiles(); return; }
     if (T.running) { T.again = true; return; }   // one encode at a time; the latest request follows
     T.key = key;

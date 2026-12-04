@@ -43,7 +43,6 @@
       "out.empty": "目前沒有任何頁面", "out.noSelection": "請先選取要抽出的頁面", "out.noCuts": "還沒有剪開的位置：在兩頁之間點一下就能剪開",
       "img.tooLarge": "圖片太大，瀏覽器無法產生，請降低解析度",
       "ix.lossless": "無損", 
-      
       "err.generic": "發生未預期的錯誤（{detail}）",
       "page.n": "第 {n} 頁", "tip.preview": "放大預覽", "tip.rotL1": "向左轉", "tip.rotR1": "向右轉", "tip.delete1": "刪除這一頁",
       "tip.selectFile": "點一下選取這個檔案的所有頁面",
@@ -83,18 +82,14 @@
       "compress.warning": "壓縮會把每一頁轉成圖片：畫質會下降，文字也無法再選取或搜尋。原始檔案不受影響。",
       "ex.go": "輸出", "ex.busy": "正在產生 PDF…", "ex.busyFile": "正在產生 {name}（{i}/{n}）…",
       "ex.doneOne": "已輸出「{name}」", "ex.doneMany": "已輸出 {n} 個檔案", "ex.failed": "輸出失敗：{msg}",
-      "ix.mode": "格式", "ix.mode.jpgTip": "全部存成 JPG：彩色和照片最小", "ix.mode.pngTip": "全部存成 PNG：無損，彩色頁很大", "ix.mode.mix": "混用", "ix.mode.mixTip": "黑白頁存 PNG、其他存 JPG：最小，但副檔名不一致", "ix.custom": "自訂", "ix.dpi.auto": "自動（依原圖）", "ix.dpi.orig": "跟原圖一樣", "ix.levels": "畫質等級", "ix.lv.orig": "原畫質", "ix.lv.orig.tip": "原圖的解析度，挑看不出差異又最小的壓縮", "ix.lv.smaller": "較小", "ix.lv.smaller.tip": "最多 200 DPI：放大看得出來", "ix.lv.smallest": "最小", "ix.lv.smallest.tip": "最多 150 DPI：看得出來，適合在螢幕上看", "ix.lv.clear": "清楚", "ix.lv.clear.tip": "所選的解析度，壓縮看不出差異", "ix.lv.min": "最小", "ix.lv.min.tip": "所選的解析度，壓縮放大看得出來", "ix.lv.png": "PNG", "ix.lv.png.tip": "所選的解析度，無損", "ix.grade2": "看不出差異", "ix.grade1": "放大看得出來", "ix.grade0": "看得出來", "ix.base.pre": "原始", "ix.base.post": "= 100%", "ix.base.tip": "這些頁存成 PDF 的大小，每個等級都跟它比", "ix.rotCount": "（{n} 頁）", "ix.tiles": "畫質比較", "ix.zoom": "放大", "ix.tiles.hint": "拖曳移動 · 按住看原圖", "ix.strip": "頁面", "ix.tile.ref": "原圖", "ix.tile.bw": "PNG 黑白", "ix.tiles.hold": "按住看原圖", "ix.tile.wait": "準備中…", "ix.about": "約 {size}", "ix.est.done": "估算完成（{n} 頁，{secs} 秒）", "ix.est.sampled": "抽樣估算 {n}/{all} 頁（{secs} 秒），大小是大約", "ix.est.someFailed": "估算完成，但第 {pages} 頁無法估算（轉換時再試）", "ix.est.stopped": "已停止估算", "ix.convertSize": "轉換 · {size}", "ix.origJpg": "原圖 JPG", "ix.meta.one": "{n} 張 {ext}", "ix.meta.mixed": "{a} 張 JPG、{b} 張 PNG", "ix.meta.pct": "原始的 {pct}%",
+      "ix.mode": "格式", "ix.mode.jpgTip": "全部存成 JPG：彩色和照片最小", "ix.mode.pngTip": "全部存成 PNG：無損，彩色頁很大", "ix.mode.mix": "混用", "ix.mode.mixTip": "黑白頁存 PNG、其他存 JPG：最小，但副檔名不一致", "ix.levels": "畫質等級", "ix.lv.orig": "原畫質", "ix.lv.orig.tip": "原圖的解析度，挑看不出差異又最小的壓縮", "ix.lv.smaller": "較小", "ix.lv.smaller.tip": "最多 200 DPI：放大看得出來", "ix.lv.smallest": "最小", "ix.lv.smallest.tip": "最多 150 DPI：看得出來，適合在螢幕上看", "ix.grade2": "看不出差異", "ix.grade1": "放大看得出來", "ix.grade0": "看得出來", "ix.base.pre": "原始", "ix.base.post": "= 100%", "ix.base.tip": "這些頁存成 PDF 的大小，每個等級都跟它比", "ix.tiles": "畫質比較", "ix.zoom": "放大", "ix.tiles.hint": "拖曳移動 · 按住看原圖", "ix.strip": "頁面", "ix.tile.ref": "原圖", "ix.tile.bw": "PNG 黑白", "ix.tiles.hold": "按住看原圖", "ix.tile.wait": "準備中…", "ix.about": "約 {size}", "ix.est.done": "估算完成（{n} 頁，{secs} 秒）", "ix.est.sampled": "抽樣估算 {n}/{all} 頁（{secs} 秒），大小是大約", "ix.est.someFailed": "估算完成，但第 {pages} 頁無法估算（轉換時再試）", "ix.est.stopped": "已停止估算", "ix.convertSize": "轉換 · {size}", "ix.origJpg": "原圖 JPG", "ix.meta.one": "{n} 張 {ext}", "ix.meta.mixed": "{a} 張 JPG、{b} 張 PNG", "ix.meta.pct": "原始的 {pct}%",
+      "ix.lv.raw": "原圖", "ix.lv.raw.tip": "不重新壓縮：能取出的 JPG 原封不動，黑白頁無損 PNG",
       "ix.title": "轉成圖片", "ix.close": "關閉", 
       "ix.scope": "範圍", "ix.scope.all": "全部 {n} 頁", "ix.scope.sel": "選取的 {n} 頁", "ix.scope.selNone": "選取的頁面（目前沒有選取）",
       "ix.scope.pages": "頁碼", "ix.pagesPh": "例如 1-3, 5",
-      "ix.dpi": "解析度", 
-      
       
       "ix.est.stop": "停止估算", "ix.est.running": "估算中…（第 {i}/{n} 頁）", 
       
-      
-      
-      "ix.rot": "旋轉過的 JPG 頁也直接取出原圖（加方向標記）", "ix.rotTip": "原圖不重新壓縮，只加上「顯示時要轉向」的標記：畫質無損，大小跟原圖一樣。瀏覽器、Windows 相片、手機、Word 都會自動轉正；少數舊軟體會顯示成沒轉的方向。", 
       
       
       "ix.convert": "開始轉換", "ix.converting": "轉換中…", "ix.done": "✓ 已轉換", "ix.cancel": "取消",
@@ -108,15 +103,6 @@
       "ix.stale": "頁面、範圍或設定已經改過，下面是之前的結果。再按一次轉換更新。",
       "ix.page": "第 {n} 頁", "ix.pageFailed": "第 {n} 頁轉換失敗", 
       "ix.download": "下載", "ix.showAll": "顯示全部 {n} 頁", "ix.zoomHint": "點擊放大", "ix.prev": "上一張", "ix.next": "下一張",
-      
-      
-      
-      
-      
-      
-      
-      
-      
       
       
       
@@ -175,7 +161,6 @@
       "out.empty": "There are no pages yet", "out.noSelection": "Select the pages to extract first", "out.noCuts": "No splits yet: click between two pages to split there",
       "img.tooLarge": "The image is too large for the browser. Lower the resolution.",
       "ix.lossless": "Lossless", 
-      
       "err.generic": "Something unexpected went wrong ({detail})",
       "page.n": "page {n}", "tip.preview": "Preview", "tip.rotL1": "Rotate left", "tip.rotR1": "Rotate right", "tip.delete1": "Delete this page",
       "tip.selectFile": "Click to select all pages of this file",
@@ -215,18 +200,14 @@
       "compress.warning": "Reducing size turns every page into a picture: quality drops and text can no longer be selected or searched. Your original files are not changed.",
       "ex.go": "Save", "ex.busy": "Creating PDF…", "ex.busyFile": "Creating {name} ({i}/{n})…",
       "ex.doneOne": "Saved “{name}”", "ex.doneMany": "Saved {n} files", "ex.failed": "Couldn't save: {msg}",
-      "ix.mode": "Format", "ix.mode.jpgTip": "Every page as JPG: smallest for colour and photos", "ix.mode.pngTip": "Every page as PNG: lossless, colour pages are big", "ix.mode.mix": "Mixed", "ix.mode.mixTip": "Black-and-white pages as PNG, the rest as JPG: smallest, but the file types differ", "ix.custom": "Custom", "ix.dpi.auto": "Automatic (from the original)", "ix.dpi.orig": "Same as the original", "ix.levels": "Quality levels", "ix.lv.orig": "Original quality", "ix.lv.orig.tip": "The original resolution, with the smallest compression that looks the same", "ix.lv.smaller": "Smaller", "ix.lv.smaller.tip": "At most 200 DPI: visible up close", "ix.lv.smallest": "Smallest", "ix.lv.smallest.tip": "At most 150 DPI: visible, fine on screen", "ix.lv.clear": "Clear", "ix.lv.clear.tip": "The chosen resolution, compression that looks the same", "ix.lv.min": "Smallest", "ix.lv.min.tip": "The chosen resolution, compression visible up close", "ix.lv.png": "PNG", "ix.lv.png.tip": "The chosen resolution, lossless", "ix.grade2": "looks the same", "ix.grade1": "visible up close", "ix.grade0": "visible", "ix.base.pre": "Original", "ix.base.post": "= 100%", "ix.base.tip": "These pages saved as a PDF; every level is compared with it", "ix.rotCount": "({n} pages)", "ix.tiles": "Quality comparison", "ix.zoom": "Zoom", "ix.tiles.hint": "Drag to move · hold to see the original", "ix.strip": "Pages", "ix.tile.ref": "Original", "ix.tile.bw": "B&W PNG", "ix.tiles.hold": "Hold to see the original", "ix.tile.wait": "Preparing…", "ix.about": "about {size}", "ix.est.done": "Estimate done ({n} pages, {secs} s)", "ix.est.sampled": "Estimated from {n} of {all} pages ({secs} s): sizes are approximate", "ix.est.someFailed": "Estimate done, but page {pages} could not be estimated (tried again when converting)", "ix.est.stopped": "Estimate stopped", "ix.convertSize": "Convert · {size}", "ix.origJpg": "Original JPG", "ix.meta.one": "{n} {ext}", "ix.meta.mixed": "{a} JPG, {b} PNG", "ix.meta.pct": "{pct}% of the original",
+      "ix.mode": "Format", "ix.mode.jpgTip": "Every page as JPG: smallest for colour and photos", "ix.mode.pngTip": "Every page as PNG: lossless, colour pages are big", "ix.mode.mix": "Mixed", "ix.mode.mixTip": "Black-and-white pages as PNG, the rest as JPG: smallest, but the file types differ", "ix.levels": "Quality levels", "ix.lv.orig": "Original quality", "ix.lv.orig.tip": "The original resolution, with the smallest compression that looks the same", "ix.lv.smaller": "Smaller", "ix.lv.smaller.tip": "At most 200 DPI: visible up close", "ix.lv.smallest": "Smallest", "ix.lv.smallest.tip": "At most 150 DPI: visible, fine on screen", "ix.grade2": "looks the same", "ix.grade1": "visible up close", "ix.grade0": "visible", "ix.base.pre": "Original", "ix.base.post": "= 100%", "ix.base.tip": "These pages saved as a PDF; every level is compared with it", "ix.tiles": "Quality comparison", "ix.zoom": "Zoom", "ix.tiles.hint": "Drag to move · hold to see the original", "ix.strip": "Pages", "ix.tile.ref": "Original", "ix.tile.bw": "B&W PNG", "ix.tiles.hold": "Hold to see the original", "ix.tile.wait": "Preparing…", "ix.about": "about {size}", "ix.est.done": "Estimate done ({n} pages, {secs} s)", "ix.est.sampled": "Estimated from {n} of {all} pages ({secs} s): sizes are approximate", "ix.est.someFailed": "Estimate done, but page {pages} could not be estimated (tried again when converting)", "ix.est.stopped": "Estimate stopped", "ix.convertSize": "Convert · {size}", "ix.origJpg": "Original JPG", "ix.meta.one": "{n} {ext}", "ix.meta.mixed": "{a} JPG, {b} PNG", "ix.meta.pct": "{pct}% of the original",
+      "ix.lv.raw": "Original", "ix.lv.raw.tip": "Not recompressed: JPG originals as they are, black-and-white pages as lossless PNG",
       "ix.title": "Convert to images", "ix.close": "Close", 
       "ix.scope": "Pages", "ix.scope.all": "All {n} pages", "ix.scope.sel": { one: "The selected page", other: "The {n} selected pages" },
       "ix.scope.selNone": "Selected pages (none selected)", "ix.scope.pages": "Page numbers", "ix.pagesPh": "e.g. 1-3, 5",
-      "ix.dpi": "Resolution", 
-      
       
       "ix.est.stop": "Stop estimating", "ix.est.running": "Estimating… (page {i} of {n})", 
       
-      
-      
-      "ix.rot": "Hand out rotated JPG pages as originals too (with an orientation tag)", "ix.rotTip": "The original is not recompressed; only a “turn when shown” tag is added: lossless and the same size. Browsers, Windows Photos, phones and Word turn it upright; a few older programs show it unturned.", 
       
       
       "ix.convert": "Convert", "ix.converting": "Converting…", "ix.done": "✓ Converted", "ix.cancel": "Cancel",
@@ -240,15 +221,6 @@
       "ix.stale": "The pages, range or settings have changed; these are the earlier results. Convert again to update them.",
       "ix.page": "Page {n}", "ix.pageFailed": "Page {n} failed", 
       "ix.download": "Download", "ix.showAll": "Show all {n} pages", "ix.zoomHint": "Click to enlarge", "ix.prev": "Previous", "ix.next": "Next",
-      
-      
-      
-      
-      
-      
-      
-      
-      
       
       
       

@@ -43,16 +43,12 @@
 
   function renderBase() {
     const p = prepFor(UI().scope()), el = $("ixBase");
-    if (!p) { el.textContent = ""; $("ixRotRow").hidden = true; return; }
+    if (!p) { el.textContent = ""; return; }
     el.replaceChildren();
     const b = document.createElement("b"); b.textContent = fmtSize(p.pdfSize);
     el.append(t("ix.base.pre"), " ", b, " ", t("ix.base.post"));
     el.dataset.pdfSize = p.pdfSize;
     el.title = t("ix.base.tip");
-    // rotated JPG pages whose original could be handed out with an orientation tag (custom setting)
-    const rot = p.pages.filter(x => x.kind === "jpg" && x.fits && x.rot).length;
-    $("ixRotRow").hidden = !rot;
-    $("ixRotCount").textContent = rot ? t("ix.rotCount", { n: rot }) : "";
   }
   let baseTimer = 0, baseToken = 0;
   function scheduleBase(sc) {
@@ -74,8 +70,7 @@
   let job = null;           // what is running: {kind: "est", sig, done}
   let estCancel = false, estTimer = 0, estToken = 0, stoppedSig = null;
   let userWaiting = 0;      // a Convert click waiting for the estimate to stop: it goes first
-  const estSig = sc => JSON.stringify([prepSigOf(sc), UI().settings().dpi]);
-  const fixedOf = () => UI().settings().dpi;
+  const estSig = sc => prepSigOf(sc);
 
   // Pages grouped by source file; with many pages, each group gets a share of SAMPLE_MAX by size,
   // spread evenly inside it, and sizes are scaled back up to the whole group
@@ -111,7 +106,7 @@
     return out.sort((a, b) => a.n - b.n);
   }
   const fresh = () => est.sig === estSig(UI().scope());
-  const opts = () => ({ fixed: fixedOf(), rotOk: UI().settings().rot });
+  const opts = () => ({});
   // [{id, picks, size, grade, lossless}] for the measured pages; null before anything is measured
   function levels(mode) {
     if (!fresh() || !est.ms.size || !est.plan) return null;
@@ -120,7 +115,7 @@
   const levelIds = mode => {
     const l = levels(mode);
     if (l) return l.map(x => x.id);
-    return fixedOf() === "auto" ? ["orig", "smaller", "smallest"] : mode === "png" ? ["png"] : ["clear", "min"];
+    return mode === "png" ? ["raw", "smaller", "smallest"] : ["raw", "orig", "smaller", "smallest"];
   };
   const approx = () => !est.ready || !!(est.plan && est.plan.sampled);
   function levelSize(id, mode) {
@@ -148,7 +143,7 @@
       const sc = UI().scope(), sig = estSig(sc), p = await ensurePrep(sc);
       const doc = await PE.engine.open(p.bytes, 0);
       try {
-        const m = await X().measurePage(doc, await X().openOriginals(p.bytes, doc), n, p.pages[n - 1], { fixed: fixedOf() });
+        const m = await X().measurePage(doc, await X().openOriginals(p.bytes, doc), n, p.pages[n - 1]);
         if (est.sig === sig && !est.ms.has(n)) est.ms.set(n, m);
       } finally { doc.destroy(); }
     })();
@@ -158,11 +153,10 @@
   // at the chosen level's resolution only (a 1-bit PNG page in PNG/mixed mode needs none). The
   // partial measurement is not kept: the other levels could not be worked out from it.
   async function resolvePick(n, pdf, mini, info, id, mode) {
-    const fixed = fixedOf(), dpiOf = X().levelDpis(X().refDpi(info), fixed);
-    const dpi = dpiOf[id === "png" ? "clear" : id] ?? Object.values(dpiOf)[0];
+    const dpi = X().levelDpis(X().refDpi(info))[id];
     const dpis = info.bw && mode !== "jpg" ? [] : [dpi];
-    const m = await X().measurePage(pdf, mini, n, info, { fixed, dpis });
-    return X().pickPage(m, dpiOf[id] != null ? id : Object.keys(dpiOf)[0], mode, opts());
+    const m = await X().measurePage(pdf, mini, n, info, { dpis });
+    return X().pickPage(m, id, mode, opts());
   }
 
   const canEstimate = sc => $("imgPanel").open && !UI().isRunning() && !sc.bad && sc.items.length > 0;
@@ -200,7 +194,6 @@
   }
 
   async function runEstimate(sc, sig) {
-    const fixed = fixedOf();
     estCancel = false;
     // the same pages again (after a stop or a conversion): keep what was measured
     if (est.sig !== sig) est.ms = new Map();
@@ -226,7 +219,7 @@
           while (next < todo.length && !estCancel) {
             const n = todo[next++];
             try {
-              const m = await X().measurePage(doc, mini, n, p.pages[n - 1], { fixed });
+              const m = await X().measurePage(doc, mini, n, p.pages[n - 1]);
               if (estCancel || est.sig !== sig) break;
               est.ms.set(n, m);
             } catch (err) {
@@ -285,7 +278,7 @@
       div.tabIndex = on ? 0 : -1;
       const nm = div.querySelector(".nm");
       nm.textContent = t("ix.lv." + id);
-      if (id === "orig" || id === "clear") { const st = document.createElement("span"); st.className = "star"; st.textContent = "★"; nm.append(st); }
+      if (id === (ids.includes("orig") ? "orig" : "raw")) { const st = document.createElement("span"); st.className = "star"; st.textContent = "★"; nm.append(st); }
       div.querySelector(".ref").style.left = `${(base / max * 100).toFixed(2)}%`;
       const fill = div.querySelector(".fill"), pe = div.querySelector(".pct"), dots = div.querySelector(".dots");
       if (!(r && base)) {

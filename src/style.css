@@ -334,11 +334,6 @@ dialog.ixpanel[open] { display: flex; }
 .ix-seg button + button { border-left: 1px solid var(--line); }
 .ix-seg button[aria-checked=true] { background: var(--text); color: var(--card); }
 .ix-seg button:hover:not([aria-checked=true]):not(:disabled) { background: var(--accent-soft); filter: none; }
-.ix-custom { position: relative; }
-.ix-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; min-width: 300px; display: flex; flex-direction: column; gap: 10px;
-  background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.14); }
-.ix-pop[hidden] { display: none; }
-.ix-pop label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 #ixConvert { font-weight: 700; }
 .ix-progress { height: 4px; background: var(--line); overflow: hidden; }
 .ix-progress.top { position: absolute; left: 0; right: 0; top: 54px; z-index: 2; }

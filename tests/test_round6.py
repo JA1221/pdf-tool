@@ -248,14 +248,15 @@ def test_orig_extracts_exact_jpeg(hpage):
     assert r["origCount"] == 3 and r["info"][0]["ext"] == "jpg"
 
 
-def test_orig_refused_after_rotate_crop_stamp(hpage):
+def test_orig_after_rotate_refused_after_crop_stamp(hpage):
     r = conv(hpage, SCAN, """[item('scan_jpeg_3p.pdf', 0, {rot: 90}),
       item('scan_jpeg_3p.pdf', 0, {crop: {x0: 50, y0: 50, x1: 500, y1: 700}}),
       item('scan_jpeg_3p.pdf', 0, {stamps: [{imageId: st.id, x: 10, y: 10, w: 150, h: 50, rot: 0}]}),
       PE.model.newItem({type: 'blank', w: 595, h: 842})]""", sig=to_js_b64(fx("sig_white.png")))
     i = r["info"]
-    assert [o["orig"] for o in i] == [False, False, False, False]
-    assert i[0]["w"] > i[0]["h"]                                  # rotated landscape
+    # round 10: a rotated page hands out its original with an orientation tag; crop and stamp still convert
+    assert [o["orig"] for o in i] == [True, False, False, False]
+    assert i[0]["w"] > i[0]["h"]                                  # shown turned (the tag), landscape
     assert abs(i[1]["w"] / i[1]["h"] - 450 / 650) < 0.02           # cropped box
 
 
@@ -290,12 +291,12 @@ def test_grade_helpers_match_old_tool(hpage):
     r = evaljs(hpage, """
       const X = PE.imgx;
       const ranks = [[Infinity, 30], [41, 50], [36, 45], [30, 31.5], [30, 33], [30, 40]].map(([p, b]) => X.gradeRank(p, b));
-      const p = {j95: 45, j90: 44, j85: 42.5, j80: 38, j75: 41, j70: 39, j60: 36, j50: 30};
+      const p = {j95: 45, j85: 42.5, j75: 38, j65: 41, j50: 30};
       const byId = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, {psnr: v}]));
       return {ranks, jr: X.jpgRanks(byId, 45), consts: [X.GRADE, X.SAMPLE_MAX, X.ORIG_MAX_RATIO, X.BASE_ID]};
     """)
     assert r["ranks"] == [2, 2, 1, 2, 1, 0]
-    assert r["jr"] == {"j95": 2, "j90": 2, "j85": 2, "j80": 1, "j75": 1, "j70": 1, "j60": 1, "j50": 0}
+    assert r["jr"] == {"j95": 2, "j85": 2, "j75": 1, "j65": 1, "j50": 0}   # never back up (j65 above j75)
     assert r["consts"] == [{"hiAbs": 40, "midAbs": 35, "hiGap": 2, "midGap": 4}, 30, 2, "j95"]
 
 
@@ -317,13 +318,14 @@ def wait_results(app, n, timeout=60000):
 
 
 # round 9: output format and resolution
+# round 10: no resolution setting any more; for these text pages (300 DPI reference) the levels are
+# 300 (原畫質, or 原圖 in PNG mode where the two are the same), 200 (較小) and 150 (最小)
 def set_out(app, mode=None, dpi=None):
-    if dpi is not None:
-        app.click("#ixCustomBtn")
-        app.select_option("#ixDpi", str(dpi))
-        app.click("#ixCustomBtn")
     if mode:
         app.click(f"#ixMode button[data-mode={mode}]")
+    if dpi is not None:
+        lv = {150: "smallest", 200: "smaller", 300: "raw" if mode == "png" else "orig"}[dpi]
+        app.click(f"#ixLevels .ix-lv[data-level={lv}]")
 
 
 def zip_names(app, tmp_path, btn="#ixZip"):

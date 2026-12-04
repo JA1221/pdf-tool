@@ -10,7 +10,9 @@
 
   // ---------- constants (copied from the converter) ----------
   const BW_MAX_DPI = 600;   // black-and-white pages are saved at their own resolution, up to this
-  const JPG_QS = [95, 90, 85, 80, 75, 70, 60, 50];
+  // measured JPG qualities: 95 is the baseline, 50 the lowest users accepted in the calibration (round 9);
+  // five steps keep the estimate quick
+  const JPG_QS = [95, 85, 75, 65, 50];
   const VARIANTS = [
     { id: "png", type: "image/png" },
     ...JPG_QS.map(q => ({ id: "j" + q, type: "image/jpeg", q: q / 100 })),
@@ -660,47 +662,47 @@ onmessage = async e => {
     return d > 0 ? Math.max(REF_MIN, Math.min(BW_MAX_DPI, Math.round(d))) : REF_DEFAULT;
   }
   const resGrade = (dpi, D) => (dpi >= D - 0.5 ? 2 : dpi >= D * 2 / 3 - 0.5 ? 1 : 0);
-  // level id → resolution. fixed: "auto", a number, or "orig" (each page's own resolution)
-  function levelDpis(D, fixed) {
-    if (fixed === "auto" || fixed == null) return { orig: D, smaller: Math.min(D, 200), smallest: Math.min(D, 150) };
-    const f = fixed === "orig" ? D : +fixed;
-    return { clear: f, min: f };
-  }
-  const LEVEL_MIN_RANK = { orig: 2, smaller: 2, smallest: 2, clear: 2, min: 1, png: 2 };
-  // One page's smallest encoding meeting the level. m = measurement record (see measurePage);
-  // mode "jpg" | "png" | "mix". → {kind: "orig"|"jpg"|"png"|"bw", dpi, q?, size, grade, lossless}, or
-  // null when the needed measurement is missing.
-  function pickPage(m, level, mode, { fixed = "auto", rotOk = false } = {}) {
-    const dpi = levelDpis(m.D, fixed)[level === "png" ? "clear" : level];
+  // level id → resolution: raw (the original, untouched where possible) and orig (original quality)
+  // keep the page's own resolution; smaller and smallest go down to 200 and 150 DPI
+  const levelDpis = D => ({ raw: D, orig: D, smaller: Math.min(D, 200), smallest: Math.min(D, 150) });
+  const LEVELS = ["raw", "orig", "smaller", "smallest"];
+  // One page's encoding for a level. m = measurement record (see measurePage); mode "jpg" | "png" |
+  // "mix". raw: the original JPG as it is (rotated ones get an orientation tag unless rotOk is false),
+  // a 1-bit PNG for black-and-white pages outside JPG mode, else the best JPG (95%) or PNG at the
+  // page's resolution. The other levels: the smallest encoding that looks the same at their
+  // resolution (an original JPG included). → {kind: "orig"|"jpg"|"png"|"bw", dpi, q?, size, grade,
+  // lossless}, or null when the needed measurement is missing.
+  function pickPage(m, level, mode, { rotOk = true } = {}) {
+    const dpi = levelDpis(m.D)[level];
     if (dpi == null) return null;
     const rg = resGrade(dpi, m.D);
     if (m.info.bw && mode !== "jpg") {
-      const bd = fixed === "auto" || fixed == null ? bwDpi(m.info.dpi) : dpi, size = m.bw1 && m.bw1[bd];
+      const bd = bwDpi(m.info.dpi), size = m.bw1 && m.bw1[bd];
       return size == null ? null : { kind: "bw", dpi: bd, size, grade: Math.min(2, resGrade(bd, m.D)), lossless: true };
     }
-    const r = m.at && m.at[dpi];
-    if (mode === "png") return r ? { kind: "png", dpi, size: r.png.size, grade: rg, lossless: true } : null;
+    const r = m.at && m.at[dpi], o = m.orig;
+    const origOk = o && (!o.rot || rotOk) && o.dpi <= dpi * ORIG_MAX_RATIO + 1;
+    const origPick = () => ({ kind: "orig", dpi: Math.round(o.dpi), size: o.size, grade: 2, lossless: true });
+    if (mode === "png") return r && r.png ? { kind: "png", dpi, size: r.png.size, grade: rg, lossless: true } : null;
+    if (level === "raw" && origOk) return origPick();
     if (!r) return null;
-    const ranks = jpgRanks(r, jpgBase(r)), need = LEVEL_MIN_RANK[level] ?? 2;
+    const ranks = jpgRanks(r, jpgBase(r));
+    if (level === "raw") return { kind: "jpg", dpi, q: 0.95, size: r.j95.size, grade: Math.min(rg, ranks.j95), lossless: false };
     let best = null;
     for (const v of VARIANTS) {
-      if (!v.q || ranks[v.id] < need) continue;
+      if (!v.q || ranks[v.id] < 2) continue;
       const size = r[v.id].size;
       if (!best || size < best.size) best = { kind: "jpg", dpi, q: v.q, size, grade: Math.min(rg, ranks[v.id]), lossless: false };
     }
-    const o = m.orig;
-    if (o && (!o.rot || rotOk) && o.dpi <= dpi * ORIG_MAX_RATIO + 1 && (!best || o.size <= best.size))
-      best = { kind: "orig", dpi: Math.round(o.dpi), size: o.size, grade: 2, lossless: false };
+    if (origOk && (!best || o.size <= best.size)) best = origPick();
     return best;
   }
   const pickKey = p => (p ? `${p.kind}:${p.dpi}:${p.q || ""}` : "-");
   // Levels for measured pages: [{id, picks, size, grade, lossless}] (size = Σ size × weight). A level
   // whose picks equal the one above it is left out.
   function planLevels(ms, mode, opts = {}) {
-    const fixed = opts.fixed ?? "auto";
-    const ids = fixed === "auto" ? ["orig", "smaller", "smallest"] : mode === "png" ? ["png"] : ["clear", "min"];
     const out = [];
-    for (const id of ids) {
+    for (const id of LEVELS) {
       const picks = ms.map(m => pickPage(m, id, mode, opts));
       const prev = out[out.length - 1];
       if (prev && picks.every((p, i) => pickKey(p) === pickKey(prev.picks[i]))) continue;
@@ -719,9 +721,10 @@ onmessage = async e => {
 
 
   // Encode one canvas as all 9 variants → {variantId: {size, psnr, blob?}}
-  async function measure(c, { keep = false, onStep } = {}) {
-    const out = await encodeVariants(c, VARIANTS, { measure: true, keep, onStep });
-    return Object.fromEntries(VARIANTS.map((v, i) => [v.id, keep ? out[i] : { size: out[i].size, psnr: out[i].psnr }]));
+  async function measure(c, { keep = false, onStep, jpgOnly = false } = {}) {
+    const vs = jpgOnly ? VARIANTS.filter(v => v.q) : VARIANTS;
+    const out = await encodeVariants(c, vs, { measure: true, keep, onStep });
+    return Object.fromEntries(vs.map((v, i) => [v.id, keep ? out[i] : { size: out[i].size, psnr: out[i].psnr }]));
   }
 
   // ---------- jobs ----------
@@ -735,22 +738,22 @@ onmessage = async e => {
 
   // One page measured for the levels: renders at each resolution the levels need and measures every
   // JPG quality and PNG there; the original JPG (rotated ones too, the setting decides later) and,
-  // for black-and-white pages, the 1-bit PNG. fixed: "auto", a number or "orig"; dpis: only these
-  // resolutions (one level's, when converting a page the estimate skipped)
-  async function measurePage(pdf, mini, n, info, { fixed = "auto", onStep, dpis: only } = {}) {
-    const D = refDpi(info), dpis = only || [...new Set(Object.values(levelDpis(D, fixed)))];
+  // for black-and-white pages, the 1-bit PNG (and no 8-bit PNG: PNG/mixed mode uses the 1-bit one).
+  // dpis: only these resolutions (one level's, when converting a page the estimate skipped)
+  async function measurePage(pdf, mini, n, info, { onStep, dpis: only } = {}) {
+    const D = refDpi(info), dpis = only || [...new Set(Object.values(levelDpis(D)))];
     const m = { n, w: 1, info, D, orig: null, bw1: {}, at: {} };
     if (info.kind === "jpg") {
       const o = await extractOriginal(mini, pdf, n, false, true);
       if (o) m.orig = { size: o.blob.size, dpi: o.dpi, rot: o.rotTag };
     }
     if (info.bw) {
-      const bd = fixed === "auto" ? bwDpi(info.dpi) : levelDpis(D, fixed).clear, c = await renderPage(pdf, n, bd, false);
+      const bd = bwDpi(info.dpi), c = await renderPage(pdf, n, bd, false);
       try { m.bw1[bd] = (await encodeBw(c)).size; } finally { c.width = c.height = 0; }
     }
     for (const dpi of dpis) {
       const c = await renderPage(pdf, n, dpi, false);
-      try { m.at[dpi] = await measure(c, { onStep }); } finally { c.width = c.height = 0; }
+      try { m.at[dpi] = await measure(c, { onStep, jpgOnly: info.bw }); } finally { c.width = c.height = 0; }
     }
     return m;
   }
@@ -762,7 +765,7 @@ onmessage = async e => {
   // hooks.resolve(n, pdf, mini, info) then supplies one (a page the estimate did not measure).
   // Other hooks: onItem(output), onFail(page, err), onProgress(done, total), isCancelled(), thumbs.
   // output = {index, page, name, blob, ext, kind, dpi, q, orig, origDpi, rotTag, bw, thumb}
-  async function convert({ bytes, numPages, numbers, total, base, picks, rotOk = false }, hooks = {}) {
+  async function convert({ bytes, numPages, numbers, total, base, picks, rotOk = true }, hooks = {}) {
     await startWorkers();
     const outputs = new Array(numPages), failed = [];
     let next = 0, done = 0, clamped = false, origCount = 0, miniP = null;

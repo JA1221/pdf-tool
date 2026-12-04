@@ -7,31 +7,6 @@
   const tk = (k, v) => () => t(k, v);   // translated when shown, with these values
   const panel = () => $("imgPanel");
 
-  // ---------- settings (remembered) ----------
-  // Only the resolution and the rotated-originals switch are remembered. The JPG/PNG/mixed mode and
-  // the quality level belong to the pages at hand and are chosen again for new pages.
-  const KEY = "pe.imgx";
-  const DEFAULTS = { dpi: "auto", rot: "0" };
-  const FIELDS = { dpi: "ixDpi", rot: "ixRot" };
-  const getField = id => ($(id).type === "checkbox" ? ($(id).checked ? "1" : "0") : $(id).value);
-  function applySettings(o) {
-    for (const [k, id] of Object.entries(FIELDS)) {
-      const v = k in o ? String(o[k]) : DEFAULTS[k];
-      if ($(id).type === "checkbox") { $(id).checked = v !== "0"; continue; }
-      $(id).value = v;
-      if (!$(id).value) $(id).value = DEFAULTS[k];   // stored value no longer offered (e.g. round 7's "150" kept, "100" not)
-    }
-  }
-  function saveSettings() {
-    try { localStorage.setItem(KEY, JSON.stringify(rawSettings())); } catch { /* storage unavailable */ }
-  }
-  const rawSettings = () => Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, getField(id)]));
-  // what the engine takes: dpi "auto" | number | "orig"
-  const settings = () => {
-    const r = rawSettings();
-    return { dpi: r.dpi === "auto" || r.dpi === "orig" ? r.dpi : +r.dpi, rot: r.rot === "1" };
-  };
-
   // ---------- scope ----------
   function pagesFromText(text, n) {
     if (!text.trim()) return null;
@@ -63,15 +38,15 @@
     return S.mode || (C() ? C().autoMode() : "jpg");
   }
   function setMode(m) { S.mode = m; S.modeSig = C().prepSigOf(scope()); update(); }
-  // the chosen level, or the first one shown when it is not among them (merged, or fixed resolution)
+  // the chosen level, or the first one shown when it is not among them (merged with the one above)
   function level() {
     const ids = C() ? C().levelIds(mode()) : [];
     return ids.includes(S.level) ? S.level : ids[0] || S.level;
   }
   function setLevel(id) { S.level = id; update(); }
 
-  // results are "stale" when the pages (or their edits), the range, the mode, the level or the settings changed
-  const jobKey = sc => JSON.stringify([sc.numbers, itemSig(sc), mode(), level(), settings()]);
+  // results are "stale" when the pages (or their edits), the range, the mode or the level changed
+  const jobKey = sc => JSON.stringify([sc.numbers, itemSig(sc), mode(), level()]);
 
   // text, or a function giving it so it can be redone in another language
   function status(text, err = false) {
@@ -190,7 +165,7 @@
     const sc = scope();
     if (sc.bad || !sc.items.length) return;
     const key = jobKey(sc), base = PE.export.defaultBaseName(PE.app.state().items);
-    const m = mode(), lv = level(), set = settings();
+    const m = mode(), lv = level();
     dropJob();
     const job = S.job = { key, base, outputs: [], slots: new Map(), partial: true, showAll: false, clamped: false, base100: 0 };
     for (const n of sc.numbers) {
@@ -210,7 +185,7 @@
       const prep = await C().ensurePrep(sc);
       job.base100 = prep.pdfSize;
       const picks = C().picks(lv, m);
-      const r = await X().convert({ bytes: prep.bytes, numPages: prep.numPages, numbers: sc.numbers, total: sc.total, base, picks, rotOk: set.rot }, {
+      const r = await X().convert({ bytes: prep.bytes, numPages: prep.numPages, numbers: sc.numbers, total: sc.total, base, picks }, {
         resolve: (n, pdf, mini, info) => C().resolvePick(n, pdf, mini, info, lv, m),
         onItem: o => fillSlot(job, o),
         onFail: page => failSlot(job, page),
@@ -307,7 +282,6 @@
   function close() { if (panel().open) panel().close(); }
 
   function bind() {
-    try { applySettings(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { applySettings({}); }
     $("btnImages").addEventListener("click", open);
     $("ixClose").addEventListener("click", close);
     // closing stops a running conversion (finished pages are kept)
@@ -315,19 +289,11 @@
       closes++; if (S.running) S.cancel = true;
       if (C()) C().cancel();
       if (PE.imgxTiles) PE.imgxTiles.release();
-      $("ixCustom").hidden = true; $("ixCustomBtn").setAttribute("aria-expanded", "false");
     });
-    for (const id of Object.values(FIELDS)) $(id).addEventListener("input", () => { saveSettings(); update(); });
     $("ixScope").addEventListener("change", () => { update(); if ($("ixScope").value === "pages") $("ixPages").focus(); });
     $("ixPages").addEventListener("input", update);
     $("ixMode").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) setMode(b.dataset.mode); });
-    $("ixCustomBtn").addEventListener("click", () => {
-      const open = $("ixCustom").hidden;
-      $("ixCustom").hidden = !open; $("ixCustomBtn").setAttribute("aria-expanded", String(open));
-    });
-    panel().addEventListener("pointerdown", e => {   // a click outside the popover closes it
-      if (!$("ixCustom").hidden && !e.target.closest(".ix-custom")) { $("ixCustom").hidden = true; $("ixCustomBtn").setAttribute("aria-expanded", "false"); }
-    });
+
     $("ixConvert").addEventListener("click", convert);
     $("ixCancel").addEventListener("click", () => { if (S.running) { S.cancel = true; status(tk("ix.cancelling")); } });
     $("ixZip").addEventListener("click", downloadZip);
@@ -352,7 +318,7 @@
     });
   }
 
-  PE.imgxUI = { open, close, bind, update, scope, settings, rawSettings, applySettings, saveSettings, convert, status, progress,
+  PE.imgxUI = { open, close, bind, update, scope, convert, status, progress,
     mode, setMode, level, setLevel, itemSig, jobKey: () => jobKey(scope()),
     isRunning: () => S.running, state: S, setComparing: v => { S.comparing = v; update(); } };
 })();
