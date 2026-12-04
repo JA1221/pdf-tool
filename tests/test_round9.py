@@ -13,7 +13,7 @@ MK = """
     QS.forEach((q, i) => { out['j' + q] = {size: sizes['j' + q] ?? (1e6 - i * 1e5), psnr: 30 - (gaps['j' + q] ?? i * 0.2)}; });
     return out;
   };
-  const mk = (n, o) => ({n, w: o.w ?? 1, info: {kind: o.kind ?? 'jpg', dpi: o.dpi ?? 300, size: o.size ?? 5e5, bw: !!o.bw, rot: false, fits: true},
+  const mk = (n, o) => ({n, w: o.w ?? 1, info: {kind: o.kind ?? 'jpg', dpi: o.dpi ?? 300, size: o.size ?? 5e5, bw: !!o.bw, rot: false, fits: true, alone: true},
                          D: o.D ?? 300, orig: o.orig ?? null, bw1: o.bw1 ?? {}, at: o.at ?? {}});
   const X = PE.imgx;
 """
@@ -25,10 +25,11 @@ def ev(hpage, body, **kw):
 
 def test_ref_dpi(hpage):
     r = ev(hpage, """
-      const f = (kind, dpi) => X.refDpi({kind, dpi, size: 1, bw: kind === 'bw', rot: false, fits: true});
-      return [f('jpg', 299.7), f('bw', 1200), f('other', 0), f('none', 0), f('jpg', 96), f('jpg', 50), f('other', 200)];
+      const f = (kind, dpi, alone = true) => X.refDpi({kind, dpi, size: 1, bw: kind === 'bw', rot: false, fits: alone, alone});
+      return [f('jpg', 299.7), f('bw', 1200), f('other', 0), f('none', 0), f('jpg', 96), f('jpg', 50), f('other', 200),
+              f('other', 72, false), f('jpg', 150, false)];
     """)
-    assert r == [300, 600, 300, 300, 96, 72, 200]
+    assert r == [300, 600, 300, 300, 96, 72, 200, 300, 300]   # not drawn alone (text around it): not a scan
 
 
 def test_res_grade(hpage):
@@ -196,3 +197,350 @@ def test_orig_pick_fallback(hpage):
       return res.outputs.map(o => [o.ext, o.kind, o.orig]);
     """, b64=SCAN)
     assert r == [["jpg", "jpg", False]]
+
+
+# ---------- Task 3: panel shell ----------
+import re  # noqa: E402
+
+from test_e2e_wall import imp, wait_thumbs  # noqa: E402
+from test_round6 import open_panel, wait_results, set_out  # noqa: E402
+from test_round7 import reload_app  # noqa: E402
+
+CJK = r"[㐀-鿿]"
+
+
+def wait_ready(app, timeout=180000):
+    app.wait_for_function("PE.imgxCompare.isReady() && document.getElementById('ixEstCancel').hidden", timeout=timeout)
+
+
+def rows(app):
+    return app.eval_on_selector_all("#ixLevels .ix-lv", "els => els.map(e => e.dataset.level)")
+
+
+def row_size(app, lv):
+    return int(app.get_attribute(f"#ixLevels .ix-lv[data-level={lv}]", "data-size"))
+
+
+def mode_on(app):
+    return app.eval_on_selector_all("#ixMode button[aria-checked=true]", "els => els.map(e => e.dataset.mode)")
+
+
+def total_out(app):
+    return app.evaluate("() => PE.imgxUI.state.job.outputs.reduce((a, o) => a + o.blob.size, 0)")
+
+
+def test_panel_layout_fits_1366x768(app):
+    app.set_viewport_size({"width": 1366, "height": 768})
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    for sel in ("#ixLevels", "#ixTiles", "#ixConvert", "#ixStrip"):
+        bb = app.locator(sel).bounding_box()
+        assert bb and bb["x"] >= 0 and bb["y"] >= 0 and bb["x"] + bb["width"] <= 1366 and bb["y"] + bb["height"] <= 768, (sel, bb)
+    assert app.evaluate("() => { const b = document.querySelector('#imgPanel .ix-body'); return b.scrollHeight <= b.clientHeight + 1; }")
+
+
+def test_removed_controls_gone(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    for sel in ("#ixFmt", "#ixQ", "#ixColor", "#ixBw", "#ixOpts", "#ixAdv", "#ixReset", "#ixBaseNote", "#ixFullTest"):
+        assert app.locator(sel).count() == 0, sel
+
+
+def test_dpi_setting_persists_and_migrates(app):
+    app.evaluate("() => localStorage.setItem('pe.imgx', JSON.stringify({fmt: 'jpg', dpi: '100', q: '70'}))")
+    reload_app(app)
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    assert app.input_value("#ixDpi") == "auto"
+    assert app.eval_on_selector_all("#ixDpi option", "os => os.map(o => o.value)") == ["auto", "72", "96", "150", "200", "300", "600", "orig"]
+    set_out(app, dpi=96)
+    reload_app(app)
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    assert app.input_value("#ixDpi") == "96" and app.evaluate("() => PE.imgxUI.settings().dpi") == 96
+
+
+def test_mode_default_and_not_saved(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.wait_for_function("document.getElementById('ixBase').textContent.length > 0", timeout=60000)
+    assert mode_on(app) == ["jpg"]
+    app.click("#ixMode button[data-mode=mix]")
+    assert mode_on(app) == ["mix"]
+    app.select_option("#ixScope", "pages")
+    app.fill("#ixPages", "1,3")                 # black-and-white pages only → PNG by itself
+    app.wait_for_function("document.querySelector('#ixMode button[aria-checked=true]').dataset.mode === 'png'", timeout=60000)
+    app.fill("#ixPages", "1-4")
+    app.wait_for_function("document.querySelector('#ixMode button[aria-checked=true]').dataset.mode === 'jpg'", timeout=60000)
+    assert "mode" not in app.evaluate("() => localStorage.getItem('pe.imgx') || ''")
+
+
+def test_panel_english_strings(app):
+    app.click("#langBtn")
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    txt = app.inner_text("#imgPanel")
+    assert not re.search(CJK, txt), re.findall(r".{0,20}[㐀-鿿]+.{0,20}", txt)[:5]
+    app.click("#ixCustomBtn")
+    assert not re.search(CJK, app.inner_text("#ixCustom"))
+
+
+def test_scope_select_and_results_meta(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.select_option("#ixScope", "pages")
+    app.fill("#ixPages", "1-2")
+    wait_ready(app)
+    app.click("#ixConvert")
+    wait_results(app, 2)
+    meta = app.inner_text("#ixMeta")
+    assert re.search(r"^2 張 JPG · .+ · 原始的 \d+%", meta), meta
+    labels = app.eval_on_selector_all("#ixResults .t-info", "els => els.map(e => e.textContent)")
+    assert all("JPG" in x and "DPI" in x for x in labels), labels
+
+
+# ---------- Task 4: estimate and level rows ----------
+
+def test_levels_appear_and_fill_progressively(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.wait_for_selector("#ixEstCancel:not([hidden])")
+    assert rows(app) == ["orig", "smaller", "smallest"]
+    app.wait_for_function("document.querySelector('#ixLevels .ix-lv[data-size]') && !document.getElementById('ixEstCancel').hidden", timeout=120000, polling=50)
+    wait_ready(app)
+    assert all(app.get_attribute(f"#ixLevels .ix-lv[data-level={lv}]", "data-size") for lv in rows(app))
+    assert app.locator("#ixLevels .ix-lv.on").get_attribute("data-level") == "orig"
+
+
+def test_level_pct_against_base(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    base = int(app.get_attribute("#ixBase", "data-pdf-size"))
+    assert app.evaluate("async () => (await PE.imgx.prepare(PE.app.state().items)).bytes.length") == base
+    for lv in rows(app):
+        pct = app.inner_text(f"#ixLevels .ix-lv[data-level={lv}] .pct")
+        assert pct == f"{round(row_size(app, lv) / base * 100)}%", (lv, pct)
+
+
+def test_switch_mode_no_remeasure(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    app.evaluate("() => { window.__n = 0; const o = PE.imgx.measure; PE.imgx.measure = (...a) => { window.__n++; return o(...a); }; }")
+    sizes = {}
+    for m in ("png", "mix", "jpg"):
+        app.click(f"#ixMode button[data-mode={m}]")
+        sizes[m] = row_size(app, "orig")
+    app.click("#ixLevels .ix-lv[data-level=smallest]")
+    assert app.locator("#ixLevels .ix-lv.on").get_attribute("data-level") == "smallest"
+    app.wait_for_timeout(1200)
+    assert app.evaluate("() => window.__n") == 0
+    assert len(set(sizes.values())) == 3
+    assert sizes["mix"] < sizes["jpg"]                    # black-and-white pages as 1-bit PNG
+
+
+def test_level_matches_conversion(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    for lv in ("orig", "smallest"):
+        size = row_size(app, lv)
+        app.click(f"#ixLevels .ix-lv[data-level={lv}]")
+        app.click("#ixConvert")
+        app.wait_for_function("document.getElementById('ixStale').hidden", timeout=60000)
+        wait_results(app, 4)
+        assert abs(total_out(app) - size) <= size * 0.01, (lv, total_out(app), size)
+        assert app.evaluate("() => PE.imgxUI.state.job.outputs.every(o => o.ext === 'jpg')")
+
+
+def test_png_mode_all_png(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    app.click("#ixMode button[data-mode=png]")
+    size = row_size(app, "smallest")
+    app.click("#ixLevels .ix-lv[data-level=smallest]")
+    app.click("#ixConvert")
+    wait_results(app, 4)
+    outs = app.evaluate("() => PE.imgxUI.state.job.outputs.map(o => [o.ext, o.kind])")
+    assert all(e == "png" for e, _ in outs) and [k for _, k in outs].count("bw") == 3
+    assert abs(total_out(app) - size) <= size * 0.01
+
+
+def test_fixed_dpi_two_rows_and_remeasure(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    set_out(app, dpi=96)
+    app.wait_for_function("PE.imgxCompare.isReady() && [...document.querySelectorAll('#ixLevels .ix-lv')].map(e => e.dataset.level).join() === 'clear,min'", timeout=120000)
+    assert app.get_attribute("#ixLevels .ix-lv[data-level=clear]", "data-grade") == "0"   # 96 against 300 DPI scans
+    app.click("#ixMode button[data-mode=png]")
+    assert rows(app) == ["png"]
+    app.click("#ixConvert")
+    wait_results(app, 4)
+    assert app.evaluate("() => PE.imgxUI.state.job.outputs.every(o => o.ext === 'png' && o.dpi === 96)")
+
+
+# ported from round 7 (automatic estimate)
+
+def test_estimate_not_rerun_on_reopen(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    app.evaluate("() => { window.__n = 0; const o = PE.imgx.measure; PE.imgx.measure = (...a) => { window.__n++; return o(...a); }; }")
+    app.click("#ixClose")
+    open_panel(app)
+    app.wait_for_timeout(1500)
+    assert app.evaluate("() => window.__n") == 0 and rows(app) == ["orig", "smaller", "smallest"]
+
+
+def test_estimate_reruns_after_scope_change(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    before = row_size(app, "orig")
+    app.select_option("#ixScope", "pages")
+    app.fill("#ixPages", "2")
+    app.wait_for_function(f"PE.imgxCompare.isReady() && +document.querySelector('#ixLevels .ix-lv').dataset.size < {before}", timeout=120000)
+
+
+def test_estimate_cancel_on_scope_typing(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.wait_for_timeout(300)
+    app.select_option("#ixScope", "pages")
+    app.fill("#ixPages", "1-")
+    app.fill("#ixPages", "1-2")
+    wait_ready(app)
+    assert app.evaluate("() => PE.imgxCompare.measures().size") == 2
+    assert app.console_errors == []
+
+
+def test_convert_during_estimate_uses_partial_measurements(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.wait_for_selector("#ixEstCancel:not([hidden])")
+    app.click("#ixConvert")
+    wait_results(app, 4)
+    wait_ready(app)                       # the estimate finishes after the conversion, keeping what was measured
+    assert app.evaluate("() => PE.imgxCompare.measures().size") == 4
+    assert app.console_errors == []
+
+
+def test_level_dblclick_during_conversion_restarts(app):
+    imp(app, "big_linked_50p.pdf")
+    wait_thumbs(app, 50, timeout=30000)
+    open_panel(app)
+    wait_ready(app, timeout=300000)
+    app.click("#ixConvert")
+    app.wait_for_selector("#ixCancel:not([hidden])")
+    app.dblclick("#ixLevels .ix-lv[data-level=smallest]")
+    app.wait_for_function("document.querySelectorAll('#ixResults .ixthumb:not(.pending)').length === 50 && document.getElementById('ixCancel').hidden && document.getElementById('ixStale').hidden",
+                          timeout=300000)
+    assert app.evaluate("() => PE.imgxUI.state.job.outputs.every(o => o.dpi <= 150)")
+
+
+def test_estimate_sampling_and_conversion_of_unmeasured(app):
+    imp(app, "big_linked_50p.pdf")
+    wait_thumbs(app, 50, timeout=30000)
+    open_panel(app)
+    wait_ready(app, timeout=300000)
+    assert "30/50" in app.inner_text("#ixEstStatus") and "約" in app.inner_text("#ixConvert")
+    est = row_size(app, "smallest")
+    app.click("#ixLevels .ix-lv[data-level=smallest]")
+    app.click("#ixConvert")
+    wait_results(app, 50, timeout=300000)
+    assert abs(total_out(app) - est) <= est * 0.15, (total_out(app), est)
+    assert app.evaluate("() => PE.imgxCompare.measures().size") == 50   # pages measured while converting are kept
+
+
+def test_rows_follow_language(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    app.evaluate("() => PE.i18n.setLang('en')")
+    assert not re.search(CJK, app.inner_text("#ixLevelsCol"))
+    assert app.inner_text("#ixBase").startswith("Original")
+
+
+def test_first_estimate_uses_worker_pool(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    app.evaluate("""() => { window.__slots = new Set(); const o = PE.engine.open;
+      PE.engine.open = (b, slot = 0) => { window.__slots.add(slot); return o(b, slot); }; }""")
+    open_panel(app)
+    wait_ready(app)
+    assert app.evaluate("() => Math.max(...window.__slots)") >= 1
+
+
+def test_convert_asked_then_panel_closed_never_starts(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.wait_for_selector("#ixEstCancel:not([hidden])")
+    app.click("#ixConvert")                 # waits for the estimate to stop…
+    app.keyboard.press("Escape")            # …but the panel is closed first
+    app.wait_for_selector("#imgPanel", state="hidden")
+    open_panel(app)
+    app.wait_for_timeout(2500)
+    assert app.evaluate("() => PE.imgxUI.state.job") is None and not app.evaluate("() => PE.imgxUI.isRunning()")
+
+
+def test_convert_wins_over_restarting_estimate(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    app.wait_for_selector("#ixEstCancel:not([hidden])")
+    r = app.evaluate("""async () => {
+      const d = document.getElementById('ixDpi'); d.value = '150'; d.dispatchEvent(new Event('input'));   // out of date…
+      const e = PE.imgxCompare.estimate();                    // …and restarting: it waits for the old one to stop
+      const c = PE.imgxUI.convert();                          // the user clicks Convert meanwhile
+      await Promise.all([e, c]);
+      return {job: !!PE.imgxUI.state.job};
+    }""")
+    assert r["job"]
+    wait_results(app, 4)
+
+
+def test_closed_panel_keeps_no_pdf_copy(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    app.click("#btnImages")
+    app.evaluate("() => document.getElementById('imgPanel').close()")   # closed while the PDF is being prepared
+    app.wait_for_timeout(3000)
+    assert app.evaluate("() => { const p = PE.imgxCompare.cached(); return !p || p.bytes === null; }")
+
+
+def test_status_retranslated_after_lang_switch_while_closed(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    assert re.search(CJK, app.inner_text("#ixEstStatus"))
+    app.click("#ixClose")
+    app.evaluate("() => PE.i18n.setLang('en')")
+    open_panel(app)
+    txt = app.inner_text("#ixEstStatus")
+    assert txt and not re.search(CJK, txt), txt
+

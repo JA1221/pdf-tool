@@ -178,9 +178,9 @@ def test_images_export_zip(app, tmp_path):
     app.locator("#wall .thumb").nth(2).click(modifiers=["Shift"])
     app.click("#btnImages")
     app.wait_for_selector("#imgPanel[open]")
-    assert "3" in app.inner_text("label:has(input[name=ixScope][value=sel])")
-    app.select_option("#ixFmt", "png")
-    app.select_option("#ixDpi", "150")
+    assert "3" in app.inner_text("#ixScopeSel")
+    from test_round6 import set_out
+    set_out(app, "png", 150)
     app.click("#ixConvert")
     app.wait_for_function("document.querySelectorAll('#ixResults .ixthumb:not(.pending)').length === 3", timeout=60000)
     with app.expect_download() as dl:

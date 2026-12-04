@@ -81,7 +81,7 @@ def test_export_images(hpage):
       const items = PE.sources.itemsFor(s).slice(0, 2);
       items[1] = {...items[1], rot: 90};
       const run = async (its, settings) => (await PE.imgx.convert({...(await PE.imgx.prepare(its)), numbers: its.map((_, i) => i + 1),
-        total: its.length, base: 'x', settings: {q: 0.92, gray: false, ...settings}}, {thumbs: false})).outputs;
+        total: its.length, base: 'x', picks: its.map(() => ({kind: settings.fmt, dpi: settings.dpi, q: 0.92}))}, {thumbs: false})).outputs;
       const png = await run(items, {fmt: 'png', dpi: 72}), jpg = await run(items.slice(0, 1), {fmt: 'jpg', dpi: 150});
       const b = async f => PE.bytesToB64(new Uint8Array(await f.blob.arrayBuffer()));
       return [png.map(f => f.name), jpg.map(f => f.name), await b(png[0]), await b(png[1]), await b(jpg[0])];

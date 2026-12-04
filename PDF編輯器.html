@@ -329,50 +329,94 @@ body.kbd .thumb.cursor .paper { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px col
 dialog.ixpanel { border: 0; padding: 0; margin: 0; width: 100vw; height: 100vh; max-width: none; max-height: none;
   background: var(--bg); color: var(--text); display: none; flex-direction: column; }
 dialog.ixpanel[open] { display: flex; }
-.ix-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px;
-  background: var(--card); border-bottom: 1px solid var(--line); }
-.ix-top h2 { margin: 0; font-size: 18px; }
-.ix-body { flex: 1; overflow: auto; padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 14px; }
-.ix-body > * { width: 100%; max-width: 1180px; margin: 0 auto; }
+.ix-top { position: relative; display: flex; align-items: center; gap: 10px; height: 58px; box-sizing: border-box; flex: none;
+  padding: 0 18px; background: var(--card); border-bottom: 1px solid var(--line); }
+.ix-top h2 { margin: 0 6px 0 0; font-size: 17px; white-space: nowrap; }
+.ix-sp { flex: 1; }
+#ixScope { max-width: 210px; }
+#ixPages { width: 130px; }
+#ixPages.invalid { border-color: var(--bad); background: var(--bad-soft); }
+.ix-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; flex: none; }
+.ix-seg button { background: transparent; color: var(--text); border-radius: 0; padding: 6px 13px; font-weight: 600; font-size: 13px; }
+.ix-seg button + button { border-left: 1px solid var(--line); }
+.ix-seg button[aria-checked=true] { background: var(--text); color: var(--card); }
+.ix-seg button:hover:not([aria-checked=true]):not(:disabled) { background: var(--accent-soft); filter: none; }
+.ix-custom { position: relative; }
+.ix-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; min-width: 300px; display: flex; flex-direction: column; gap: 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.14); }
+.ix-pop[hidden] { display: none; }
+.ix-pop label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+#ixConvert { font-weight: 700; }
+.ix-progress { height: 4px; background: var(--line); overflow: hidden; }
+.ix-progress.top { position: absolute; left: 0; right: 0; top: 54px; z-index: 2; }
+.ix-progress[hidden] { display: none; }
+.ix-progress > div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+.ix-body { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 14px; }
+.ix-main { display: grid; grid-template-columns: minmax(330px, 390px) minmax(0, 1fr); gap: 18px;
+  height: calc(100vh - 58px - 28px); min-height: 440px; flex: none; }
+.ix-levels { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ix-base { margin: 2px 0 8px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+.ix-base::before { content: ""; width: 3px; height: 15px; border-radius: 2px; background: var(--text); }
+.ix-base b { color: var(--text); font-size: 15px; }
+.ix-base:empty { display: none; }
+#ixLevels { display: flex; flex-direction: column; gap: 4px; }
+.ix-lv { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) 3.4em 2.9em; align-items: center; gap: 10px;
+  padding: 11px 12px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; user-select: none; }
+.ix-lv:hover { background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
+.ix-lv.on { background: var(--accent-soft); border-color: var(--accent); }
+.ix-lv:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ix-lv .nm { font-weight: 700; white-space: nowrap; }
+.ix-lv .nm .star { color: var(--accent); margin-left: 3px; }
+.ix-lv .bar { position: relative; height: 20px; border-radius: 5px; background: rgba(127,127,127,.13); }
+.ix-lv .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; transition: width .2s; }
+.ix-lv .fill.dn { background: color-mix(in srgb, var(--good) 45%, var(--card)); }
+.ix-lv .fill.eq { background: color-mix(in srgb, var(--muted) 40%, var(--card)); }
+.ix-lv .fill.up { background: color-mix(in srgb, var(--mid) 45%, var(--card)); }
+.ix-lv.busy .fill { background-image: repeating-linear-gradient(45deg, transparent 0 6px, rgba(255,255,255,.45) 6px 12px); }
+.ix-lv .ref { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--text); }
+.ix-lv .pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ix-lv .pct.up { color: var(--mid); } .ix-lv .pct.dn { color: var(--good); }
+.dots { display: inline-flex; gap: 3px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.dots[data-g="2"] i { background: var(--good); }
+.dots[data-g="1"] i:nth-child(-n+2) { background: var(--mid); }
+.dots[data-g="0"] i:first-child { background: var(--bad); }
+.dots[data-g="L"] i { background: var(--text); }
+.ix-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin: 8px 12px 0; }
+.ix-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.ix-legend i.g2 { background: var(--good); } .ix-legend i.g1 { background: var(--mid); } .ix-legend i.g0 { background: var(--bad); } .ix-legend i.lossless { background: var(--text); }
+.ix-status { margin: 8px 12px 0; font-size: 13px; color: var(--muted); min-height: 1.2em; }
+.ix-status.err { color: var(--bad); }
+button.link { background: transparent; color: var(--accent); padding: 0 4px; }
+button.link:hover:not(:disabled) { text-decoration: underline; filter: none; }
+.ix-cmp { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.ix-tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; }
+.ix-tile { position: relative; min-width: 0; min-height: 0; border: 3px solid var(--line); border-radius: 10px; overflow: hidden;
+  background: #fff; cursor: grab; touch-action: none; user-select: none; }
+.ix-tile:active { cursor: grabbing; }
+.ix-tile canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ix-tile.ref { border-color: var(--text); }
+.ix-tile.g2 { border-color: var(--good); } .ix-tile.g1 { border-color: var(--mid); } .ix-tile.g0 { border-color: var(--bad); }
+.ix-tile.lossless { border-color: var(--text); }
+.ix-tile.on { box-shadow: 0 0 0 3px var(--accent); }
+.ix-tile .lb, .ix-tile .sz { position: absolute; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 5px; pointer-events: none; }
+.ix-tile .lb { left: 7px; top: 7px; background: rgba(17,24,39,.84); color: #fff; }
+.ix-tile .sz { right: 7px; bottom: 7px; background: rgba(255,255,255,.94); color: #111827; }
+.ix-tile .sz:empty { display: none; }
+.ix-tile.peek .lb { background: #111827; }
+.ix-tile .wait { position: absolute; inset: 0; display: grid; place-items: center; color: #6b7385; font-size: 13px; pointer-events: none; }
+.ix-cmpbar { display: flex; align-items: center; gap: 12px; }
+.ix-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; flex: none; }
+.ix-strip button { flex: none; width: 44px; padding: 3px 0 0; background: transparent; color: var(--muted); border: 1px solid var(--line);
+  border-radius: 6px; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.ix-strip button[aria-selected=true] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: 0 0 0 1px var(--accent) inset; }
+.ix-strip .m { width: 100%; height: 4px; border-radius: 0 0 5px 5px; background: var(--line); }
+.ix-strip .m.dn { background: var(--good); } .ix-strip .m.eq { background: var(--muted); } .ix-strip .m.up { background: var(--mid); }
 .ix-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
 .ix-card[hidden] { display: none; }
 .ix-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .ix-head h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.ix-card .step { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
-  background: var(--accent); color: #fff; font-size: 12px; }
-.ix-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }
-.ix-row label { display: inline-flex; align-items: center; gap: 6px; }
-.ix-row .lbl { color: var(--muted); font-size: 13px; }
-.ix-row label.dim { opacity: .45; }
-#ixPages { width: 150px; }
-#ixPages.invalid, .ix-card input.invalid { border-color: var(--bad); background: var(--bad-soft); }
-button.link { background: transparent; color: var(--accent); padding: 2px 4px; }
-button.link:hover:not(:disabled) { text-decoration: underline; filter: none; }
-.ix-progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
-.ix-base { margin: 4px 0 10px; padding: 8px 12px; border-radius: 8px; background: rgba(127, 127, 127, .09); font-size: 13px; }
-.ix-base:empty { display: none; }
-.ix-opts { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px; }
-.ix-opts.stale { opacity: .5; }
-.ix-opt { display: grid; grid-template-columns: minmax(9em, 1.1fr) minmax(12em, 2.4fr) 6.5em minmax(8em, 1fr) minmax(8em, 1.2fr) auto;
-  align-items: center; gap: 4px 14px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; }
-.ix-opt.star { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: var(--accent-soft); }
-.ix-opt .name { font-weight: 600; }
-.ix-opt .tag { font-size: 11px; font-weight: 600; color: var(--accent); white-space: nowrap; }
-.ix-opt .tag.cur { color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
-.ix-opt .spec, .ix-opt .q { color: var(--muted); font-size: 13px; }
-.ix-opt .size { font-weight: 600; font-size: 15px; text-align: right; white-space: nowrap; }
-.ix-opt .pct { font-size: 13px; color: var(--good); white-space: nowrap; }
-.ix-opt .pct.up { color: var(--mid); }
-@media (max-width: 860px) {
-  .ix-opt { grid-template-columns: 1fr auto auto; }
-  .ix-opt .spec, .ix-opt .q { grid-column: 1 / 2; }
-  .ix-opt button { grid-column: 2 / 4; justify-self: end; }
-}
-#ixAdv > h4 { margin: 14px 0 6px; }
-.ix-progress[hidden] { display: none; }
-.ix-progress > div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
-.ix-status { margin: 8px 0 0; font-size: 13px; color: var(--muted); min-height: 1.2em; }
-.ix-status.err { color: var(--bad); }
+.ix-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .banner.warn { background: var(--mid-soft); color: var(--mid); margin: 6px 0; }
 #ixResults { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 8px; }
 #ixResults:not(.all) .ixthumb:nth-child(n+13) { display: none; }
@@ -381,7 +425,6 @@ button.link:hover:not(:disabled) { text-decoration: underline; filter: none; }
 .ixthumb.failed { color: var(--bad); border-color: var(--bad); }
 .ixthumb .pv { width: 100%; height: auto; max-height: 220px; object-fit: contain; background: #fff; border-radius: 6px;
   box-shadow: 0 1px 3px rgba(0,0,0,.2); cursor: zoom-in; }
-.ixthumb.orig .t-info::before { content: "● "; color: var(--good); }
 .ixthumb a.dl { color: var(--accent); }
 a.btnlike { display: inline-block; padding: 7px 14px; border-radius: 9px; text-decoration: none; color: inherit; }
 dialog.ixlb { border: 0; padding: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; background: rgba(12,14,18,.94); color: #eef1f6; }
@@ -393,46 +436,11 @@ dialog.ixlb[open] { display: flex; flex-direction: column; }
 .ixlb-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.12); color: #fff; font-size: 28px; width: 42px; height: 56px; }
 .ixlb-nav.prev { left: 8px; } .ixlb-nav.next { right: 8px; }
 .ixlb-nav[hidden] { display: none; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
-.seg button { background: transparent; color: var(--text); border-radius: 0; padding: 5px 12px; font-size: 13px; }
-.seg button[aria-selected=true] { background: var(--accent); color: #fff; }
-.ix-cards { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
-.ix-c { flex: 1 1 180px; max-width: 260px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
-.ix-c.rec { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-.ix-c .use { font-size: 12px; color: var(--muted); }
-.ix-c .use b { color: var(--accent); }
-.ix-c .spec { font-weight: 600; font-size: 14px; }
-.ix-c .size { font-size: 18px; font-weight: 600; }
-.ix-c .note { font-size: 12px; color: var(--muted); flex: 1; }
-.ix-c button { align-self: flex-start; margin-top: 4px; }
-.ix-more { margin-top: 10px; }
-.ix-more summary { cursor: pointer; color: var(--accent); font-size: 13px; }
-.ix-more ul { margin: 6px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
-.tablewrap { overflow-x: auto; margin-top: 8px; }
-table.ixgrid, table.ixbd { border-collapse: collapse; font-size: 12.5px; }
-table.ixgrid th, table.ixgrid td, table.ixbd th, table.ixbd td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
-table.ixgrid th.curdpi { color: var(--accent); }
-table.ixgrid td.ixcell { cursor: pointer; min-width: 110px; }
-table.ixgrid td.ixcell.hi { background: var(--good-soft); }
-table.ixgrid td.ixcell.mid { background: var(--mid-soft); }
-table.ixgrid td.ixcell.lo { background: var(--bad-soft); }
-table.ixgrid td.ixcell.sel { outline: 2px solid var(--accent); outline-offset: -2px; }
-table.ixgrid .tag { margin-left: 6px; font-size: 11px; color: #fff; background: var(--accent); border-radius: 5px; padding: 0 5px; }
-table.ixbd td.name { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dbchip { border-radius: 5px; padding: 0 6px; }
-.dbchip.hi { background: var(--good-soft); color: var(--good); } .dbchip.mid { background: var(--mid-soft); color: var(--mid); } .dbchip.lo { background: var(--bad-soft); color: var(--bad); }
-.ix-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
-.ix-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
-.ix-legend i.hi { background: var(--good-soft); border: 1px solid var(--good); } .ix-legend i.mid { background: var(--mid-soft); border: 1px solid var(--mid); } .ix-legend i.lo { background: var(--bad-soft); border: 1px solid var(--bad); }
-.ix-summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; font-size: 14px; }
-.ix-viewer { display: grid; grid-template-columns: minmax(200px, 400px) 1fr; gap: 16px; margin-top: 12px; }
-.ix-viewer canvas#ixOverview { width: 100%; height: auto; border: 1px solid var(--line); cursor: crosshair; touch-action: none; background: #fff; }
-.ix-crops { display: flex; flex-wrap: wrap; gap: 10px; }
-.ix-crops figure { margin: 0; width: 360px; max-width: 100%; }
-.ix-crops canvas { width: 360px; height: 260px; max-width: 100%; border: 1px solid var(--line); background: #fff; image-rendering: pixelated; }
-.ix-crops figcaption { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-@media (max-width: 760px) { .ix-viewer { grid-template-columns: 1fr; } }
-table.ixgrid small { font-size: 11.5px; color: var(--muted); }
+@media (max-width: 900px) {
+  .ix-main { grid-template-columns: 1fr; height: auto; }
+  .ix-tiles { aspect-ratio: 4 / 3; }
+}
+@media (prefers-reduced-motion: reduce) { .ix-lv .fill { transition: none; } }
 </style>
 </head>
 <body>
@@ -697,94 +705,54 @@ table.ixgrid small { font-size: 11.5px; color: var(--muted); }
 <dialog id="imgPanel" class="ixpanel" aria-labelledby="ixTitle">
   <div class="ix-top">
     <h2 id="ixTitle" data-i18n="ix.title"></h2>
+    <select id="ixScope" data-i18n-aria="ix.scope">
+      <option value="all" id="ixScopeAll"></option>
+      <option value="sel" id="ixScopeSel"></option>
+      <option value="pages" data-i18n="ix.scope.pages"></option>
+    </select>
+    <input id="ixPages" type="text" autocomplete="off" hidden data-i18n-placeholder="ix.pagesPh" data-i18n-aria="ix.scope.pages">
+    <span class="ix-seg" id="ixMode" role="radiogroup" data-i18n-aria="ix.mode">
+      <button type="button" role="radio" data-mode="jpg" data-i18n-title="ix.mode.jpgTip">JPG</button><button type="button" role="radio" data-mode="png" data-i18n-title="ix.mode.pngTip">PNG</button><button type="button" role="radio" data-mode="mix" data-i18n="ix.mode.mix" data-i18n-title="ix.mode.mixTip"></button>
+    </span>
+    <span class="ix-sp"></span>
+    <div class="ix-custom">
+      <button type="button" id="ixCustomBtn" class="plain" aria-expanded="false" aria-controls="ixCustom" data-i18n="ix.custom"></button>
+      <div id="ixCustom" class="ix-pop" hidden>
+        <label><span data-i18n="ix.dpi"></span>
+          <select id="ixDpi">
+            <option value="auto" data-i18n="ix.dpi.auto"></option>
+            <option value="72">72 DPI</option><option value="96">96 DPI</option><option value="150">150 DPI</option>
+            <option value="200">200 DPI</option><option value="300">300 DPI</option><option value="600">600 DPI</option>
+            <option value="orig" data-i18n="ix.dpi.orig"></option>
+          </select></label>
+        <div id="ixRotRow" hidden><label id="ixRotLabel" data-i18n-title="ix.rotTip"><input type="checkbox" id="ixRot"> <span data-i18n="ix.rot"></span> <span class="muted small" id="ixRotCount"></span></label></div>
+      </div>
+    </div>
+    <button id="ixConvert"></button>
+    <button id="ixCancel" class="plain danger-text" data-i18n="ix.cancel" hidden></button>
     <button id="ixClose" class="plain" data-i18n="ix.close"></button>
+    <div class="ix-progress top" id="ixProgress" hidden><div></div></div>
   </div>
   <div class="ix-body">
-    <section class="ix-card" aria-labelledby="ixSetH">
-      <div class="ix-head"><h3 id="ixSetH"><span class="step">1</span><span data-i18n="ix.settings"></span></h3>
-        <button id="ixReset" class="link" data-i18n="ix.reset"></button></div>
-      <div class="ix-row ix-scope" role="radiogroup" data-i18n-aria="ix.scope">
-        <span class="lbl" data-i18n="ix.scope"></span>
-        <label><input type="radio" name="ixScope" value="all"> <span id="ixScopeAll"></span></label>
-        <label><input type="radio" name="ixScope" value="sel"> <span id="ixScopeSel"></span></label>
-        <label><input type="radio" name="ixScope" value="pages"> <span data-i18n="ix.scope.pages"></span></label>
-        <input id="ixPages" type="text" autocomplete="off" data-i18n-placeholder="ix.pagesPh" data-i18n-aria="ix.scope.pages">
-      </div>
-      <div class="ix-row">
-        <label><span class="lbl" data-i18n="ix.fmt"></span>
-          <select id="ixFmt">
-            <option value="orig" data-i18n="ix.fmt.orig"></option>
-            <option value="jpg">JPG</option>
-            <option value="png">PNG</option>
-            <option value="auto" data-i18n="ix.fmt.auto"></option>
-          </select></label>
-        <label><span class="lbl" id="ixDpiText"></span>
-          <select id="ixDpi">
-            <option value="150" data-i18n="ix.dpi.150"></option>
-            <option value="200" data-i18n="ix.dpi.200"></option>
-            <option value="300" data-i18n="ix.dpi.300"></option>
-          </select></label>
-        <label id="ixQLabel"><span class="lbl" id="ixQText"></span>
-          <input id="ixQ" type="range" min="50" max="100" step="5"> <output id="ixQv"></output></label>
-        <label><span class="lbl" data-i18n="ix.color"></span>
-          <select id="ixColor">
-            <option value="rgb" data-i18n="ix.color.rgb"></option>
-            <option value="gray" data-i18n="ix.color.gray"></option>
-          </select></label>
-      </div>
-      <div class="ix-row"><label id="ixBwLabel" data-i18n-title="ix.bwTip"><input type="checkbox" id="ixBw"> <span data-i18n="ix.bw"></span> <span class="muted small" id="ixBwCount"></span></label></div>
-      <div class="ix-row" id="ixRotRow" hidden><label id="ixRotLabel" data-i18n-title="ix.rotTip"><input type="checkbox" id="ixRot"> <span data-i18n="ix.rot"></span> <span class="muted small" id="ixRotCount"></span></label></div>
-      <p class="muted small"><span id="ixFmtHint"></span> <span id="ixDpiHint"></span></p>
-      <div class="ix-row">
-        <button id="ixConvert"></button>
-        <button id="ixCancel" class="plain danger-text" data-i18n="ix.cancel" hidden></button>
-      </div>
-      <div class="ix-progress" id="ixProgress" hidden><div></div></div>
-      <p class="ix-status" id="ixStatus" aria-live="polite"></p>
-    </section>
-    <section class="ix-card" id="ixCompare" aria-labelledby="ixCmpH">
-      <div class="ix-head"><h3 id="ixCmpH"><span class="step">2</span><span data-i18n="ix.est.title"></span></h3>
-        <button id="ixEstCancel" class="link" data-i18n="ix.est.stop" hidden></button></div>
-      <p class="ix-base" id="ixBase"></p>
-      <p class="muted small" id="ixBaseNote" hidden></p>
-      <div class="ix-progress" id="ixEstProgress" hidden><div></div></div>
-      <div class="ix-opts" id="ixOpts"></div>
-      <p class="ix-status muted small" id="ixEstStatus" aria-live="polite"></p>
-      <details class="ix-more" id="ixAdv"><summary data-i18n="ix.adv"></summary>
-        <label class="muted small" id="ixFullTestLabel" hidden><input type="checkbox" id="ixFullTest"> <span data-i18n="ix.cmp.fullTest"></span></label>
-        <div id="ixBatchResult" hidden>
-          <h4 data-i18n="ix.cmp.table"></h4>
-          <p class="muted small" id="ixAdvBase"></p>
-            <div class="tablewrap"><table class="ixgrid"><thead id="ixBatchHead"></thead><tbody id="ixBatchBody"></tbody></table></div>
-            <div class="ix-legend"><span><i class="hi"></i><span data-i18n="ix.rank2"></span></span><span><i class="mid"></i><span data-i18n="ix.rank1"></span></span><span><i class="lo"></i><span data-i18n="ix.rank0"></span></span><span data-i18n="ix.cmp.legend.batch"></span></div>
-            <h4 id="ixBdTitle"></h4>
-            <div class="tablewrap"><table class="ixbd"><thead><tr><th data-i18n="ix.cmp.bd.file"></th><th id="ixBdPagesHead"></th><th data-i18n="ix.cmp.bd.size"></th><th data-i18n="ix.cmp.bd.worst"></th><th></th></tr></thead><tbody id="ixBdBody"></tbody></table></div>
+    <div class="ix-main">
+      <section class="ix-levels" id="ixLevelsCol" aria-labelledby="ixBase">
+        <p class="ix-base" id="ixBase"></p>
+        <div id="ixLevels" role="radiogroup" data-i18n-aria="ix.levels"></div>
+        <div class="ix-legend" id="ixLegend"><span><i class="g2"></i><span data-i18n="ix.grade2"></span></span><span><i class="g1"></i><span data-i18n="ix.grade1"></span></span><span><i class="g0"></i><span data-i18n="ix.grade0"></span></span><span><i class="lossless"></i><span data-i18n="ix.lossless"></span></span></div>
+        <p class="ix-status muted small" id="ixEstStatus" aria-live="polite"><span></span> <button id="ixEstCancel" class="link" data-i18n="ix.est.stop" hidden></button></p>
+        <p class="ix-status" id="ixStatus" aria-live="polite"></p>
+      </section>
+      <section class="ix-cmp" id="ixTilesCol" data-i18n-aria="ix.tiles">
+        <div class="ix-tiles" id="ixTiles"></div>
+        <div class="ix-cmpbar">
+          <span class="ix-seg" id="ixZoomSeg" role="radiogroup" data-i18n-aria="ix.zoom"><button type="button" role="radio" data-z="1">1×</button><button type="button" role="radio" data-z="2">2×</button><button type="button" role="radio" data-z="4">4×</button></span>
+          <span class="muted small" data-i18n="ix.tiles.hint"></span>
         </div>
-        <h4 data-i18n="ix.cmp.tabSingle"></h4>
-        <div id="ixPaneSingle">
-        <div class="ix-row"><label><span class="lbl" data-i18n="ix.cmp.page"></span> <select id="ixCmpPage"></select></label>
-          <button id="ixCompareBtn" data-i18n="ix.cmp.compareBtn"></button><span class="muted small" data-i18n="ix.cmp.singleHint"></span></div>
-        <div class="ix-progress" id="ixCmpProgress" hidden><div></div></div>
-        <p class="ix-status" id="ixCmpStatus" aria-live="polite"></p>
-        <div id="ixCmpResult" hidden>
-          <p class="banner warn" id="ixCmpStale" hidden data-i18n="ix.cmp.stale1"></p>
-          <div class="ix-summary" id="ixCmpSummary"></div>
-          <div class="tablewrap"><table class="ixgrid"><thead id="ixCmpHead"></thead><tbody id="ixCmpBody"></tbody></table></div>
-          <div class="ix-legend"><span><i class="hi"></i><span data-i18n="ix.rank2"></span></span><span><i class="mid"></i><span data-i18n="ix.rank1"></span></span><span><i class="lo"></i><span data-i18n="ix.rank0"></span></span><span data-i18n="ix.cmp.legend.single"></span><span data-i18n="ix.cmp.legendSel"></span></div>
-          <div class="ix-viewer">
-            <div><canvas id="ixOverview"></canvas><p class="muted small" data-i18n="ix.cmp.ovHint"></p></div>
-            <div><div class="ix-row"><label><span class="lbl" data-i18n="ix.cmp.zoom"></span> <select id="ixZoom"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
-              <label><span class="lbl" data-i18n="ix.cmp.mode"></span> <select id="ixMode"><option value="img" data-i18n="ix.cmp.mode.img"></option><option value="diff" data-i18n="ix.cmp.mode.diff"></option></select></label>
-              <span class="muted small" data-i18n="ix.cmp.zoomHint"></span></div>
-              <div class="ix-crops" id="ixCrops"></div><p class="muted small" id="ixCropsEmpty" hidden data-i18n="ix.cmp.cropsEmpty"></p></div>
-          </div>
-        </div>
-      </div>
-        <details class="ix-more"><summary data-i18n="ix.cmp.howTitle"></summary><ul id="ixRules"></ul></details>
-      </details>
-    </section>
+        <div class="ix-strip" id="ixStrip" role="listbox" data-i18n-aria="ix.strip"></div>
+      </section>
+    </div>
     <section class="ix-card" id="ixResultsCard" aria-labelledby="ixResH" hidden>
-      <div class="ix-head"><h3 id="ixResH"><span class="step">3</span><span data-i18n="ix.results"></span>
+      <div class="ix-head"><h3 id="ixResH"><span data-i18n="ix.results"></span>
         <span class="muted small" id="ixResultsInfo"></span></h3>
         <div class="ix-row"><button id="ixZip" data-i18n="ix.zip"></button><button id="ixDir" class="plain" data-i18n="ix.dir" hidden></button></div>
       </div>
@@ -1861,10 +1829,8 @@ window.PE = window.PE || {};
       "range.outOfBounds": "「{detail}」超出頁數範圍",
       "out.empty": "目前沒有任何頁面", "out.noSelection": "請先選取要抽出的頁面", "out.noCuts": "還沒有剪開的位置：在兩頁之間點一下就能剪開",
       "img.tooLarge": "圖片太大，瀏覽器無法產生，請降低解析度",
-      "ix.png": "PNG（無損）", "ix.lossless": "無損", "ix.rank0": "看得出差異", "ix.rank1": "細看可見", "ix.rank2": "看不出差異",
-      "ix.baseline": "基準", "ix.notWorse": "不輸基準", "ix.paren": "（{x}）", "ix.tiny": "誤差極小", "ix.small": "誤差小",
-      "ix.sameAsBase": "跟 JPG 95% 一樣好", "ix.belowBase": "比 JPG 95% 少 {gap} dB", "ix.butAbs": "，但分數本身 ≥ {min} dB，{note}",
-      "ix.downgraded": "{why}，但更高品質已判為{rank}，比照",
+      "ix.lossless": "無損", 
+      
       "err.generic": "發生未預期的錯誤（{detail}）",
       "page.n": "第 {n} 頁", "tip.preview": "放大預覽", "tip.rotL1": "向左轉", "tip.rotR1": "向右轉", "tip.delete1": "刪除這一頁",
       "tip.selectFile": "點一下選取這個檔案的所有頁面",
@@ -1904,79 +1870,49 @@ window.PE = window.PE || {};
       "compress.warning": "壓縮會把每一頁轉成圖片：畫質會下降，文字也無法再選取或搜尋。原始檔案不受影響。",
       "ex.go": "輸出", "ex.busy": "正在產生 PDF…", "ex.busyFile": "正在產生 {name}（{i}/{n}）…",
       "ex.doneOne": "已輸出「{name}」", "ex.doneMany": "已輸出 {n} 個檔案", "ex.failed": "輸出失敗：{msg}",
-      "ix.title": "轉成圖片", "ix.close": "關閉", "ix.settings": "輸出設定", "ix.reset": "恢復預設",
-      "ix.resetDone": "已恢復預設：{label}", "ix.restored": "沿用上次的設定：{label}（按「恢復預設」改回建議設定）",
+      "ix.mode": "格式", "ix.mode.jpgTip": "全部存成 JPG：彩色和照片最小", "ix.mode.pngTip": "全部存成 PNG：無損，彩色頁很大", "ix.mode.mix": "混用", "ix.mode.mixTip": "黑白頁存 PNG、其他存 JPG：最小，但副檔名不一致", "ix.custom": "自訂", "ix.dpi.auto": "自動（依原圖）", "ix.dpi.orig": "跟原圖一樣", "ix.levels": "畫質等級", "ix.lv.orig": "原畫質", "ix.lv.orig.tip": "原圖的解析度，挑看不出差異又最小的壓縮", "ix.lv.smaller": "較小", "ix.lv.smaller.tip": "最多 200 DPI：放大看得出來", "ix.lv.smallest": "最小", "ix.lv.smallest.tip": "最多 150 DPI：看得出來，適合在螢幕上看", "ix.lv.clear": "清楚", "ix.lv.clear.tip": "所選的解析度，壓縮看不出差異", "ix.lv.min": "最小", "ix.lv.min.tip": "所選的解析度，壓縮放大看得出來", "ix.lv.png": "PNG", "ix.lv.png.tip": "所選的解析度，無損", "ix.grade2": "看不出差異", "ix.grade1": "放大看得出來", "ix.grade0": "看得出來", "ix.base.pre": "原始", "ix.base.post": "= 100%", "ix.base.tip": "這些頁存成 PDF 的大小，每個等級都跟它比", "ix.rotCount": "（{n} 頁）", "ix.tiles": "畫質比較", "ix.zoom": "放大", "ix.tiles.hint": "拖曳移動 · 按住看原圖", "ix.strip": "頁面", "ix.tile.ref": "原圖", "ix.tile.bw": "PNG 黑白", "ix.tiles.hold": "按住看原圖", "ix.tile.wait": "準備中…", "ix.about": "約 {size}", "ix.est.done": "估算完成（{n} 頁，{secs} 秒）", "ix.est.sampled": "抽樣估算 {n}/{all} 頁（{secs} 秒），大小是大約", "ix.est.someFailed": "估算完成，但第 {pages} 頁無法估算（轉換時再試）", "ix.est.stopped": "已停止估算", "ix.convertSize": "轉換 · {size}", "ix.origJpg": "原圖 JPG", "ix.meta.one": "{n} 張 {ext}", "ix.meta.mixed": "{a} 張 JPG、{b} 張 PNG", "ix.meta.pct": "原始的 {pct}%",
+      "ix.title": "轉成圖片", "ix.close": "關閉", 
       "ix.scope": "範圍", "ix.scope.all": "全部 {n} 頁", "ix.scope.sel": "選取的 {n} 頁", "ix.scope.selNone": "選取的頁面（目前沒有選取）",
       "ix.scope.pages": "頁碼", "ix.pagesPh": "例如 1-3, 5",
-      "ix.fmt": "格式", "ix.fmt.orig": "原始影像優先（建議）", "ix.fmt.auto": "PNG/JPG 自動",
-      "ix.dpi": "解析度", "ix.dpiOther": "其餘頁解析度", "ix.dpi.150": "150 DPI · 一般",
-      "ix.dpi.200": "200 DPI · 清晰", "ix.dpi.300": "300 DPI · 列印", "ix.q": "JPG 品質", "ix.qOther": "其餘頁 JPG 品質",
-      "ix.color": "色彩", "ix.color.rgb": "彩色", "ix.color.gray": "灰階",
-      "ix.bw": "黑白掃描頁存成黑白 PNG", "ix.bwTip": "掃描器用黑白模式掃的頁面，用原本的解析度存成黑白 PNG：無損，而且比 JPG 小很多",
-      "ix.base.head": "原始：這 {n} 頁存成 PDF 共 {size}", "ix.base.dpi": "掃描 {dpi}", "ix.base.jpg": "JPG {n} 頁（{size}）",
-      "ix.base.bw": "黑白 {n} 頁（{size}）", "ix.base.other": "其他 {n} 頁",
-      "ix.est.title": "選擇大小與畫質", "ix.est.stop": "停止估算", "ix.est.running": "估算中…（第 {i}/{n} 頁）", "ix.adv": "進階比較", "ix.opt.orig": "原圖優先", "ix.opt.rec": "建議", "ix.opt.small": "檔案較小", "ix.opt.sharp": "最清楚", "ix.opt.bw": "全部是黑白頁", "ix.opt.bwSpec": "存成黑白 PNG，原始解析度", "ix.opt.bwNote": "（黑白頁 PNG）", "ix.opt.origPart": "{n} 頁原圖", "ix.opt.bwPart": "{n} 頁黑白 PNG", "ix.opt.restPart": "其餘 {n} 頁 {dpi} DPI · PNG/JPG {q}%", "ix.opt.sep": "、", "ix.opt.pct": "比原始 {pct}", "ix.opt.same": "跟原始差不多", "ix.opt.origQ": "原圖無損，其餘{rest}", "ix.opt.cur": "目前",
-      "ix.advBase": "原始（這些頁存成 PDF）：{size}；每格滑鼠停留可看比原始多或少幾 %", "ix.vsOrig": "比原圖 {pct}",
-      "ix.cmp.origJpg": "原圖：JPG · {dpi} DPI · {size} · 可直接取出", "ix.cmp.origJpgEdited": "原圖：JPG · {dpi} DPI · {size} · 這頁有裁切或其他內容，會重新轉換",
-      "ix.cmp.origBw": "原圖：黑白 · {dpi} DPI · {size} · 會存成黑白 PNG {png}", "ix.cmp.origBwOff": "原圖：黑白 · {dpi} DPI · {size}",
-      "ix.cmp.origImg": "原圖：影像 · {dpi} DPI · {size}", "ix.cmp.origNone": "這頁不是單張掃描影像",
-      "ix.cmp.stale1": "這一頁或色彩設定已變更，以下結果可能不準，請重新比較。", "ix.cmp.legendSel": "藍框 = 在下方放大比對",
-      "ix.cmp.rule.bwH": "黑白頁", "ix.cmp.rule.bw": "掃描器用黑白模式掃的頁面（每點只有黑或白），用原本的解析度（最高 {max} DPI）存成黑白 PNG：無損，而且比 JPG 小很多。可在輸出設定關掉。",
-      "ix.rot": "旋轉過的 JPG 頁也直接取出原圖（加方向標記）", "ix.rotTip": "原圖不重新壓縮，只加上「顯示時要轉向」的標記：畫質無損，大小跟原圖一樣。瀏覽器、Windows 相片、手機、Word 都會自動轉正；少數舊軟體會顯示成沒轉的方向。", "ix.rotSome": "{n} 頁原圖加方向標記", "ix.base.rot": "{n} 頁 JPG 有旋轉，不能直接取出原圖，會重新轉換；勾選上方「旋轉過的 JPG 頁也直接取出原圖」可以保留原圖。", "ix.base.edited": "{n} 頁 JPG 有裁切或其他內容，會重新轉換。", "ix.cmp.origJpgRender": "原圖：JPG · {dpi} DPI · {size} · 會重新轉換", "ix.cmp.origJpgRot": "原圖：JPG · {dpi} DPI · {size} · 這頁有旋轉，勾選「旋轉過的 JPG 頁也直接取出原圖」才會直接取出", "ix.cmp.origJpgRotOn": "原圖：JPG · {dpi} DPI · {size} · 可直接取出（加方向標記）",
-      "ix.bwCount": "（{n} 頁）", "ix.bwPng": "黑白 PNG", "ix.bwSome": "{n} 頁黑白 PNG",
-      "ix.hint.png": "無損，但掃描檔會非常大（約 JPG 的 5–10 倍）", "ix.hint.auto": "每頁取 PNG 或 JPG 較小的",
-      "ix.hint.orig": "掃描頁直接取原圖、不重新壓縮；其餘頁面轉成 PNG 或 JPG（取較小的）",
-      "ix.hint.origTip": "原圖解析度超過所選解析度 {r} 倍時（例如 600 DPI 掃描），改用所選解析度轉換，避免檔案過大",
-      "ix.hint.srcDpi": "· 原檔解析度 {dpi}", "ix.hint.noSharper": "，設更高不會更清楚",
-      "ix.convert": "開始轉換", "ix.reconvert": "重新轉換", "ix.converting": "轉換中…", "ix.done": "✓ 已轉換", "ix.cancel": "取消",
+      "ix.dpi": "解析度", 
       
+      
+      "ix.est.stop": "停止估算", "ix.est.running": "估算中…（第 {i}/{n} 頁）", 
+      
+      
+      
+      "ix.rot": "旋轉過的 JPG 頁也直接取出原圖（加方向標記）", "ix.rotTip": "原圖不重新壓縮，只加上「顯示時要轉向」的標記：畫質無損，大小跟原圖一樣。瀏覽器、Windows 相片、手機、Word 都會自動轉正；少數舊軟體會顯示成沒轉的方向。", 
+      
+      
+      "ix.convert": "開始轉換", "ix.converting": "轉換中…", "ix.done": "✓ 已轉換", "ix.cancel": "取消",
       "ix.preparing": "準備頁面中…", "ix.progress": "轉換中…（{done}/{n} 頁）", "ix.cancelling": "正在取消，完成目前這一頁後停止…",
       "ix.cancelled": "已取消，只完成 {done}/{n} 頁", "ix.finished": "完成：轉了 {n} 頁（{secs} 秒），結果在下方",
       "ix.someFailed": "完成，但第 {pages} 頁轉換失敗（可再按一次轉換重試）", "ix.failed": "轉換失敗：{msg}",
-      "ix.origAll": "全部是原圖", "ix.origSome": "原圖 {a} 張、轉換 {b} 張", "ix.clamped": "頁面過大，已自動降低解析度",
+      "ix.clamped": "頁面過大，已自動降低解析度",
       "ix.results": "結果", "ix.resultsInfo": "共 {n} 張 · {size}", "ix.zip": "全部下載（ZIP）", "ix.dir": "存到資料夾…",
       "ix.zipping": "打包 ZIP 中…", "ix.zipped": "已下載 {name}（{size}）", "ix.saving": "儲存中… {i}/{n}",
       "ix.saved": "已存 {n} 張圖片到資料夾「{dir}」", "ix.saveFailed": "儲存失敗：{msg}",
-      "ix.stale": "頁面、範圍或設定已經改過，下面是之前的結果。按「重新轉換」更新。",
-      "ix.page": "第 {n} 頁", "ix.pageFailed": "第 {n} 頁轉換失敗", "ix.orig": "原圖", "ix.origLong": "原始 JPG（約 {dpi} DPI）",
+      "ix.stale": "頁面、範圍或設定已經改過，下面是之前的結果。再按一次轉換更新。",
+      "ix.page": "第 {n} 頁", "ix.pageFailed": "第 {n} 頁轉換失敗", 
       "ix.download": "下載", "ix.showAll": "顯示全部 {n} 頁", "ix.zoomHint": "點擊放大", "ix.prev": "上一張", "ix.next": "下一張",
-      "ix.lbl.orig": "原始影像優先（其餘 {dpi} DPI · PNG 或 JPG {q}%）", "ix.lbl.png": "PNG · {dpi} DPI",
-      "ix.lbl.jpg": "JPG {q}% · {dpi} DPI", "ix.lbl.auto": "PNG/JPG 自動（JPG {q}%）· {dpi} DPI", "ix.lbl.gray": " · 灰階",
-      "ix.cmp.tabSingle": "單頁細看",
-      "ix.cmp.fullTest": "測試全部頁面（較慢）", 
       
       
-      "ix.cmp.noPages": "範圍內沒有頁面", "ix.cmp.testing": "測試中… {i}/{n}（第 {page} 頁 · {dpi} DPI）", "ix.cmp.cancelled": "已取消比較。",
-      "ix.cmp.cancelling": "正在取消，等目前的頁面完成…", "ix.cmp.allFailed": "比較失敗：所有頁面都無法測試（{first}）", "ix.cmp.failed": "比較失敗：{msg}",
-      "ix.cmp.doneSome": "估算完成（{secs} 秒），但 {n} 項無法測試：{list}。", "ix.cmp.badPages": "為了公平比較，這 {n} 頁在所有解析度都不列入。",
-      "ix.cmp.doneSampled": "估算完成（抽樣 {tested}/{all} 頁，{secs} 秒）", "ix.cmp.done": "估算完成（{n} 頁，{secs} 秒）",
-      "ix.cmp.failLabel": "第 {page} 頁（{dpi} DPI）", 
-      
-      "ix.cmp.rec": "★ 建議", 
       
       
-      "ix.cmp.useThis": "用這個轉換",
-      "ix.cmp.about": "約 {size}", "ix.cmp.total": "共 {size}", 
       
       
-      "ix.cmp.table": "詳細比較表", "ix.cmp.cur": "（目前）", "ix.cmp.tag": "建議", "ix.cmp.worstTip": "最低分的一頁：{db}",
-      "ix.cmp.legend.batch": "每格：全部頁面總大小 · 最差那頁的判定 · 點格子看各來源檔明細",
-      "ix.cmp.bdTitle": "各來源檔案明細：{dpi} DPI · {label}（{total}）", "ix.cmp.useSpec": "用這個規格轉換全部",
-      "ix.cmp.bd.file": "來源檔案", "ix.cmp.bd.pages": "頁數", "ix.cmp.bd.pagesSampled": "測試／總頁數", "ix.cmp.bd.size": "大小", "ix.cmp.bd.worst": "最差那頁",
-      "ix.cmp.bd.na": "此解析度無法測試", "ix.cmp.bd.worstPage": "第 {page} 頁：{reason}", "ix.cmp.bd.look": "細看這頁", "ix.cmp.bd.lookTip": "在下方「單頁細看」比較這一頁",
-      "ix.cmp.blank": "空白頁", "ix.cmp.removed": "（已移除）",
-      "ix.cmp.page": "頁碼", "ix.cmp.compareBtn": "開始比較", "ix.cmp.singleHint": "9 種格式 × 3 種解析度，可放大比對",
-      "ix.cmp.testingDpi": "測試 {dpi} DPI…", "ix.cmp.singleDone": "比較完成：第 {page} 頁{gray}", "ix.cmp.grayNote": "（灰階）",
-      "ix.cmp.cellSmall": "整份約 {size}", "ix.cmp.legend.single": "每格：本頁大小 · 比原圖多或少幾 %（沒有原圖時寫畫質）· 滑鼠停留看 dB 與整份預估 · 點格子加入放大比對",
-      "ix.cmp.recPng": "本頁 {dpi} DPI 建議 PNG：無損且最小。", "ix.cmp.recJpg": "本頁 {dpi} DPI 建議 {label}（PNG 的 {pct}%）", "ix.cmp.applyConvert": "套用並轉換",
-      "ix.cmp.ovHint": "點擊或拖曳縮圖選擇放大位置", "ix.cmp.zoom": "放大", "ix.cmp.mode": "顯示", "ix.cmp.mode.img": "原圖", "ix.cmp.mode.diff": "差異（×10）",
-      "ix.cmp.zoomHint": "1× = 300 DPI 的 1 像素對應螢幕 1 像素", "ix.cmp.cropsEmpty": "點上方表格的格子加入比較", "ix.cmp.use": "用這個", "ix.cmp.remove": "移除",
-      "ix.cmp.howTitle": "怎麼判斷的？", "ix.cmp.colon": "：",
-      "ix.cmp.rule.qualityH": "畫質", "ix.cmp.rule.quality": "每頁跟自己的 JPG 95% 比，看少了幾 dB（掃描雜訊多的頁面分數本來就低，所以只看差距）。",
-      "ix.cmp.rule.colorH": "顏色", "ix.cmp.rule.color": "綠＝看不出差異（比基準少 ≤ {hiGap} dB）；黃＝細看可見（少 ≤ {midGap} dB）；紅＝看得出差異（少更多）。例外：分數本身 ≥ {hiAbs} dB 算綠、≥ {midAbs} dB 至少算黃（白底文字頁誤差本來就極小）。PNG 無損一律綠；較低品質不會判得比較高品質好。",
-      "ix.cmp.rule.recH": "建議", "ix.cmp.rule.rec": "綠色中最小的；若畫質更高的綠色選項只大不到 {slack}%，改選畫質高的。",
-      "ix.cmp.rule.sizeH": "大小", "ix.cmp.rule.size": "所有頁面實際轉出來的總和；超過 {max} 頁時抽樣估算（標「約」）。",
-      "ix.cmp.rule.origH": "原圖", "ix.cmp.rule.orig": "只在確定跟頁面完全一樣時直接取出，其他頁面照常轉換。",
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
       "hint.selectFirst": "請先點選頁面，或按「全選」。", "crop.pendingQ": "剛剛框選的裁切範圍還沒套用，要套用到這一頁嗎？",
       "crop.apply": "套用", "crop.discard": "放棄", "ex.more": "更多選項：版面、頁碼、浮水印、密碼、壓縮", "wm.empty": "請輸入浮水印文字。",
       "import.empty": "「{name}」是空的檔案（0 位元組），沒有加入。",
@@ -2025,10 +1961,8 @@ window.PE = window.PE || {};
       "range.outOfBounds": "“{detail}” is outside the page count",
       "out.empty": "There are no pages yet", "out.noSelection": "Select the pages to extract first", "out.noCuts": "No splits yet: click between two pages to split there",
       "img.tooLarge": "The image is too large for the browser. Lower the resolution.",
-      "ix.png": "PNG (lossless)", "ix.lossless": "Lossless", "ix.rank0": "Visible difference", "ix.rank1": "Visible up close", "ix.rank2": "No visible difference",
-      "ix.baseline": "Baseline", "ix.notWorse": "As good as baseline", "ix.paren": " ({x})", "ix.tiny": "tiny error", "ix.small": "small error",
-      "ix.sameAsBase": "as good as JPG 95%", "ix.belowBase": "{gap} dB below JPG 95%", "ix.butAbs": ", but the score itself is ≥ {min} dB ({note})",
-      "ix.downgraded": "{why}; a higher quality was already rated “{rank}”, so this one is too",
+      "ix.lossless": "Lossless", 
+      
       "err.generic": "Something unexpected went wrong ({detail})",
       "page.n": "page {n}", "tip.preview": "Preview", "tip.rotL1": "Rotate left", "tip.rotR1": "Rotate right", "tip.delete1": "Delete this page",
       "tip.selectFile": "Click to select all pages of this file",
@@ -2068,79 +2002,49 @@ window.PE = window.PE || {};
       "compress.warning": "Reducing size turns every page into a picture: quality drops and text can no longer be selected or searched. Your original files are not changed.",
       "ex.go": "Save", "ex.busy": "Creating PDF…", "ex.busyFile": "Creating {name} ({i}/{n})…",
       "ex.doneOne": "Saved “{name}”", "ex.doneMany": "Saved {n} files", "ex.failed": "Couldn't save: {msg}",
-      "ix.title": "Convert to images", "ix.close": "Close", "ix.settings": "Settings", "ix.reset": "Restore defaults",
-      "ix.resetDone": "Defaults restored: {label}", "ix.restored": "Using your last settings: {label} (Restore defaults goes back to the recommended ones)",
+      "ix.mode": "Format", "ix.mode.jpgTip": "Every page as JPG: smallest for colour and photos", "ix.mode.pngTip": "Every page as PNG: lossless, colour pages are big", "ix.mode.mix": "Mixed", "ix.mode.mixTip": "Black-and-white pages as PNG, the rest as JPG: smallest, but the file types differ", "ix.custom": "Custom", "ix.dpi.auto": "Automatic (from the original)", "ix.dpi.orig": "Same as the original", "ix.levels": "Quality levels", "ix.lv.orig": "Original quality", "ix.lv.orig.tip": "The original resolution, with the smallest compression that looks the same", "ix.lv.smaller": "Smaller", "ix.lv.smaller.tip": "At most 200 DPI: visible up close", "ix.lv.smallest": "Smallest", "ix.lv.smallest.tip": "At most 150 DPI: visible, fine on screen", "ix.lv.clear": "Clear", "ix.lv.clear.tip": "The chosen resolution, compression that looks the same", "ix.lv.min": "Smallest", "ix.lv.min.tip": "The chosen resolution, compression visible up close", "ix.lv.png": "PNG", "ix.lv.png.tip": "The chosen resolution, lossless", "ix.grade2": "looks the same", "ix.grade1": "visible up close", "ix.grade0": "visible", "ix.base.pre": "Original", "ix.base.post": "= 100%", "ix.base.tip": "These pages saved as a PDF; every level is compared with it", "ix.rotCount": "({n} pages)", "ix.tiles": "Quality comparison", "ix.zoom": "Zoom", "ix.tiles.hint": "Drag to move · hold to see the original", "ix.strip": "Pages", "ix.tile.ref": "Original", "ix.tile.bw": "B&W PNG", "ix.tiles.hold": "Hold to see the original", "ix.tile.wait": "Preparing…", "ix.about": "about {size}", "ix.est.done": "Estimate done ({n} pages, {secs} s)", "ix.est.sampled": "Estimated from {n} of {all} pages ({secs} s): sizes are approximate", "ix.est.someFailed": "Estimate done, but page {pages} could not be estimated (tried again when converting)", "ix.est.stopped": "Estimate stopped", "ix.convertSize": "Convert · {size}", "ix.origJpg": "Original JPG", "ix.meta.one": "{n} {ext}", "ix.meta.mixed": "{a} JPG, {b} PNG", "ix.meta.pct": "{pct}% of the original",
+      "ix.title": "Convert to images", "ix.close": "Close", 
       "ix.scope": "Pages", "ix.scope.all": "All {n} pages", "ix.scope.sel": { one: "The selected page", other: "The {n} selected pages" },
       "ix.scope.selNone": "Selected pages (none selected)", "ix.scope.pages": "Page numbers", "ix.pagesPh": "e.g. 1-3, 5",
-      "ix.fmt": "Format", "ix.fmt.orig": "Original image first (recommended)", "ix.fmt.auto": "PNG or JPG, whichever is smaller",
-      "ix.dpi": "Resolution", "ix.dpiOther": "Resolution for other pages", "ix.dpi.150": "150 DPI · normal",
-      "ix.dpi.200": "200 DPI · sharp", "ix.dpi.300": "300 DPI · print", "ix.q": "JPG quality", "ix.qOther": "JPG quality for other pages",
-      "ix.color": "Colour", "ix.color.rgb": "Colour", "ix.color.gray": "Grayscale",
-      "ix.bw": "Save black-and-white scan pages as black-and-white PNG", "ix.bwTip": "Pages the scanner saved in black-and-white mode are kept at their own resolution as black-and-white PNG: lossless, and much smaller than JPG",
-      "ix.base.head": "Original: these {n} pages as a PDF are {size}", "ix.base.dpi": "scanned at {dpi}", "ix.base.jpg": "JPG {n} pages ({size})",
-      "ix.base.bw": "black-and-white {n} pages ({size})", "ix.base.other": "other {n} pages",
-      "ix.est.title": "Choose size and quality", "ix.est.stop": "Stop estimating", "ix.est.running": "Estimating… (page {i} of {n})", "ix.adv": "Advanced comparison", "ix.opt.orig": "Original first", "ix.opt.rec": "Suggested", "ix.opt.small": "Smaller", "ix.opt.sharp": "Sharpest", "ix.opt.bw": "All black-and-white", "ix.opt.bwSpec": "Black-and-white PNG at the original resolution", "ix.opt.bwNote": " (B&W pages as PNG)", "ix.opt.origPart": "{n} original", "ix.opt.bwPart": "{n} B&W PNG", "ix.opt.restPart": "other {n} at {dpi} DPI · PNG or JPG {q}%", "ix.opt.sep": ", ", "ix.opt.pct": "{pct} vs original", "ix.opt.same": "about the same as the original", "ix.opt.origQ": "originals lossless, others: {rest}", "ix.opt.cur": "current",
-      "ix.advBase": "Original (these pages as a PDF): {size}; hover a cell to see how much bigger or smaller it is", "ix.vsOrig": "{pct} vs original",
-      "ix.cmp.origJpg": "Original: JPG · {dpi} DPI · {size} · handed out as is", "ix.cmp.origJpgEdited": "Original: JPG · {dpi} DPI · {size} · the page is cropped or holds other content, so it is converted",
-      "ix.cmp.origBw": "Original: black-and-white · {dpi} DPI · {size} · saved as black-and-white PNG {png}", "ix.cmp.origBwOff": "Original: black-and-white · {dpi} DPI · {size}",
-      "ix.cmp.origImg": "Original: image · {dpi} DPI · {size}", "ix.cmp.origNone": "This page isn't a single scanned image",
-      "ix.cmp.stale1": "This page or the colour setting changed; the results below may be off. Compare again.", "ix.cmp.legendSel": "Blue outline = shown zoomed below",
-      "ix.cmp.rule.bwH": "Black-and-white pages", "ix.cmp.rule.bw": "Pages the scanner saved in black-and-white mode (every dot black or white) are saved at their own resolution (up to {max} DPI) as black-and-white PNG: lossless, and much smaller than JPG. It can be turned off in the output settings.",
-      "ix.rot": "Hand out rotated JPG pages as originals too (with an orientation tag)", "ix.rotTip": "The original is not recompressed; only a “turn when shown” tag is added: lossless and the same size. Browsers, Windows Photos, phones and Word turn it upright; a few older programs show it unturned.", "ix.rotSome": "{n} originals with an orientation tag", "ix.base.rot": "{n} JPG pages are rotated, so their originals can’t be handed out as is and they are converted; tick “Hand out rotated JPG pages as originals too” above to keep the originals.", "ix.base.edited": "{n} JPG pages are cropped or hold other content, so they are converted.", "ix.cmp.origJpgRender": "Original: JPG · {dpi} DPI · {size} · converted", "ix.cmp.origJpgRot": "Original: JPG · {dpi} DPI · {size} · the page is rotated; tick “Hand out rotated JPG pages as originals too” to hand it out as is", "ix.cmp.origJpgRotOn": "Original: JPG · {dpi} DPI · {size} · handed out as is, with an orientation tag",
-      "ix.bwCount": "({n} pages)", "ix.bwPng": "B&W PNG", "ix.bwSome": "{n} B&W PNG pages",
-      "ix.hint.png": "Lossless, but scans get very large (about 5–10× JPG)", "ix.hint.auto": "Each page uses whichever of PNG and JPG is smaller",
-      "ix.hint.orig": "Scanned pages keep their original image, not recompressed; other pages become PNG or JPG (whichever is smaller)",
-      "ix.hint.origTip": "An original more than {r}× the chosen resolution (e.g. a 600 DPI scan) is converted at the chosen resolution instead, to keep files reasonable",
-      "ix.hint.srcDpi": "· Original scan resolution {dpi}", "ix.hint.noSharper": "; a higher setting won't be sharper",
-      "ix.convert": "Convert", "ix.reconvert": "Convert again", "ix.converting": "Converting…", "ix.done": "✓ Converted", "ix.cancel": "Cancel",
+      "ix.dpi": "Resolution", 
       
+      
+      "ix.est.stop": "Stop estimating", "ix.est.running": "Estimating… (page {i} of {n})", 
+      
+      
+      
+      "ix.rot": "Hand out rotated JPG pages as originals too (with an orientation tag)", "ix.rotTip": "The original is not recompressed; only a “turn when shown” tag is added: lossless and the same size. Browsers, Windows Photos, phones and Word turn it upright; a few older programs show it unturned.", 
+      
+      
+      "ix.convert": "Convert", "ix.converting": "Converting…", "ix.done": "✓ Converted", "ix.cancel": "Cancel",
       "ix.preparing": "Preparing pages…", "ix.progress": "Converting… ({done}/{n} pages)", "ix.cancelling": "Cancelling after the current page…",
       "ix.cancelled": "Cancelled: {done}/{n} pages done", "ix.finished": "Done: {n} pages in {secs} s. The images are below.",
       "ix.someFailed": "Done, but page {pages} failed (convert again to retry)", "ix.failed": "Conversion failed: {msg}",
-      "ix.origAll": "all original images", "ix.origSome": "{a} original, {b} converted", "ix.clamped": "some pages were too large, so their resolution was lowered",
+      "ix.clamped": "some pages were too large, so their resolution was lowered",
       "ix.results": "Results", "ix.resultsInfo": "{n} images · {size}", "ix.zip": "Download all (ZIP)", "ix.dir": "Save to folder…",
       "ix.zipping": "Packing ZIP…", "ix.zipped": "Downloaded {name} ({size})", "ix.saving": "Saving… {i}/{n}",
       "ix.saved": "Saved {n} images to “{dir}”", "ix.saveFailed": "Saving failed: {msg}",
-      "ix.stale": "The pages, range or settings have changed; these are the earlier results. Choose Convert again to update them.",
-      "ix.page": "Page {n}", "ix.pageFailed": "Page {n} failed", "ix.orig": "Original", "ix.origLong": "original JPG (about {dpi} DPI)",
+      "ix.stale": "The pages, range or settings have changed; these are the earlier results. Convert again to update them.",
+      "ix.page": "Page {n}", "ix.pageFailed": "Page {n} failed", 
       "ix.download": "Download", "ix.showAll": "Show all {n} pages", "ix.zoomHint": "Click to enlarge", "ix.prev": "Previous", "ix.next": "Next",
-      "ix.lbl.orig": "Original image first (others {dpi} DPI · PNG or JPG {q}%)", "ix.lbl.png": "PNG · {dpi} DPI",
-      "ix.lbl.jpg": "JPG {q}% · {dpi} DPI", "ix.lbl.auto": "PNG or JPG (JPG {q}%) · {dpi} DPI", "ix.lbl.gray": " · grayscale",
-      "ix.cmp.tabSingle": "One page up close",
-      "ix.cmp.fullTest": "Test every page (slower)", 
       
       
-      "ix.cmp.noPages": "No pages in this range", "ix.cmp.testing": "Testing… {i}/{n} (page {page} · {dpi} DPI)", "ix.cmp.cancelled": "Comparison cancelled.",
-      "ix.cmp.cancelling": "Cancelling after the current page…", "ix.cmp.allFailed": "Comparison failed: no page could be tested ({first})", "ix.cmp.failed": "Comparison failed: {msg}",
-      "ix.cmp.doneSome": "Estimate done ({secs} s), but {n} items couldn't be tested: {list}. ", "ix.cmp.badPages": "For a fair comparison, these {n} pages are left out at every resolution.",
-      "ix.cmp.doneSampled": "Estimate done (sampled {tested}/{all} pages, {secs} s)", "ix.cmp.done": "Estimate done ({n} pages, {secs} s)",
-      "ix.cmp.failLabel": "page {page} ({dpi} DPI)", 
-      
-      "ix.cmp.rec": "★ Suggested", 
       
       
-      "ix.cmp.useThis": "Convert with this",
-      "ix.cmp.about": "about {size}", "ix.cmp.total": "{size} in total", 
       
       
-      "ix.cmp.table": "Detailed comparison", "ix.cmp.cur": " (current)", "ix.cmp.tag": "Suggested", "ix.cmp.worstTip": "Lowest-scoring page: {db}",
-      "ix.cmp.legend.batch": "Each cell: total size of all pages · rating of the worst page · click a cell for the per-file breakdown",
-      "ix.cmp.bdTitle": "Per file: {dpi} DPI · {label} ({total})", "ix.cmp.useSpec": "Convert everything with this",
-      "ix.cmp.bd.file": "File", "ix.cmp.bd.pages": "Pages", "ix.cmp.bd.pagesSampled": "Tested / total", "ix.cmp.bd.size": "Size", "ix.cmp.bd.worst": "Worst page",
-      "ix.cmp.bd.na": "Couldn't be tested at this resolution", "ix.cmp.bd.worstPage": "page {page}: {reason}", "ix.cmp.bd.look": "Look closer", "ix.cmp.bd.lookTip": "Compare this page below, one page up close",
-      "ix.cmp.blank": "Blank pages", "ix.cmp.removed": "(removed)",
-      "ix.cmp.page": "Page", "ix.cmp.compareBtn": "Compare", "ix.cmp.singleHint": "9 formats × 3 resolutions, with zoomed side-by-side views",
-      "ix.cmp.testingDpi": "Testing {dpi} DPI…", "ix.cmp.singleDone": "Comparison done: page {page}{gray}", "ix.cmp.grayNote": " (grayscale)",
-      "ix.cmp.cellSmall": "all pages about {size}", "ix.cmp.legend.single": "Each cell: this page's size · % vs the original image (the rating when there is none) · hover for dB and the all-pages estimate · click a cell to add it to the zoomed views",
-      "ix.cmp.recPng": "At {dpi} DPI this page is best as PNG: lossless and smallest.", "ix.cmp.recJpg": "At {dpi} DPI this page is best as {label} ({pct}% of PNG)", "ix.cmp.applyConvert": "Apply and convert",
-      "ix.cmp.ovHint": "Click or drag on the thumbnail to choose the zoomed area", "ix.cmp.zoom": "Zoom", "ix.cmp.mode": "Show", "ix.cmp.mode.img": "Image", "ix.cmp.mode.diff": "Difference (×10)",
-      "ix.cmp.zoomHint": "1× = one 300 DPI pixel per screen pixel", "ix.cmp.cropsEmpty": "Click cells in the table above to compare them here", "ix.cmp.use": "Use this", "ix.cmp.remove": "Remove",
-      "ix.cmp.howTitle": "How is this judged?", "ix.cmp.colon": ": ",
-      "ix.cmp.rule.qualityH": "Quality", "ix.cmp.rule.quality": "each page is compared with its own JPG 95% and the dB lost is measured (noisy scans score low anyway, so only the gap counts).",
-      "ix.cmp.rule.colorH": "Colours", "ix.cmp.rule.color": "green = no visible difference (≤ {hiGap} dB below the baseline); yellow = visible up close (≤ {midGap} dB); red = visible (more). Exceptions: a score of ≥ {hiAbs} dB counts as green and ≥ {midAbs} dB as at least yellow (text on white has tiny errors anyway). Lossless PNG is always green, and a lower quality is never rated better than a higher one.",
-      "ix.cmp.rule.recH": "Suggestion", "ix.cmp.rule.rec": "the smallest green option, unless a higher-quality green one is less than {slack}% bigger.",
-      "ix.cmp.rule.sizeH": "Size", "ix.cmp.rule.size": "the real total of all converted pages; above {max} pages it is estimated from a sample (marked “about”).",
-      "ix.cmp.rule.origH": "Originals", "ix.cmp.rule.orig": "used only when certain they match the page exactly; other pages are converted as usual.",
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
       "hint.selectFirst": "Select pages first, or click Select all.", "crop.pendingQ": "The crop you marked hasn't been applied. Apply it to this page?",
       "crop.apply": "Apply", "crop.discard": "Discard", "ex.more": "More options: layout, page numbers, watermark, password, size", "wm.empty": "Enter the watermark text.",
       "import.empty": "“{name}” is empty (0 bytes), so it wasn't added.",
@@ -3520,23 +3424,18 @@ window.PE = window.PE || {};
 "use strict";
 (() => {
   const PE = window.PE;
-  const t = (k, v) => PE.t(k, v);
 
   // ---------- constants (copied from the converter) ----------
-  const DPIS = [150, 200, 300];
   const BW_MAX_DPI = 600;   // black-and-white pages are saved at their own resolution, up to this
   const JPG_QS = [95, 90, 85, 80, 75, 70, 60, 50];
   const VARIANTS = [
-    { id: "png", get label() { return t("ix.png"); }, type: "image/png" },
-    ...JPG_QS.map(q => ({ id: "j" + q, label: `JPG ${q}%`, type: "image/jpeg", q: q / 100 })),
+    { id: "png", type: "image/png" },
+    ...JPG_QS.map(q => ({ id: "j" + q, type: "image/jpeg", q: q / 100 })),
   ];
-  // "Auto": per page, the smaller of PNG and JPG at that quality
-  const AUTO_VARIANTS = JPG_QS.map(q => ({ id: "a" + q, label: `PNG/JPG ${q}%`, auto: true, q: q / 100 }));
   // Quality grades (2 = no visible difference, 1 = visible up close, 0 = visible).
   // Baseline = this page's JPG 95% score; a variant passes on the absolute score or on the gap.
   const GRADE = { hiAbs: 40, midAbs: 35, hiGap: 2, midGap: 4 };
   const BASE_ID = "j95";
-  const SIZE_SLACK = 0.05;   // prefer higher quality when it is less than 5% bigger
   const SAMPLE_MAX = 30;     // pages tested in "find best settings" before sampling
   const ORIG_MAX_RATIO = 2;  // originals more than this × the chosen dpi are rendered instead
   const POOL = Math.min(4, Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
@@ -3956,18 +3855,6 @@ onmessage = async e => {
       else if (fs.includes("/DCTDecode") && await this.pageJpeg(i)) kind = "jpg";
       return { name: "/" + names[0], kind, w, h, size: this.streamOf(e).length };
     }
-    // If page i holds one image: its resolution relative to the page (pixels ÷ inches), else 0
-    pageImageDpi(i, view) {
-      const pg = this.pages && this.pages[i];
-      const xo = this.resolve((this.resolve(pg && pg.res) || {}).XObject);
-      const refs = xo && typeof xo === "object" ? Object.values(xo) : [];
-      if (refs.length !== 1) return 0;
-      const d = this.resolve(refs[0]);
-      if (!d || d.Subtype !== "/Image") return 0;
-      const w = this.resolve(d.Width), h = this.resolve(d.Height);
-      const pw = Math.abs(view[2] - view[0]), ph = Math.abs(view[3] - view[1]);
-      return w > 0 && h > 0 && pw > 0 ? Math.max(w, h) / (Math.max(pw, ph) / 72) : 0;
-    }
     // Page i's drawing commands must draw only image `name` (invisible OCR text allowed) →
     // the matrix it is drawn with, or null
     async imageMatrix(i, name) {
@@ -4130,12 +4017,13 @@ onmessage = async e => {
     } catch (err) { console.warn(`page ${n}: original image not extractable`, err); return null; }
   }
 
-  // What page n of a prepared PDF holds → {kind: "jpg"|"bw"|"other"|"none", dpi, size, bw, rot, fits}.
+  // What page n of a prepared PDF holds → {kind: "jpg"|"bw"|"other"|"none", dpi, size, bw, rot, fits, alone}.
   // bw: a black-and-white image and nothing else drawn (invisible OCR text allowed); rotation and
   // crop don't matter, the page is rendered. dpi comes from the size the image is drawn at.
-  // rot: the page is turned; fits: the image alone covers the page exactly (what an original needs)
+  // rot: the page is turned; fits: the image alone covers the page exactly (what an original needs);
+  // alone: nothing but the image is drawn (a scan, maybe cropped), so its resolution is the page's
   async function pageInfo(mini, pdf, n) {
-    const none = { kind: "none", dpi: 0, size: 0, bw: false, rot: false, fits: false };
+    const none = { kind: "none", dpi: 0, size: 0, bw: false, rot: false, fits: false, alone: false };
     if (!mini) return none;
     try {
       const img = await mini.pageImage(n - 1);
@@ -4147,7 +4035,7 @@ onmessage = async e => {
         const wpt = Math.hypot(m[0], m[1]), hpt = Math.hypot(m[2], m[3]);
         if (wpt > 0 && hpt > 0) dpi = Math.max(img.w / (wpt / 72), img.h / (hpt / 72));
       }
-      return { kind: img.kind, dpi, size: img.size, bw: img.kind === "bw" && !!m, rot: !!(page.rotate % 360), fits: !!m && coversPage(m, v) };
+      return { kind: img.kind, dpi, size: img.size, bw: img.kind === "bw" && !!m, rot: !!(page.rotate % 360), fits: !!m && coversPage(m, v), alone: !!m };
     } catch (err) { console.warn(`page ${n}: not analysed`, err); return none; }
   }
   // Every page of a prepared PDF → {pdfSize, pages: [pageInfo]}
@@ -4160,15 +4048,6 @@ onmessage = async e => {
     } finally { pdf.destroy(); }
   }
 
-  // Resolution of each listed page's only image relative to its w×h pt box (0 if it isn't one
-  // image), for the "original scan resolution" hint. Parses the file once and keeps nothing:
-  // a parsed file holds a full string copy of it.
-  async function imageDpis(bytes, pages) {
-    let mini = null;
-    try { mini = await MiniPdf.open(bytes); } catch { /* unreadable: no hint */ }
-    return pages.map(p => { try { return mini ? mini.pageImageDpi(p.index, [0, 0, p.w, p.h]) : 0; } catch { return 0; } });
-  }
-
   // ---------- grading (copied) ----------
   function gradeRank(p, base) {
     if (p === Infinity) return 2;
@@ -4179,28 +4058,6 @@ onmessage = async e => {
   }
   // Baseline: JPG 95%, not 100% (browsers' 100% still subsamples colour and mostly spends bytes on noise)
   const jpgBase = byId => byId[BASE_ID].psnr;
-  const rankText = (p, rank) => (p === Infinity ? t("ix.lossless") : t("ix.rank" + rank));
-  // note when the gap is over the limit but the absolute score passes
-  function absNote(p, base) {
-    const gap = base - p;
-    if (gap > GRADE.hiGap && p >= GRADE.hiAbs) return "tiny";
-    if (gap > GRADE.midGap && p >= GRADE.midAbs) return "small";
-    return "";
-  }
-  // short text in a table cell: dB below the baseline (absolute scores vary by page)
-  function lossText(p, base, id) {
-    if (p === Infinity) return t("ix.lossless");
-    if (id === BASE_ID) return t("ix.baseline");
-    const gap = base - p, note = absNote(p, base) === "tiny" ? t("ix.paren", { x: t("ix.tiny") }) : "";
-    return (gap < 0.05 ? t("ix.notWorse") : `−${gap.toFixed(1)} dB`) + note;
-  }
-  // Recommendation: the smallest passing option, unless a higher-quality passing one is < 5% bigger
-  const qualityScore = v => (v.id === "png" ? 1000 : v.q * 100 + (v.auto ? 0.5 : 0));
-  function pickRec(cands) {   // cands: [{k, v, size, ok}]; PNG always passes, so at least one does
-    const ok = cands.filter(c => c.ok);
-    const min = Math.min(...ok.map(c => c.size));
-    return ok.filter(c => c.size <= min * (1 + SIZE_SLACK)).sort((a, b) => qualityScore(b.v) - qualityScore(a.v))[0].k;
-  }
   // grades of one page's JPG qualities, from high to low: they never go back up (scores can bump
   // near a scan's own quality, e.g. 70% above 75%; treated conservatively)
   function jpgRanks(byId, base) {
@@ -4215,7 +4072,8 @@ onmessage = async e => {
   // 200 and 150 DPI against 300 in every test page), whatever the JPG quality.
   const REF_DEFAULT = 300, REF_MIN = 72;
   function refDpi(info) {
-    const d = info && (info.kind === "jpg" || info.kind === "bw" || info.kind === "other") ? info.dpi : 0;
+    // a page that draws more than its one image (text, a logo on a letter) is not a scan: 300
+    const d = info && info.alone && (info.kind === "jpg" || info.kind === "bw" || info.kind === "other") ? info.dpi : 0;
     return d > 0 ? Math.max(REF_MIN, Math.min(BW_MAX_DPI, Math.round(d))) : REF_DEFAULT;
   }
   const resGrade = (dpi, D) => (dpi >= D - 0.5 ? 2 : dpi >= D * 2 / 3 - 0.5 ? 1 : 0);
@@ -4276,15 +4134,6 @@ onmessage = async e => {
   }
   const autoMode = infos => (infos.length && infos.every(i => i.bw) ? "png" : "jpg");
 
-  // why a cell got its colour (a grade may be lowered because a higher quality failed)
-  function gradeReason(p, base, rank = gradeRank(p, base)) {
-    if (p === Infinity) return t("ix.lossless");
-    const gap = base - p, note = absNote(p, base);
-    const why = (gap < 0.05 ? t("ix.sameAsBase") : t("ix.belowBase", { gap: gap.toFixed(1) })) +
-      (note ? t("ix.butAbs", { min: note === "tiny" ? GRADE.hiAbs : GRADE.midAbs, note: t("ix." + note) }) : "");
-    return rank < gradeRank(p, base) ? t("ix.downgraded", { why, rank: t("ix.rank" + rank) }) : why;
-  }
-  const fmtDb = p => (p === Infinity ? t("ix.lossless") : p.toFixed(1) + " dB");
 
   // Encode one canvas as all 9 variants → {variantId: {size, psnr, blob?}}
   async function measure(c, { keep = false, onStep } = {}) {
@@ -4384,12 +4233,12 @@ onmessage = async e => {
   }
 
   PE.imgx = {
-    DPIS, VARIANTS, AUTO_VARIANTS, GRADE, BASE_ID, SIZE_SLACK, SAMPLE_MAX, ORIG_MAX_RATIO, BW_MAX_DPI, JPG_QS,
+    VARIANTS, GRADE, BASE_ID, SAMPLE_MAX, ORIG_MAX_RATIO, BW_MAX_DPI, JPG_QS,
     encodeBw, bwDpi, pageInfo, analyze, withOrientation,
     refDpi, resGrade, levelDpis, pickPage, planLevels, autoMode, pickKey, measurePage,
     fmtSize, psnr, encodeVariants, renderPage, makeThumb, openOriginals, extractOriginal,
-    gradeRank, jpgBase, rankText, absNote, lossText, qualityScore, pickRec, jpgRanks, gradeReason, fmtDb, measure,
-    prepare, convert, pageName, imageDpis, startWorkers, workerOk: () => workerOk,
+    gradeRank, jpgBase, jpgRanks, measure,
+    prepare, convert, pageName, startWorkers, workerOk: () => workerOk,
   };
 })();
 
@@ -5148,33 +4997,32 @@ onmessage = async e => {
   const $ = PE.$, t = (k, v) => PE.i18n.t(k, v);
   const X = () => PE.imgx;
   const tk = (k, v) => () => t(k, v);   // translated when shown, with these values
-  const radio = name => (document.querySelector(`input[name=${name}]:checked`) || {}).value;
   const panel = () => $("imgPanel");
 
   // ---------- settings (remembered) ----------
+  // Only the resolution and the rotated-originals switch are remembered. The JPG/PNG/mixed mode and
+  // the quality level belong to the pages at hand and are chosen again for new pages.
   const KEY = "pe.imgx";
-  const DEFAULTS = { fmt: "orig", dpi: "200", q: "85", color: "rgb", bw: "1", rot: "0" };
-  const FIELDS = { fmt: "ixFmt", dpi: "ixDpi", q: "ixQ", color: "ixColor", bw: "ixBw", rot: "ixRot" };
+  const DEFAULTS = { dpi: "auto", rot: "0" };
+  const FIELDS = { dpi: "ixDpi", rot: "ixRot" };
   const getField = id => ($(id).type === "checkbox" ? ($(id).checked ? "1" : "0") : $(id).value);
   function applySettings(o) {
-    if (o.dpi === "100") o = { ...o, dpi: "150" };   // 100 DPI was removed
     for (const [k, id] of Object.entries(FIELDS)) {
-      const v = k in o ? o[k] : DEFAULTS[k];
+      const v = k in o ? String(o[k]) : DEFAULTS[k];
       if ($(id).type === "checkbox") { $(id).checked = v !== "0"; continue; }
       $(id).value = v;
-      if (!$(id).value) $(id).value = DEFAULTS[k];   // stored value no longer valid
+      if (!$(id).value) $(id).value = DEFAULTS[k];   // stored value no longer offered (e.g. round 7's "150" kept, "100" not)
     }
   }
   function saveSettings() {
     try { localStorage.setItem(KEY, JSON.stringify(rawSettings())); } catch { /* storage unavailable */ }
   }
   const rawSettings = () => Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, getField(id)]));
-  // what the engine takes
-  const settings = () => { const r = rawSettings(); return { fmt: r.fmt, dpi: +r.dpi, q: r.q / 100, gray: r.color === "gray", bw: r.bw === "1", rot: r.rot === "1" }; };
-  function settingsLabel(s = settings()) {
-    return t("ix.lbl." + s.fmt, { dpi: s.dpi, q: Math.round(s.q * 100) }) + (s.gray ? t("ix.lbl.gray") : "");
-  }
-  const isDefault = () => Object.entries(DEFAULTS).every(([k, v]) => getField(FIELDS[k]) === v);
+  // what the engine takes: dpi "auto" | number | "orig"
+  const settings = () => {
+    const r = rawSettings();
+    return { dpi: r.dpi === "auto" || r.dpi === "orig" ? r.dpi : +r.dpi, rot: r.rot === "1" };
+  };
 
   // ---------- scope ----------
   function pagesFromText(text, n) {
@@ -5186,7 +5034,7 @@ onmessage = async e => {
   }
   // → {items, numbers (wall page numbers), total, bad}
   function scope() {
-    const s = PE.app.state(), all = s.items, mode = radio("ixScope");
+    const s = PE.app.state(), all = s.items, mode = $("ixScope").value;
     let idx;
     if (mode === "sel") { const sel = new Set(s.sel); idx = all.map((it, i) => (sel.has(it.id) ? i : -1)).filter(i => i >= 0); }
     else if (mode === "pages") idx = pagesFromText($("ixPages").value, all.length);
@@ -5194,13 +5042,28 @@ onmessage = async e => {
     if (!idx) return { items: [], numbers: [], total: all.length, bad: true };
     return { items: idx.map(i => all[i]), numbers: idx.map(i => i + 1), total: all.length, bad: false };
   }
-  // results are "stale" when the pages (or their edits), the range or the settings changed
-  // (PNG never uses the JPG quality)
-  const jobKey = (sc, s) => JSON.stringify([sc.numbers, sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]), { ...s, q: s.fmt === "png" ? null : s.q, rot: s.fmt === "orig" && s.rot }]);
+  const itemSig = sc => sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]);
 
-  // ---------- state ----------
-  const S = { running: false, cancel: false, job: null, comparing: false };
-  // job = {key, base, settings, outputs: [], slots: Map(page → el), partial, meta}
+  // ---------- mode (JPG / PNG / mixed) and level ----------
+  // The user's mode lasts while the pages stay the same; otherwise the mode follows the pages
+  // (all black-and-white → PNG, else JPG).
+  const S = { running: false, cancel: false, job: null, comparing: false, mode: null, modeSig: null, level: "orig" };
+  const C = () => PE.imgxCompare;
+  function mode() {
+    const sig = C() ? C().prepSigOf(scope()) : null;
+    if (S.mode && S.modeSig !== sig) S.mode = null;   // other pages: the choice is over, even if they come back
+    return S.mode || (C() ? C().autoMode() : "jpg");
+  }
+  function setMode(m) { S.mode = m; S.modeSig = C().prepSigOf(scope()); update(); }
+  // the chosen level, or the first one shown when it is not among them (merged, or fixed resolution)
+  function level() {
+    const ids = C() ? C().levelIds(mode()) : [];
+    return ids.includes(S.level) ? S.level : ids[0] || S.level;
+  }
+  function setLevel(id) { S.level = id; update(); }
+
+  // results are "stale" when the pages (or their edits), the range, the mode, the level or the settings changed
+  const jobKey = sc => JSON.stringify([sc.numbers, itemSig(sc), mode(), level(), settings()]);
 
   // text, or a function giving it so it can be redone in another language
   function status(text, err = false) {
@@ -5214,64 +5077,24 @@ onmessage = async e => {
     if (f != null) el.firstElementChild.style.width = `${(Math.min(1, f) * 100).toFixed(1)}%`;
   }
 
-  // ---------- source resolution hint ----------
-  let hintToken = 0;
-  const dpiCache = new Map();   // "sourceId:index" → dpi (numbers only)
-  async function updateDpiHint(sc) {
-    const token = ++hintToken;
-    const pdfItems = sc.items.filter(it => it.src.type === "pdf");
-    const k = Math.min(pdfItems.length, 12), sample = [];
-    for (let i = 0; i < k; i++) sample.push(pdfItems[Math.floor((i + 0.5) * pdfItems.length / k)]);
-    // look up the missing pages, one parse per source
-    const missing = new Map();
-    for (const it of sample) {
-      const ck = `${it.src.sourceId}:${it.src.index}`;
-      if (dpiCache.has(ck)) continue;
-      if (!missing.has(it.src.sourceId)) missing.set(it.src.sourceId, []);
-      missing.get(it.src.sourceId).push(it.src.index);
-    }
-    for (const [sid, idx] of missing) {
-      const src = PE.sources.get(sid);
-      if (!src) continue;
-      const list = [...new Set(idx)].map(index => ({ index, w: src.pages[index].w, h: src.pages[index].h }));
-      const d = await X().imageDpis(src.bytes, list);
-      list.forEach((p, j) => dpiCache.set(`${sid}:${p.index}`, d[j]));
-      if (token !== hintToken) return;
-    }
-    const dpis = sample.map(it => dpiCache.get(`${it.src.sourceId}:${it.src.index}`)).filter(Boolean);
-    const el = $("ixDpiHint");
-    if (!dpis.length) { el.textContent = ""; return; }
-    const r5 = v => Math.round(v / 5) * 5, min = r5(Math.min(...dpis)), max = r5(Math.max(...dpis));
-    el.textContent = t("ix.hint.srcDpi", { dpi: min === max ? `${max} DPI` : `${min}–${max} DPI` }) +
-      (+$("ixDpi").value > max ? t("ix.hint.noSharper") : "");
-  }
-
   // ---------- UI state ----------
   function update() {
     if (!panel().open) return;
     const s = PE.app.state(), n = s.items.length, nSel = s.sel.length;
     $("ixScopeAll").textContent = t("ix.scope.all", { n });
     $("ixScopeSel").textContent = nSel ? t("ix.scope.sel", { n: nSel }) : t("ix.scope.selNone");
-    const selRadio = document.querySelector("input[name=ixScope][value=sel]");
-    selRadio.disabled = !nSel;
-    if (selRadio.checked && !nSel) document.querySelector("input[name=ixScope][value=all]").checked = true;
-    const sc = scope(), set = settings(), key = jobKey(sc, set), job = S.job, fresh = job && job.key === key;
-    $("ixPages").classList.toggle("invalid", radio("ixScope") === "pages" && sc.bad);
-    // format-dependent labels and hints
-    const orig = set.fmt === "orig";
-    $("ixQv").textContent = $("ixQ").value;
-    $("ixDpiText").textContent = t(orig ? "ix.dpiOther" : "ix.dpi");
-    $("ixQText").textContent = t(orig ? "ix.qOther" : "ix.q");
-    $("ixQLabel").classList.toggle("dim", set.fmt === "png");
-    $("ixFmtHint").textContent = set.fmt === "jpg" ? "" : t("ix.hint." + set.fmt);
-    $("ixFmtHint").title = orig ? t("ix.hint.origTip", { r: X().ORIG_MAX_RATIO }) : "";
-    updateDpiHint(sc);
-    // buttons
-    const b = $("ixConvert");
-    b.textContent = S.running ? t("ix.converting") : fresh && !job.partial ? t("ix.done") : job ? t("ix.reconvert") : t("ix.convert");
-    b.disabled = S.running || sc.bad || !sc.items.length || (fresh && !job.partial);   // an estimate gives way to it
+    $("ixScopeSel").disabled = !nSel;
+    if ($("ixScope").value === "sel" && !nSel) $("ixScope").value = "all";
+    $("ixPages").hidden = $("ixScope").value !== "pages";
+    const sc = scope(), key = jobKey(sc), job = S.job, fresh = job && job.key === key, m = mode();
+    $("ixPages").classList.toggle("invalid", $("ixScope").value === "pages" && sc.bad);
+    for (const b of $("ixMode").querySelectorAll("button")) b.setAttribute("aria-checked", String(b.dataset.mode === m));
+    // the convert button says what it makes
+    const b = $("ixConvert"), size = C() ? C().levelSize(level(), m) : null;
+    b.textContent = S.running ? t("ix.converting") : fresh && !job.partial ? t("ix.done")
+      : size ? t("ix.convertSize", { size }) : t("ix.convert");
+    b.disabled = S.running || sc.bad || !sc.items.length || (fresh && !job.partial);
     $("ixCancel").hidden = !S.running;
-    $("ixReset").disabled = S.running;
     // results
     $("ixResultsCard").hidden = !job;
     $("ixStale").hidden = !job || S.running || fresh;
@@ -5282,7 +5105,7 @@ onmessage = async e => {
     $("ixResults").classList.toggle("all", !many || !!job.showAll);
     $("ixShowAll").hidden = !many || !!job.showAll;
     if (many) $("ixShowAll").textContent = t("ix.showAll", { n: job.slots.size });
-    if (PE.imgxCompare) PE.imgxCompare.update(sc);
+    if (C()) C().update(sc);
   }
 
   // ---------- results ----------
@@ -5293,7 +5116,7 @@ onmessage = async e => {
     S.job = null;
     $("ixResults").replaceChildren();
   }
-  const kindLabel = o => (o.orig ? t("ix.orig") : o.bw ? t("ix.bwPng") : o.ext.toUpperCase());
+  const kindLabel = o => (o.orig ? t("ix.origJpg") : o.ext.toUpperCase()) + ` · ${o.dpi} DPI`;
   const outLabel = o => `${t("ix.page", { n: o.page })} · ${kindLabel(o)} · ${X().fmtSize(o.blob.size)}`;
   function fillSlot(job, o) {
     const slot = job.slots.get(o.page);
@@ -5334,11 +5157,13 @@ onmessage = async e => {
     slot.className = "ixthumb failed";
     slot.textContent = t("ix.pageFailed", { n: page });
   }
+  // "14 JPG · 4.65 MB · 102% of the original"
   function metaText(job) {
-    const n = job.outputs.length, oc = job.outputs.filter(o => o.orig).length;
-    const origNote = job.settings.fmt !== "orig" || !oc ? "" : " · " + (oc === n ? t("ix.origAll") : t("ix.origSome", { a: oc, b: n - oc }));
-    const bw = job.outputs.filter(o => o.bw).length, rot = job.outputs.filter(o => o.rotTag).length;
-    return settingsLabel(job.settings) + origNote + (rot ? " · " + t("ix.rotSome", { n: rot }) : "") + (bw ? " · " + t("ix.bwSome", { n: bw }) : "") + (job.clamped ? " · " + t("ix.clamped") : "");
+    const outs = job.outputs, size = outs.reduce((a, o) => a + o.blob.size, 0);
+    const jpg = outs.filter(o => o.ext === "jpg").length, png = outs.length - jpg;
+    const kinds = jpg && png ? t("ix.meta.mixed", { a: jpg, b: png }) : t("ix.meta.one", { n: outs.length, ext: jpg ? "JPG" : "PNG" });
+    const base = job.base100 ? t("ix.meta.pct", { pct: Math.round(size / job.base100 * 100) }) : "";
+    return [kinds, X().fmtSize(size), base].filter(Boolean).join(" · ") + (job.clamped ? " · " + t("ix.clamped") : "");
   }
 
   // Convert with the current settings. A running estimate or compare is stopped first; a running
@@ -5356,9 +5181,10 @@ onmessage = async e => {
   async function runConvert() {
     const sc = scope();
     if (sc.bad || !sc.items.length) return;
-    const set = settings(), key = jobKey(sc, set), base = PE.export.defaultBaseName(PE.app.state().items);
+    const key = jobKey(sc), base = PE.export.defaultBaseName(PE.app.state().items);
+    const m = mode(), lv = level(), set = settings();
     dropJob();
-    const job = S.job = { key, base, settings: set, outputs: [], slots: new Map(), partial: true, showAll: false, clamped: false };
+    const job = S.job = { key, base, outputs: [], slots: new Map(), partial: true, showAll: false, clamped: false, base100: 0 };
     for (const n of sc.numbers) {
       const d = document.createElement("div");
       d.className = "ixthumb pending";
@@ -5366,19 +5192,21 @@ onmessage = async e => {
       job.slots.set(n, d);
     }
     $("ixResults").replaceChildren(...job.slots.values());
-    $("ixMeta").textContent = settingsLabel(set);
+    $("ixMeta").textContent = "";
     S.running = true; S.cancel = false;
     update();
     status(tk("ix.preparing"));
     progress($("ixProgress"), 0);
     const t0 = performance.now();
-    let done = 0;
     try {
-      const prep = await X().prepare(sc.items);
-      const r = await X().convert({ ...prep, numbers: sc.numbers, total: sc.total, base, settings: set }, {
+      const prep = await C().ensurePrep(sc);
+      job.base100 = prep.pdfSize;
+      const picks = C().picks(lv, m);
+      const r = await X().convert({ bytes: prep.bytes, numPages: prep.numPages, numbers: sc.numbers, total: sc.total, base, picks, rotOk: set.rot }, {
+        resolve: (n, pdf, mini, info) => C().resolvePick(n, pdf, mini, info, lv, m),
         onItem: o => fillSlot(job, o),
         onFail: page => failSlot(job, page),
-        onProgress: (d, n) => { done = d; if (!S.cancel) status(tk("ix.progress", { done: d, n })); progress($("ixProgress"), d / n); },
+        onProgress: (d, n) => { if (!S.cancel) status(tk("ix.progress", { done: d, n })); progress($("ixProgress"), d / n); },
         isCancelled: () => S.cancel,
       });
       job.clamped = r.clamped;
@@ -5397,6 +5225,7 @@ onmessage = async e => {
     S.running = false;
     progress($("ixProgress"), null);
     update();
+    if (!job.partial) $("ixResultsCard").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   // ---------- downloads ----------
@@ -5449,7 +5278,7 @@ onmessage = async e => {
     lbIndex = (i + list.length) % list.length;
     const o = list[lbIndex];
     $("ixLbImg").src = o.url;
-    const kind = o.orig ? t("ix.origLong", { dpi: Math.round(o.origDpi) }) : kindLabel(o);
+    const kind = kindLabel(o);
     $("ixLbCap").textContent = `${lbIndex + 1}/${list.length} · ${t("ix.page", { n: o.page })} · ${kind} · ${X().fmtSize(o.blob.size)}`;
     $("ixLbDl").href = o.url; $("ixLbDl").download = o.name;
     $("ixLbPrev").hidden = $("ixLbNext").hidden = list.length < 2;
@@ -5460,13 +5289,12 @@ onmessage = async e => {
     if (PE.dialogs.isBusy() || !PE.app.state().items.length || panel().open) return;
     const s = PE.app.state();
     // the default scope applies until there are results; after that, keep what they were made with
-    if (!S.job) document.querySelector(`input[name=ixScope][value=${s.sel.length ? "sel" : "all"}]`).checked = true;
+    if (!S.job) $("ixScope").value = s.sel.length ? "sel" : "all";
     panel().showModal();
     update();
     if (PE.imgxCompare) PE.imgxCompare.estimate();
     X().startWorkers().then(update);   // time estimates depend on the worker pool
-    if (!S.job && !S.running && !isDefault()) status(tk("ix.restored", { label: settingsLabel() }));
-    else if (!S.running) status("");
+    if (!S.running) status("");
   }
   function close() { if (panel().open) panel().close(); }
 
@@ -5475,12 +5303,23 @@ onmessage = async e => {
     $("btnImages").addEventListener("click", open);
     $("ixClose").addEventListener("click", close);
     // closing stops a running conversion (finished pages are kept)
-    panel().addEventListener("close", () => { closes++; if (S.running) S.cancel = true; if (PE.imgxCompare) PE.imgxCompare.cancel(); });
+    panel().addEventListener("close", () => {
+      closes++; if (S.running) S.cancel = true;
+      if (C()) C().cancel();
+      if (PE.imgxTiles) PE.imgxTiles.release();
+      $("ixCustom").hidden = true; $("ixCustomBtn").setAttribute("aria-expanded", "false");
+    });
     for (const id of Object.values(FIELDS)) $(id).addEventListener("input", () => { saveSettings(); update(); });
-    document.querySelectorAll("input[name=ixScope]").forEach(r => r.addEventListener("change", update));
-    $("ixPages").addEventListener("input", () => { document.querySelector("input[name=ixScope][value=pages]").checked = true; update(); });
-    $("ixPages").addEventListener("focus", () => { if ($("ixPages").value) { document.querySelector("input[name=ixScope][value=pages]").checked = true; update(); } });
-    $("ixReset").addEventListener("click", () => { applySettings({}); saveSettings(); update(); status(tk("ix.resetDone", { label: settingsLabel() })); });
+    $("ixScope").addEventListener("change", () => { update(); if ($("ixScope").value === "pages") $("ixPages").focus(); });
+    $("ixPages").addEventListener("input", update);
+    $("ixMode").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) setMode(b.dataset.mode); });
+    $("ixCustomBtn").addEventListener("click", () => {
+      const open = $("ixCustom").hidden;
+      $("ixCustom").hidden = !open; $("ixCustomBtn").setAttribute("aria-expanded", String(open));
+    });
+    panel().addEventListener("pointerdown", e => {   // a click outside the popover closes it
+      if (!$("ixCustom").hidden && !e.target.closest(".ix-custom")) { $("ixCustom").hidden = true; $("ixCustomBtn").setAttribute("aria-expanded", "false"); }
+    });
     $("ixConvert").addEventListener("click", convert);
     $("ixCancel").addEventListener("click", () => { if (S.running) { S.cancel = true; status(tk("ix.cancelling")); } });
     $("ixZip").addEventListener("click", downloadZip);
@@ -5496,79 +5335,46 @@ onmessage = async e => {
     });
     document.addEventListener("pe:state", update);
     document.addEventListener("pe:lang", () => {
-      for (const id of ["ixStatus", "ixEstStatus", "ixCmpStatus"]) { const el = $(id); if (el._say) el.textContent = el._say(); }
+      { const el = $("ixStatus"); if (el._say) el.textContent = el._say(); }
       if (S.job) {
         for (const o of S.job.outputs) { const sl = S.job.slots.get(o.page); if (sl && sl.querySelector(".t-info")) labelSlot(o, sl); }
-        $("ixMeta").textContent = S.running ? settingsLabel(S.job.settings) : metaText(S.job);
+        if (!S.running) $("ixMeta").textContent = metaText(S.job);
       }
       update();
     });
   }
 
   PE.imgxUI = { open, close, bind, update, scope, settings, rawSettings, applySettings, saveSettings, convert, status, progress,
+    mode, setMode, level, setLevel, itemSig, jobKey: () => jobKey(scope()),
     isRunning: () => S.running, state: S, setComparing: v => { S.comparing = v; update(); } };
 })();
 
 // ---- ui-imgx-compare.js ----
-// ui-imgx-compare.js — "find best settings" (all pages) and "one page up close", ported from
-// PDF轉圖片工具.html. Works on the panel's chosen pages; the per-file breakdown groups them by source.
+// ui-imgx-compare.js — the automatic estimate and the quality levels of the "Convert to images"
+// panel. Every page is measured once (per pages-and-edits signature and resolution setting); the
+// level rows, the JPG/PNG/mixed switch and the per-page picks handed to the conversion all come from
+// those measurements, so switching costs nothing.
 "use strict";
 (() => {
   const PE = window.PE;
   const $ = PE.$, t = (k, v) => PE.i18n.t(k, v);
   const X = () => PE.imgx, UI = () => PE.imgxUI;
-  const key = (dpi, id) => `${dpi}|${id}`;
-  const RANK = ["lo", "mid", "hi"];
-  // status lines take text, or a function giving it, so they can be redone in another language
-  const status = (el, text, err = false) => {
+  const tk = (k, v) => () => t(k, v);   // translated later, with these values
+  const fmtSize = b => X().fmtSize(b);
+  // status line: text, or a function giving it, so it can be redone in another language
+  function estStatus(text) {
+    const el = $("ixEstStatus").firstElementChild;
     el._say = typeof text === "function" ? text : null;
     el.textContent = el._say ? el._say() : text;
-    el.classList.toggle("err", !!err);
-  };
-  const tk = (k, v) => () => t(k, v);   // translated later, with these values
-  const progress = (el, f) => UI().progress(el, f);
-  const fmtSize = b => X().fmtSize(b);
-  const itemKey = sc => sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]);
-  let comparing = false;
-  const setComparing = v => { comparing = v; UI().setComparing(v); };
-
-  function makeCell(k, band, html, onPick, selected) {
-    const td = document.createElement("td");
-    td.className = `ixcell ${band}${selected ? " sel" : ""}`;
-    td.dataset.k = k;
-    td.tabIndex = 0;
-    td.innerHTML = html;
-    td.onclick = onPick;
-    td.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(); } };
-    return td;
-  }
-
-  // Apply a format/resolution from the comparison and convert with it
-  function applySpec(dpi, v, gray) {
-    $("ixDpi").value = dpi;
-    $("ixFmt").value = v.auto ? "auto" : v.id === "png" ? "png" : v.id === "orig" ? "orig" : "jpg";
-    if (v.q) $("ixQ").value = Math.round(v.q * 100);
-    $("ixColor").value = gray ? "gray" : "rgb";
-    if (batch.ready) $("ixBw").checked = batch.bw;
-    UI().saveSettings();
-    UI().update();
-    UI().convert();
-    setTimeout(() => $("ixResultsCard").scrollIntoView({ behavior: "smooth", block: "start" }), 100);
-  }
-  // Original image first, as the "orig" row worked it out: other pages become PNG or JPG
-  // (whichever is smaller) at quality q and resolution dpi
-  function applyOrig(dpi, q) {
-    $("ixQ").value = q;
-    applySpec(dpi, { id: "orig" }, batch.gray);
   }
 
   // ---------- the pages as a temporary PDF, and what each one holds ----------
   // One cached prep per pages-and-edits signature. The PDF bytes are dropped when the panel
   // closes (they are as big as the pages' files) and rebuilt when needed; the page info stays.
-  const prepSig = sc => JSON.stringify([sc.numbers, itemKey(sc)]);
+  const prepSigOf = sc => JSON.stringify([sc.numbers, UI().itemSig(sc)]);
   let prep = null, prepJob = null;
   async function ensurePrep(sc, { bytes: needBytes = true } = {}) {
-    const sig = prepSig(sc);
+    const sig = prepSigOf(sc);
     if (prep && prep.sig === sig && (prep.bytes || !needBytes)) return prep;
     if (prepJob && prepJob.sig === sig) return prepJob.p;
     const p = (async () => {
@@ -5580,70 +5386,59 @@ onmessage = async e => {
     try {
       const r = await p;
       // finished after the panel closed: keep the page info, not a copy of the pages
-      if (prepSig(UI().scope()) === sig) prep = $("imgPanel").open ? r : { ...r, bytes: null };
+      if (prepSigOf(UI().scope()) === sig) prep = $("imgPanel").open ? r : { ...r, bytes: null };
       return r;
     } finally { if (prepJob && prepJob.p === p) prepJob = null; }
   }
-  const r5 = v => Math.round(v / 5) * 5;
+  const prepFor = sc => (prep && prep.sig === prepSigOf(sc) ? prep : null);
+  const autoMode = () => { const p = prepFor(UI().scope()); return p ? X().autoMode(p.pages) : "jpg"; };
+
   function renderBase() {
-    const el = $("ixBase"), p = prep;
-    if (!p) { el.textContent = ""; $("ixBaseNote").hidden = $("ixRotRow").hidden = true; return; }
-    const of = k => p.pages.filter(x => x.kind === k), jpg = of("jpg"), bw = of("bw"), other = p.pages.length - jpg.length - bw.length;
-    const sum = list => fmtSize(list.reduce((a, x) => a + x.size, 0));
-    const dpis = [...jpg, ...bw].map(x => r5(x.dpi)), lo = Math.min(...dpis), hi = Math.max(...dpis);
-    const parts = [t("ix.base.head", { n: p.pages.length, size: fmtSize(p.pdfSize) })];
-    if (dpis.length) parts.push(t("ix.base.dpi", { dpi: lo === hi ? `${hi} DPI` : `${lo}–${hi} DPI` }));
-    if (jpg.length) parts.push(t("ix.base.jpg", { n: jpg.length, size: sum(jpg) }));
-    if (bw.length) parts.push(t("ix.base.bw", { n: bw.length, size: sum(bw) }));
-    if (other) parts.push(t("ix.base.other", { n: other }));
-    el.textContent = parts.join(" · ");
+    const p = prepFor(UI().scope()), el = $("ixBase");
+    if (!p) { el.textContent = ""; $("ixRotRow").hidden = true; return; }
+    el.replaceChildren();
+    const b = document.createElement("b"); b.textContent = fmtSize(p.pdfSize);
+    el.append(t("ix.base.pre"), " ", b, " ", t("ix.base.post"));
     el.dataset.pdfSize = p.pdfSize;
-    const n = p.pages.filter(x => x.bw).length;
-    $("ixBwCount").textContent = n ? t("ix.bwCount", { n }) : "";
-    $("ixBwLabel").classList.toggle("dim", !n);
-    // JPG pages that can't hand out their original as is, and why
-    const rot = jpg.filter(x => x.fits && x.rot).length, edited = jpg.filter(x => !x.fits).length;
+    el.title = t("ix.base.tip");
+    // rotated JPG pages whose original could be handed out with an orientation tag (custom setting)
+    const rot = p.pages.filter(x => x.kind === "jpg" && x.fits && x.rot).length;
     $("ixRotRow").hidden = !rot;
-    $("ixRotCount").textContent = rot ? t("ix.bwCount", { n: rot }) : "";
-    const notes = [];
-    if (rot && !UI().settings().rot) notes.push(t("ix.base.rot", { n: rot }));
-    if (edited) notes.push(t("ix.base.edited", { n: edited }));
-    $("ixBaseNote").textContent = notes.join(" ");
-    $("ixBaseNote").hidden = !notes.length;
+    $("ixRotCount").textContent = rot ? t("ix.rotCount", { n: rot }) : "";
   }
   let baseTimer = 0, baseToken = 0;
   function scheduleBase(sc) {
     if (!$("imgPanel").open) return;
-    const sig = prepSig(sc);
-    if (prep && prep.sig === sig) { renderBase(); return; }
+    if (prepFor(sc)) { renderBase(); return; }
     clearTimeout(baseTimer);
     const token = ++baseToken;
     baseTimer = setTimeout(async () => {
       if (sc.bad || !sc.items.length) return;
       try { await ensurePrep(sc, { bytes: false }); } catch (err) { console.error(err); return; }
-      if (token === baseToken) renderBase();
+      if (token === baseToken) { renderBase(); UI().update(); }
     }, 300);
   }
 
-  // ---------- automatic estimate (all pages) ----------
-  const batch = { ready: false };
-  let job = null;           // what is running: {kind: "est"|"cmp", sig, done}
-  let batchCancel = false, estTimer = 0, estToken = 0, stoppedSig = null;
-  let userWaiting = 0;   // a Convert or Compare click waiting for the estimate to stop: it goes first
-  const estSig = sc => { const s = UI().settings(); return JSON.stringify([prepSig(sc), s.gray, s.bw, $("ixFullTest").checked]); };
-  const groupName = gid => (gid === "blank" ? t("ix.cmp.blank") : (PE.sources.get(gid) || {}).name || t("ix.cmp.removed"));
+  // ---------- the estimate ----------
+  // est.ms: page number in the temporary PDF → measurement (see PE.imgx.measurePage). With many
+  // pages only a sample is measured; each measured page then stands for part of its source file.
+  const est = { sig: null, ready: false, ms: new Map(), plan: null, base: 0 };
+  let job = null;           // what is running: {kind: "est", sig, done}
+  let estCancel = false, estTimer = 0, estToken = 0, stoppedSig = null;
+  let userWaiting = 0;      // a Convert click waiting for the estimate to stop: it goes first
+  const estSig = sc => JSON.stringify([prepSigOf(sc), UI().settings().dpi]);
+  const fixedOf = () => UI().settings().dpi;
 
   // Pages grouped by source file; with many pages, each group gets a share of SAMPLE_MAX by size,
   // spread evenly inside it, and sizes are scaled back up to the whole group
-  function batchPlan(sc) {
+  function samplePlan(sc) {
     const groups = new Map();
     sc.items.forEach((it, i) => {
       const gid = it.src.sourceId || "blank";
       if (!groups.has(gid)) groups.set(gid, { gid, pages: [] });
       groups.get(gid).pages.push(i + 1);   // page number in the temporary PDF
     });
-    const jobs = [...groups.values()], all = sc.items.length, MAX = X().SAMPLE_MAX;
-    const sampled = all > MAX && !$("ixFullTest").checked;
+    const jobs = [...groups.values()], all = sc.items.length, MAX = X().SAMPLE_MAX, sampled = all > MAX;
     for (const j of jobs) j.all = j.pages.length;
     if (sampled) {
       const want = jobs.map(j => MAX * j.all / all);
@@ -5657,623 +5452,216 @@ onmessage = async e => {
     }
     return { jobs, all, tested: jobs.reduce((n, j) => n + j.pages.length, 0), sampled };
   }
-  function resetBatch() {
-    for (const k of Object.keys(batch)) delete batch[k];
-    batch.ready = false;
-    $("ixBatchResult").hidden = true;
-    $("ixOpts").replaceChildren();
-    optsKey = "";
+  // weights: the measured pages of a source file stand for all of its pages (while the estimate is
+  // running, for the pages not measured yet too, so the rows grow towards their final size)
+  function weighted() {
+    const out = [];
+    for (const j of est.plan.jobs) {
+      const got = j.pages.filter(n => est.ms.has(n));
+      for (const n of got) out.push({ ...est.ms.get(n), w: j.all / got.length });
+    }
+    return out.sort((a, b) => a.n - b.n);
   }
-  const batchVariants = () => (batch.showAuto ? [...X().VARIANTS, ...X().AUTO_VARIANTS] : X().VARIANTS);
-  const canEstimate = sc => $("imgPanel").open && !UI().isRunning() && !sc.bad && sc.items.length > 0;
+  const fresh = () => est.sig === estSig(UI().scope());
+  const opts = () => ({ fixed: fixedOf(), rotOk: UI().settings().rot });
+  // [{id, picks, size, grade, lossless}] for the measured pages; null before anything is measured
+  function levels(mode) {
+    if (!fresh() || !est.ms.size || !est.plan) return null;
+    return X().planLevels(weighted(), mode, opts());
+  }
+  const levelIds = mode => {
+    const l = levels(mode);
+    if (l) return l.map(x => x.id);
+    return fixedOf() === "auto" ? ["orig", "smaller", "smallest"] : mode === "png" ? ["png"] : ["clear", "min"];
+  };
+  const approx = () => !est.ready || !!(est.plan && est.plan.sampled);
+  function levelSize(id, mode) {
+    const l = levels(mode), r = l && l.find(x => x.id === id);
+    if (!r) return null;
+    return approx() ? t("ix.about", { size: fmtSize(r.size) }) : fmtSize(r.size);
+  }
+  // one pick per page of the temporary PDF; null where the page was not measured
+  function picks(id, mode) {
+    const p = prepFor(UI().scope()), out = new Array(p ? p.numPages : 0).fill(null);
+    if (!fresh()) return out;
+    for (const m of est.ms.values()) out[m.n - 1] = X().pickPage(m, id, mode, opts());
+    return out;
+  }
+  // one page's pick for a level, or null when it is not measured
+  function pickFor(n, id, mode) {
+    const m = fresh() ? est.ms.get(n) : null;
+    return m ? X().pickPage(m, id, mode, opts()) : null;
+  }
+  // measure one page now (the tiles show a page the sample skipped)
+  let oneJob = null;
+  async function measureOne(n) {
+    if (oneJob) return oneJob;
+    oneJob = (async () => {
+      const sc = UI().scope(), sig = estSig(sc), p = await ensurePrep(sc);
+      const doc = await PE.engine.open(p.bytes, 0);
+      try {
+        const m = await X().measurePage(doc, await X().openOriginals(p.bytes, doc), n, p.pages[n - 1], { fixed: fixedOf() });
+        if (est.sig === sig && !est.ms.has(n)) est.ms.set(n, m);
+      } finally { doc.destroy(); }
+    })();
+    try { await oneJob; } catch (err) { console.error(err); } finally { oneJob = null; }
+  }
+  // a page the estimate did not measure, during the conversion: measure it now, with the same rules
+  async function resolvePick(n, pdf, mini, info, id, mode) {
+    const m = await X().measurePage(pdf, mini, n, info, { fixed: fixedOf() });
+    if (fresh() && !est.ms.has(n)) est.ms.set(n, m);
+    return X().pickPage(m, id, mode, opts()) || X().planLevels([m], mode, opts())[0].picks[0];
+  }
 
+  const canEstimate = sc => $("imgPanel").open && !UI().isRunning() && !sc.bad && sc.items.length > 0;
   // called on every change: (re)start the estimate a moment after things settle
   function scheduleEstimate(sc, delay = 600) {
     clearTimeout(estTimer);
     if (!canEstimate(sc)) return;
     const sig = estSig(sc);
-    if ((batch.ready && batch.sig === sig) || (job && job.sig === sig) || sig === stoppedSig) return;
+    if ((est.ready && est.sig === sig) || (job && job.sig === sig) || sig === stoppedSig) return;
     estTimer = setTimeout(estimate, delay);
   }
   async function estimate() {
     clearTimeout(estTimer);
     const my = ++estToken;
     if (userWaiting) return;
-    if (job) {
-      if (job.kind !== "est") return;   // a single-page compare: the estimate follows when it ends
-      await cancel();
-      if (my !== estToken || job || userWaiting) return;   // someone else started meanwhile
-    }
+    if (job && job.sig === estSig(UI().scope())) return;   // already estimating these pages
+    if (job) await cancel();
+    // something newer took over while this one waited, or the user is starting a conversion
+    if (my !== estToken || job || userWaiting) return;
     const sc = UI().scope();
     if (!canEstimate(sc)) return;
     const sig = estSig(sc);
-    if (batch.ready && batch.sig === sig) return;
+    if (est.ready && est.sig === sig) return;
     stoppedSig = null;
     let resolve;
     job = { kind: "est", sig, done: new Promise(r => { resolve = r; }) };
     try { await runEstimate(sc, sig); } finally { job = null; resolve(); UI().update(); }
   }
 
+  let drawQueued = false;
+  function redraw() {   // at most once per frame while pages come in
+    if (drawQueued) return;
+    drawQueued = true;
+    requestAnimationFrame(() => { drawQueued = false; buildRows(); UI().update(); });
+  }
+
   async function runEstimate(sc, sig) {
-    const st = $("ixEstStatus"), s = UI().settings(), gray = s.gray, bwOn = s.bw, dpis = X().DPIS;
-    const plan = batchPlan(sc), jobs = plan.jobs, jobOf = new Map(jobs.map(j => [j.gid, j]));
-    const VARIANTS = X().VARIANTS, AUTO = X().AUTO_VARIANTS;
-    setComparing(true); batchCancel = false;
-    resetBatch();
+    const fixed = fixedOf();
+    estCancel = false;
+    // the same pages again (after a stop or a conversion): keep what was measured
+    if (est.sig !== sig) est.ms = new Map();
+    est.sig = sig; est.ready = false; est.plan = samplePlan(sc);
     $("ixEstCancel").hidden = false;
-    const agg = {};
-    // "worst" = lowest grade, then lowest PSNR
-    const worse = (rank, p, o) => rank < o.rank || (rank === o.rank && p < o.min);
-    const add = (k, dpi, v, gid, n, m, rank, base, w) => {
-      const a = agg[k] ||= { dpi, v, total: 0, min: Infinity, rank: 2, perFile: {} };
-      a.total += m.size * w;
-      a.min = Math.min(a.min, m.psnr);
-      a.rank = Math.min(a.rank, rank);
-      const pf = a.perFile[gid] ||= { size: 0, min: Infinity, rank: 2, minPage: n, pages: 0, all: jobOf.get(gid).all };
-      pf.size += m.size * w; pf.pages++;
-      if (worse(rank, m.psnr, pf)) { pf.rank = rank; pf.min = m.psnr; pf.minPage = n; pf.base = base; }
-    };
-    const t0 = performance.now(), failedTasks = [], measured = [], okPages = new Set();
-    const origs = new Map(), bwSizes = new Map(), byPage = new Map(), gidOf = new Map();
+    buildRows();
+    const t0 = performance.now(), failed = [];
     try {
-      status(st, tk("ix.preparing"));
+      estStatus(tk("ix.preparing"));
       await X().startWorkers();   // the runner count below depends on whether the workers are up
       const p = await ensurePrep(sc);
-      if (batchCancel) throw new Error("cancelled");
+      if (estCancel) throw new Error("cancelled");
+      est.base = p.pdfSize;
       renderBase();
-      const bytes = p.bytes, info = n => p.pages[n - 1];
-      // a black-and-white page is one render + one PNG, whatever the resolution
-      const tasks = jobs.flatMap(j => j.pages.flatMap(n => (bwOn && info(n).bw ? [{ gid: j.gid, n, bw: true }]
-        : dpis.map(dpi => ({ gid: j.gid, n, dpi })))));
-      for (const x of tasks) gidOf.set(x.n, x.gid);
-      const total = tasks.reduce((a, x) => a + (x.bw ? 1 : VARIANTS.length), 0), left = new Map();
-      for (const x of tasks) left.set(x.n, (left.get(x.n) || 0) + 1);
-      let step = 0, next = 0, pagesDone = 0, miniP = null;
-      const tick = () => progress($("ixEstProgress"), ++step / total);
-      status(st, tk("ix.est.running", { i: 0, n: plan.tested }));
+      const all = est.plan.jobs.flatMap(j => j.pages).sort((a, b) => a - b), total = all.length;
+      const todo = all.filter(n => !est.ms.has(n));
+      let next = 0, done = total - todo.length;
+      estStatus(tk("ix.est.running", { i: done, n: total }));
       const runner = async i => {
-        const doc = await PE.engine.open(bytes, i);
+        const doc = await PE.engine.open(p.bytes, i);
         try {
-          while (next < tasks.length && !batchCancel) {
-            const task = tasks[next++], { gid, n, dpi } = task;
+          const mini = await X().openOriginals(p.bytes, doc);
+          while (next < todo.length && !estCancel) {
+            const n = todo[next++];
             try {
-              if (task.bw) {
-                const c = await X().renderPage(doc, n, X().bwDpi(info(n).dpi), false);
-                try { bwSizes.set(n, (await X().encodeBw(c)).size); } finally { c.width = c.height = 0; }
-                tick();
-              } else {
-                const c = await X().renderPage(doc, n, dpi, gray);
-                let r;
-                try { r = await X().measure(c, { onStep: tick }); } finally { c.width = c.height = 0; }
-                // can this page hand out its original JPEG? (checked once per page)
-                if (dpi === dpis[0] && info(n).kind === "jpg") {
-                  miniP ||= X().openOriginals(bytes, doc);
-                  const o = await X().extractOriginal(await miniP, doc, n, gray, true);
-                  origs.set(n, o ? { size: o.blob.size, dpi: o.dpi, rot: o.rotTag } : null);
-                }
-                measured.push({ gid, n, dpi, r });
-                if (!byPage.has(n)) byPage.set(n, {});
-                byPage.get(n)[dpi] = r;
-              }
+              const m = await X().measurePage(doc, mini, n, p.pages[n - 1], { fixed });
+              if (estCancel || est.sig !== sig) break;
+              est.ms.set(n, m);
             } catch (err) {
               console.error(err);
-              failedTasks.push({ gid, n, dpi, bw: !!task.bw, label: t("ix.cmp.failLabel", { page: sc.numbers[n - 1], dpi: task.bw ? X().bwDpi(info(n).dpi) : dpi }) });
+              failed.push(sc.numbers[n - 1]);
             }
-            left.set(n, left.get(n) - 1);
-            if (!left.get(n)) pagesDone++;
-            if (!batchCancel) status(st, tk("ix.est.running", { i: pagesDone, n: plan.tested }));
+            done++;
+            if (!estCancel) { estStatus(tk("ix.est.running", { i: done, n: total })); redraw(); }
           }
         } finally { doc.destroy(); }
       };
-      await Promise.all(Array.from({ length: X().workerOk() ? PE.engine.POOL : 1 }, (_, i) => runner(i)));
-      // a resolution where everything failed is dropped; pages that failed at another resolution are
-      // left out everywhere, so every column compares the same pages
-      const okDpis = tasks.some(x => !x.bw) ? dpis.filter(d => measured.some(m => m.dpi === d)) : dpis.slice();
-      const badPages = new Set(failedTasks.filter(x => x.bw || okDpis.includes(x.dpi)).map(x => x.n));
-      const usable = m => okDpis.includes(m.dpi) && !badPages.has(m.n);
-      for (const m of measured) if (usable(m)) okPages.add(m.n);
-      for (const n of bwSizes.keys()) if (!badPages.has(n)) okPages.add(n);
-      const okCount = {};
-      for (const n of okPages) { const g = gidOf.get(n); okCount[g] = (okCount[g] || 0) + 1; }
-      const weight = gid => (plan.sampled ? jobOf.get(gid).all / okCount[gid] : 1);
-      for (const { gid, n, dpi, r } of measured.filter(usable)) {
-        const base = X().jpgBase(r), jr = X().jpgRanks(r, base), w = weight(gid);
-        for (const v of VARIANTS) add(key(dpi, v.id), dpi, v, gid, n, r[v.id], v.q ? jr[v.id] : 2, base, w);
-        for (const v of AUTO) {
-          const png = r.png, j = r["j" + v.id.slice(1)];
-          if (png.size <= j.size) add(key(dpi, v.id), dpi, v, gid, n, { size: png.size, psnr: Infinity }, 2, base, w);
-          else add(key(dpi, v.id), dpi, v, gid, n, j, jr["j" + v.id.slice(1)], base, w);
-        }
-      }
-      for (const [n, size] of bwSizes) {
-        if (!okPages.has(n)) continue;
-        const gid = gidOf.get(n), w = weight(gid);
-        for (const d of okDpis) for (const v of [...VARIANTS, ...AUTO]) add(key(d, v.id), d, v, gid, n, { size, psnr: Infinity }, 2, Infinity, w);
-      }
-      if (!batchCancel && okDpis.length && !okPages.size) okDpis.length = 0;
-      if (batchCancel) status(st, tk("ix.cmp.cancelled"));
-      else if (!okDpis.length) status(st, tk("ix.cmp.allFailed", { first: failedTasks[0] ? failedTasks[0].label : "" }), true);
-      else {
-        // show the "PNG/JPG" rows only where auto is really smaller than plain JPG
-        const showAuto = okDpis.some(d => AUTO.some(v => agg[key(d, v.id)].total < agg[key(d, "j" + v.id.slice(1))].total));
-        const gids = jobs.map(j => j.gid).filter(g => okDpis.some(d => agg[key(d, "png")].perFile[g]));
-        const pages = [...okPages].sort((a, b) => a - b).map(n => ({
-          n, w: weight(gidOf.get(n)), bw: bwSizes.has(n) ? bwSizes.get(n) : null, orig: origs.get(n) || null, r: byPage.get(n) || {} }));
-        Object.assign(batch, { ready: true, dpis: okDpis, agg, pageCount: okPages.size, gray, bw: bwOn, sig, showAuto, gids, selected: null,
-          userPicked: false, sample: plan.sampled ? { tested: okPages.size, all: plan.all } : null, numbers: sc.numbers.slice(),
-          pages, allBw: pages.every(x => x.bw != null), pdfSize: p.pdfSize });
-        $("ixBatchResult").hidden = false;
-        buildBatch();
-        buildOpts();
-        const secs = ((performance.now() - t0) / 1000).toFixed(0);
-        status(st, () => (failedTasks.length
-          ? t("ix.cmp.doneSome", { secs, n: failedTasks.length, list: failedTasks.slice(0, 3).map(x => x.label).join(t("duplex.sep")) + (failedTasks.length > 3 ? "…" : "") }) +
-            (badPages.size ? t("ix.cmp.badPages", { n: badPages.size }) : "")
-          : plan.sampled ? t("ix.cmp.doneSampled", { tested: okPages.size, all: plan.all, secs })
-            : t("ix.cmp.done", { n: okPages.size, secs })), failedTasks.length > 0);
-      }
+      const conc = Math.max(1, Math.min(todo.length, X().workerOk() ? PE.engine.POOL : 1));
+      await Promise.all(Array.from({ length: conc }, (_, i) => runner(i)));
+      if (estCancel) throw new Error("cancelled");
+      est.ready = true;
+      const secs = Math.round((performance.now() - t0) / 1000);
+      failed.sort((a, b) => a - b);
+      estStatus(failed.length ? tk("ix.est.someFailed", { pages: failed.join(t("duplex.sep")) })
+        : est.plan.sampled ? tk("ix.est.sampled", { n: est.plan.tested, all: est.plan.all, secs })
+          : tk("ix.est.done", { n: est.plan.tested, secs }));
     } catch (err) {
-      if (batchCancel) status(st, tk("ix.cmp.cancelled"));
-      else { console.error(err); status(st, tk("ix.cmp.failed", { msg: PE.i18n.err(err) }), true); }
-    }
-    progress($("ixEstProgress"), null);
-    $("ixEstCancel").hidden = true;
-    setComparing(false);
-  }
-
-  function batchRec(dpi) {
-    // "PNG/JPG" that is no smaller than plain JPG of the same quality is the same result: suggest the plainer JPG
-    const redundant = v => v.auto && batch.agg[key(dpi, v.id)].total >= batch.agg[key(dpi, "j" + v.id.slice(1))].total;
-    return X().pickRec(batchVariants().filter(v => !redundant(v)).map(v => {
-      const k = key(dpi, v.id), a = batch.agg[k];
-      return { k, v, size: a.total, ok: a.rank === 2 };
-    }));
-  }
-
-  // ---------- option rows ----------
-  // q of the "orig" row when the suggestion is PNG: the chosen quality, down to a measured one
-  const floorQ = q => X().JPG_QS.find(x => x <= q) || X().JPG_QS[X().JPG_QS.length - 1];
-  // Original image first, as convert() does it: originals up to ORIG_MAX_RATIO × dpi are handed out,
-  // black-and-white pages are PNG, other pages the smaller of PNG and JPG q at dpi (raised to 300
-  // when the originals need it)
-  function origRow(recA) {
-    const rotOn = UI().settings().rot, usable = p => p.orig && (!p.orig.rot || rotOn);   // rotated: only with a tag
-    const pages = batch.pages, withOrig = pages.filter(usable);
-    if (!withOrig.length) return null;
-    const R = X().ORIG_MAX_RATIO, q = recA && recA.v.q ? Math.round(recA.v.q * 100) : floorQ(+$("ixQ").value);
-    const maxO = Math.max(...withOrig.map(p => p.orig.dpi)), need = X().DPIS.find(d => d * R + 1 >= maxO);
-    const dpi = Math.max(200, need || 200);
-    let size = 0, origN = 0, bwN = 0, rest = 0, rank = 2, minP = Infinity;
-    for (const p of pages) {
-      if (p.bw != null) { size += p.bw * p.w; bwN += p.w; continue; }
-      if (usable(p) && p.orig.dpi <= dpi * R + 1) { size += p.orig.size * p.w; origN += p.w; continue; }
-      const r = p.r[dpi];
-      if (!r) return null;
-      rest += p.w;
-      const png = r.png, j = r["j" + q];
-      if (png.size <= j.size) { size += png.size * p.w; continue; }
-      size += j.size * p.w;
-      rank = Math.min(rank, X().jpgRanks(r, X().jpgBase(r))["j" + q]);
-      minP = Math.min(minP, j.psnr);
-    }
-    return { opt: "orig", dpi, q, size, rank, minP, origN: Math.round(origN), bwN: Math.round(bwN), rest: Math.round(rest) };
-  }
-  const fmtOf = v => (v.auto ? "auto" : v.id === "png" ? "png" : "jpg");
-  function isCurrent(r, s) {
-    if (s.bw !== batch.bw) return false;
-    if (r.opt === "bw") return true;
-    if (r.opt === "orig") return s.fmt === "orig" && s.dpi === r.dpi && (!batch.pages.some(p => p.orig && p.orig.rot) || s.rot) && Math.round(s.q * 100) === r.q;
-    return s.fmt === fmtOf(r.a.v) && s.dpi === r.dpi && (r.a.v.id === "png" || Math.round(s.q * 100) === Math.round(r.a.v.q * 100));
-  }
-  let optsKey = "";
-  function buildOpts(force = false) {
-    if (!batch.ready) return;
-    const s = UI().settings(), k = JSON.stringify([batch.sig, s, PE.i18n.lang]);
-    if (!force && k === optsKey) return;   // rebuilding under the pointer would swallow a click
-    optsKey = k;
-    const est = v => (batch.sample ? t("ix.cmp.about", { size: fmtSize(v) }) : fmtSize(v));
-    const rows = [], ROWS = [["rec", 200], ["small", 150], ["sharp", 300]];
-    if (batch.allBw) rows.push({ opt: "bw", size: batch.agg[key(batch.dpis[0], "png")].total, rank: 2, minP: Infinity });
-    else {
-      for (const [opt, dpi] of ROWS) {
-        if (!batch.dpis.includes(dpi)) continue;
-        const a = batch.agg[batchRec(dpi)];
-        rows.push({ opt, dpi, a, size: a.total, rank: a.rank, minP: a.min });
-      }
-      const rec = rows.find(r => r.opt === "rec"), o = origRow(rec && rec.a);
-      if (o) rows.unshift(o);
-    }
-    const rec = rows.find(r => r.opt === "rec"), orig = rows.find(r => r.opt === "orig");
-    const star = orig && rec && orig.size <= rec.size * (1 + X().SIZE_SLACK) ? orig : rec || rows[0];
-    const bwN = Math.round(batch.pages.filter(p => p.bw != null).reduce((a, p) => a + p.w, 0)), sep = t("ix.opt.sep");
-    $("ixOpts").replaceChildren(...rows.map(r => {
-      const div = document.createElement("div"), cur = isCurrent(r, s);
-      div.className = "ix-opt" + (r === star ? " star" : "") + (cur ? " cur" : "");
-      div.dataset.opt = r.opt; div.dataset.size = Math.round(r.size);
-      div.innerHTML = `<div class="name"></div><div class="spec"></div><div class="size"></div><div class="pct"></div><div class="q"></div><button></button>`;
-      const name = div.querySelector(".name");
-      name.textContent = t("ix.opt." + r.opt);
-      if (r === star) {   // "Suggested ★ Suggested" would say it twice
-        const b = document.createElement("span"); b.className = "tag";
-        b.textContent = r.opt === "rec" ? "★" : t("ix.cmp.rec"); b.title = t("ix.cmp.rec");
-        name.append(" ", b);
-      }
-      if (cur) { const b = document.createElement("span"); b.className = "tag cur"; b.textContent = t("ix.opt.cur"); name.append(" ", b); }
-      div.querySelector(".spec").textContent = r.opt === "bw" ? t("ix.opt.bwSpec")
-        : r.opt === "orig" ? [r.origN && t("ix.opt.origPart", { n: r.origN }), r.bwN && t("ix.opt.bwPart", { n: r.bwN }),
-          r.rest && t("ix.opt.restPart", { n: r.rest, dpi: r.dpi, q: r.q })].filter(Boolean).join(sep)
-          : `${r.dpi} DPI · ${r.a.v.label}` + (bwN ? t("ix.opt.bwNote") : "");
-      div.querySelector(".size").textContent = est(r.size);
-      const pct = Math.round((r.size / batch.pdfSize - 1) * 100), pe = div.querySelector(".pct");
-      pe.textContent = pct === 0 ? t("ix.opt.same") : t("ix.opt.pct", { pct: pct > 0 ? `+${pct}%` : `−${-pct}%` });
-      pe.classList.toggle("up", pct > 0);
-      div.querySelector(".q").textContent = r.opt === "orig" && r.rest && r.minP !== Infinity ? t("ix.opt.origQ", { rest: X().rankText(r.minP, r.rank) })
-        : X().rankText(r.minP, r.rank);
-      const b = div.querySelector("button");
-      b.textContent = t("ix.cmp.useThis");
-      b.className = r === star ? "small" : "small plain";
-      b.onclick = () => {
-        if (r.opt === "orig") applyOrig(r.dpi, r.q);
-        else if (r.opt === "bw") { $("ixBw").checked = true; UI().saveSettings(); UI().update(); UI().convert(); }
-        else applySpec(r.dpi, r.a.v, batch.gray);
-      };
-      return div;
-    }));
-  }
-
-  // "+27%" / "−11%" / "0%" of size against base
-  const pctText = (size, base) => { const p = Math.round((size / base - 1) * 100); return p > 0 ? `+${p}%` : p < 0 ? `−${-p}%` : "0%"; };
-  function buildBatch() {
-    $("ixAdvBase").textContent = t("ix.advBase", { size: fmtSize(batch.pdfSize) });
-    const curDpi = +$("ixDpi").value, dpis = batch.dpis;
-    const sumDpi = dpis.includes(curDpi) ? curDpi : dpis[dpis.length - 1];
-    const recs = Object.fromEntries(dpis.map(d => [d, batchRec(d)]));
-    const rec = recs[sumDpi];
-    if (!batch.userPicked || !batch.agg[batch.selected]) batch.selected = rec;
-    const est = v => (batch.sample ? t("ix.cmp.about", { size: fmtSize(v) }) : fmtSize(v));
-    const tot = v => t(batch.sample ? "ix.cmp.about" : "ix.cmp.total", { size: fmtSize(v) });
-    // table
-    const th = d => `<th class="${d === curDpi ? "curdpi" : ""}">${d} DPI${d === curDpi ? t("ix.cmp.cur") : ""}</th>`;
-    $("ixBatchHead").innerHTML = `<tr><th>${t("ix.fmt")}</th>${dpis.map(th).join("")}</tr>`;
-    $("ixBatchBody").replaceChildren(...batchVariants().map(v => {
-      const tr = document.createElement("tr");
-      const h = document.createElement("th"); h.textContent = v.label; tr.append(h);
-      for (const d of dpis) {
-        const k = key(d, v.id), a = batch.agg[k];
-        const td = makeCell(k, RANK[a.rank],
-          `<b>${est(a.total)}</b>${k === recs[d] ? `<span class="tag">${t("ix.cmp.tag")}</span>` : ""}<br><small>${X().rankText(a.min, a.rank)}</small>`,
-          () => { batch.selected = k; batch.userPicked = true; buildBatch(); }, k === batch.selected);
-        td.title = [a.min === Infinity ? "" : t("ix.cmp.worstTip", { db: X().fmtDb(a.min) }), t("ix.opt.pct", { pct: pctText(a.total, batch.pdfSize) })].filter(Boolean).join(" · ");
-        tr.append(td);
-      }
-      return tr;
-    }));
-    // breakdown by source file
-    const sel = batch.agg[batch.selected];
-    const title = $("ixBdTitle");
-    title.replaceChildren(t("ix.cmp.bdTitle", { dpi: sel.dpi, label: sel.v.label, total: tot(sel.total) }));
-    $("ixBdPagesHead").textContent = t(batch.sample ? "ix.cmp.bd.pagesSampled" : "ix.cmp.bd.pages");
-    if (batch.selected !== rec) {
-      const b = document.createElement("button");
-      b.className = "small plain"; b.textContent = t("ix.cmp.useSpec");
-      b.onclick = () => applySpec(sel.dpi, sel.v, batch.gray);
-      title.append(" ", b);
-    }
-    $("ixBdBody").replaceChildren(...batch.gids.map(gid => {
-      const pf = sel.perFile[gid], tr = document.createElement("tr");
-      const name = document.createElement("td");
-      name.className = "name"; name.textContent = name.title = groupName(gid);
-      tr.append(name);
-      if (!pf) {
-        const td = document.createElement("td"); td.colSpan = 4; td.className = "muted"; td.textContent = t("ix.cmp.bd.na");
-        tr.append(td);
-        return tr;
-      }
-      const wall = batch.numbers[pf.minPage - 1];
-      tr.insertAdjacentHTML("beforeend", `<td>${batch.sample ? `${pf.pages}／${pf.all}` : pf.pages}</td><td>${est(pf.size)}</td><td></td><td></td>`);
-      const worst = tr.children[3];
-      const chip = document.createElement("span");
-      chip.className = `dbchip ${RANK[pf.rank]}`; chip.textContent = X().rankText(pf.min, pf.rank);
-      worst.append(chip);
-      if (pf.min !== Infinity) {
-        const h = document.createElement("span");
-        h.className = "muted"; h.textContent = " " + t("ix.cmp.bd.worstPage", { page: wall, reason: X().gradeReason(pf.min, pf.base, pf.rank) });
-        worst.append(h);
-      }
-      const b = document.createElement("button");
-      b.className = "small plain"; b.textContent = t("ix.cmp.bd.look"); b.title = t("ix.cmp.bd.lookTip");
-      b.onclick = () => openSingle(wall);
-      tr.children[4].append(b);
-      return tr;
-    }));
-    batch.builtDpi = curDpi;
-  }
-
-  function openSingle(wallPage) {
-    $("ixAdv").open = true;
-    fillPages(UI().scope());
-    $("ixCmpPage").value = wallPage;
-    $("ixPaneSingle").scrollIntoView({ behavior: "smooth", block: "start" });
-    compare();
-  }
-
-  // ---------- one page up close ----------
-  const cmp = { ready: false, results: {}, selected: [], fx: 0.3, fy: 0.25, overviewSrc: null, numPages: 1, page: null };
-  const bitmaps = new Map();   // key → ImageBitmap, only the most recent few
-  let drawToken = 0, cmpCancel = false;
-
-  function fillPages(sc) {
-    const sel = $("ixCmpPage"), prev = sel.value;
-    const want = sc.numbers.join(",");
-    if (sel.dataset.nums !== want || sel.dataset.lang !== PE.i18n.lang) {
-      sel.replaceChildren(...sc.numbers.map(n => new Option(t("ix.page", { n }), n)));
-      sel.dataset.nums = want; sel.dataset.lang = PE.i18n.lang;
-      if (sc.numbers.includes(+prev)) sel.value = prev;
+      if (!estCancel) console.error(err);
+      estStatus(estCancel ? tk("ix.est.stopped") : tk("ix.failed", { msg: PE.i18n.err(err) }));
+    } finally {
+      $("ixEstCancel").hidden = true;
+      buildRows();
     }
   }
-  function resetCompare() {
-    drawToken++;
-    bitmaps.forEach(b => b.close()); bitmaps.clear();
-    Object.assign(cmp, { ready: false, results: {}, selected: [], page: null });
-    $("ixCmpResult").hidden = true;
-    status($("ixCmpStatus"), "");
-  }
 
-  async function compare() {
-    if ((job && job.kind === "cmp") || UI().isRunning()) return;
-    await yieldTo();   // an estimate gives way; it runs again afterwards
-    if (job || UI().isRunning()) return;
-    let resolve;
-    job = { kind: "cmp", sig: "cmp", done: new Promise(r => { resolve = r; }) };
-    try { await runCompare(); } finally { job = null; resolve(); UI().update(); }
-  }
-  async function runCompare() {
-    if (comparing || UI().isRunning()) return;
-    const wallPage = +$("ixCmpPage").value, item = PE.app.state().items[wallPage - 1];
-    if (!item) return;
-    const gray = UI().settings().gray, st = $("ixCmpStatus"), DPIS = X().DPIS, VARIANTS = X().VARIANTS;
-    setComparing(true); cmpCancel = false;
-    resetCompare();
-    const total = DPIS.length * VARIANTS.length;
-    let step = 0, doc = null;
-    try {
-      const { bytes } = await X().prepare([item]);
-      doc = await PE.engine.open(bytes);
-      // what the page holds: the "original" row and the base of "vs original"
-      const info = (await X().analyze(bytes, 1)).pages[0], orig = { ...info, extractable: false, rotTag: false, png: 0 };
-      if (info.kind === "jpg") {
-        const o = await X().extractOriginal(await X().openOriginals(bytes, doc), doc, 1, gray, true);
-        orig.extractable = !!o; orig.rotTag = !!(o && o.rotTag);
-      }
-      if (info.bw) {
-        const c = await X().renderPage(doc, 1, X().bwDpi(info.dpi), false);
-        try { orig.png = (await X().encodeBw(c)).size; } finally { c.width = c.height = 0; }
-      }
-      cmp.orig = orig;
-      for (const dpi of DPIS) {
-        if (cmpCancel) throw new Error("cancelled");
-        status(st, tk("ix.cmp.testingDpi", { dpi }));
-        const c = await X().renderPage(doc, 1, dpi, gray);
-        try {
-          if (dpi === DPIS[0]) {   // the lowest resolution doubles as the overview
-            cmp.overviewSrc = document.createElement("canvas");
-            cmp.overviewSrc.width = c.width; cmp.overviewSrc.height = c.height;
-            cmp.overviewSrc.getContext("2d").drawImage(c, 0, 0);
-          }
-          const r = await X().measure(c, { keep: true, onStep: () => progress($("ixCmpProgress"), ++step / total) });
-          for (const v of VARIANTS) cmp.results[key(dpi, v.id)] = { ...r[v.id], dpi, v };
-        } finally { c.width = c.height = 0; }
-      }
-      Object.assign(cmp, { ready: true, numPages: UI().scope().items.length || 1, page: wallPage, gray, sig: cmpSig(item, gray), itemId: item.id });
-      const rec = recommend(), recId = rec.split("|")[1], curDpi = +$("ixDpi").value;
-      cmp.selected = [...new Set([key(curDpi, "png"), rec, key(curDpi, "j70"), key(curDpi, "j50"), key(DPIS[0], recId), key(300, recId)])].slice(0, 6);
-      $("ixCmpResult").hidden = false;
-      buildTable();
-      drawOverview();
-      await drawCrops();
-      status(st, () => t("ix.cmp.singleDone", { page: wallPage, gray: gray ? t("ix.cmp.grayNote") : "" }));
-    } catch (err) {
-      resetCompare();
-      if (cmpCancel) status(st, tk("ix.cmp.cancelled"));
-      else { console.error(err); status(st, tk("ix.cmp.failed", { msg: PE.i18n.err(err) }), true); }
+  // ---------- level rows ----------
+  const pctClass = pct => (pct < 95 ? "dn" : pct > 105 ? "up" : "eq");
+  // Rows are updated in place (rebuilding them under the pointer would swallow a double-click)
+  function buildRows() {
+    const box = $("ixLevels"), mode = UI().mode(), cur = UI().level(), l = levels(mode);
+    const p = prepFor(UI().scope()), base = p ? p.pdfSize : 0;
+    const ids = l ? l.map(x => x.id) : levelIds(mode);
+    const max = Math.max(base, ...(l ? l.map(x => x.size) : [0])) * 1.08 || 1;
+    const busy = !!job || !est.ready;
+    let rows = [...box.children];
+    if (rows.map(r => r.dataset.level).join() !== ids.join()) {
+      rows = ids.map(id => {
+        const div = document.createElement("div");
+        div.className = "ix-lv";
+        div.dataset.level = id;
+        div.setAttribute("role", "radio");
+        div.innerHTML = '<span class="nm"></span><span class="bar"><span class="fill"></span><span class="ref"></span></span><span class="pct"></span><span class="dots"><i></i><i></i><i></i></span>';
+        return div;
+      });
+      box.replaceChildren(...rows);
     }
-    if (doc) doc.destroy();
-    progress($("ixCmpProgress"), null);
-    setComparing(false);
-  }
-
-  const cmpSig = (it, gray) => JSON.stringify([it.id, it.rot, it.crop, it.stamps, gray]);
-  // results no longer match when that page was edited or removed, or the colour setting changed
-  function cmpStale() {
-    const it = PE.app.state().items.find(x => x.id === cmp.itemId);
-    return !it || cmpSig(it, UI().settings().gray) !== cmp.sig;
-  }
-  function origText(o) {
-    const a = { dpi: r5(o.dpi), size: fmtSize(o.size), png: fmtSize(o.png) };
-    if (o.kind === "jpg") {
-      if (!o.extractable) return t(o.fits ? "ix.cmp.origJpgRender" : "ix.cmp.origJpgEdited", a);
-      return t(!o.rotTag ? "ix.cmp.origJpg" : UI().settings().rot ? "ix.cmp.origJpgRotOn" : "ix.cmp.origJpgRot", a);
-    }
-    if (o.kind === "bw") return t(o.bw && UI().settings().bw ? "ix.cmp.origBw" : "ix.cmp.origBwOff", a);
-    if (o.kind === "other") return t("ix.cmp.origImg", a);
-    return t("ix.cmp.origNone");
-  }
-  const cmpBase = dpi => cmp.results[key(dpi, X().BASE_ID)].psnr;
-  const cmpRank = k => {
-    const r = cmp.results[k];
-    if (!r.v.q) return 2;
-    const byId = Object.fromEntries(X().VARIANTS.map(v => [v.id, cmp.results[key(r.dpi, v.id)]]));
-    return X().jpgRanks(byId, cmpBase(r.dpi))[r.v.id];
-  };
-  // at the current resolution: the smallest option with no visible difference
-  function recommend() {
-    const dpi = +$("ixDpi").value;
-    return X().pickRec(X().VARIANTS.map(v => {
-      const k = key(dpi, v.id);
-      return { k, v, size: cmp.results[k].size, ok: cmpRank(k) === 2 };
-    }));
-  }
-
-  function buildTable() {
-    const rec = recommend(), curDpi = +$("ixDpi").value, DPIS = X().DPIS;
-    const th = d => `<th class="${d === curDpi ? "curdpi" : ""}">${d} DPI${d === curDpi ? t("ix.cmp.cur") : ""}</th>`;
-    $("ixCmpHead").innerHTML = `<tr><th>${t("ix.fmt")}</th>${DPIS.map(th).join("")}</tr>`;
-    const o = cmp.orig, base = o && (o.kind === "jpg" || o.kind === "bw") && o.size > 0 ? o.size : 0;
-    const origTr = document.createElement("tr"), origTd = document.createElement("td");
-    origTr.className = "origrow"; origTd.colSpan = DPIS.length + 1; origTd.textContent = origText(o);
-    origTr.append(origTd);
-    $("ixCmpBody").replaceChildren(origTr, ...X().VARIANTS.map(v => {
-      const tr = document.createElement("tr");
-      const h = document.createElement("th"); h.textContent = v.label; tr.append(h);
-      for (const dpi of DPIS) {
-        const k = key(dpi, v.id), r = cmp.results[k], rank = cmpRank(k);
-        // one short line: against the page's original image when it has one, else the rating
-        const small = base ? t("ix.vsOrig", { pct: pctText(r.size, base) }) : X().rankText(r.psnr, rank);
-        const td = makeCell(k, RANK[rank],
-          `<b>${fmtSize(r.size)}</b>${k === rec ? `<span class="tag">${t("ix.cmp.tag")}</span>` : ""}<br><small>${small}</small>`,
-          () => toggleSel(k), cmp.selected.includes(k));
-        td.title = `${t("ix.rank" + rank)}: ${X().gradeReason(r.psnr, cmpBase(dpi), rank)} (${X().fmtDb(r.psnr)})` +
-          (cmp.numPages > 1 ? " · " + t("ix.cmp.cellSmall", { size: fmtSize(r.size * cmp.numPages) }) : "");
-        tr.append(td);
+    rows.forEach(div => {
+      const id = div.dataset.level, r = l && l.find(x => x.id === id), on = id === cur;
+      div.classList.toggle("on", on);
+      div.classList.toggle("busy", busy);
+      div.setAttribute("aria-checked", String(on));
+      div.tabIndex = on ? 0 : -1;
+      const nm = div.querySelector(".nm");
+      nm.textContent = t("ix.lv." + id);
+      if (id === "orig" || id === "clear") { const st = document.createElement("span"); st.className = "star"; st.textContent = "★"; nm.append(st); }
+      div.querySelector(".ref").style.left = `${(base / max * 100).toFixed(2)}%`;
+      const fill = div.querySelector(".fill"), pe = div.querySelector(".pct"), dots = div.querySelector(".dots");
+      if (!(r && base)) {
+        fill.style.width = "0"; fill.className = "fill"; pe.textContent = ""; pe.className = "pct";
+        delete dots.dataset.g; delete div.dataset.size; delete div.dataset.grade;
+        div.title = t("ix.lv." + id + ".tip");
+        div.setAttribute("aria-label", t("ix.lv." + id));
+        return;
       }
-      return tr;
-    }));
-    $("ixCmpStale").hidden = !cmpStale();
-    const r = cmp.results[rec], png = cmp.results[key(curDpi, "png")];
-    const s = document.createElement("span");
-    s.textContent = r.v.id === "png" ? t("ix.cmp.recPng", { dpi: curDpi }) : t("ix.cmp.recJpg", { dpi: curDpi, label: r.v.label, pct: (r.size / png.size * 100).toFixed(0) });
-    const btn = document.createElement("button");
-    btn.className = "small"; btn.textContent = t("ix.cmp.applyConvert");
-    btn.onclick = () => applySpec(r.dpi, r.v, cmp.gray);
-    $("ixCmpSummary").replaceChildren(s, " ", btn);
-    cmp.builtDpi = curDpi;
+      const pct = Math.round(r.size / base * 100), cls = pctClass(pct), g = r.lossless ? "L" : String(r.grade);
+      div.dataset.size = Math.round(r.size);
+      div.dataset.grade = g;
+      fill.style.width = `${Math.min(100, r.size / max * 100).toFixed(2)}%`;
+      fill.className = "fill " + cls;
+      pe.textContent = `${pct}%`; pe.className = "pct " + cls;
+      dots.dataset.g = g;
+      const sz = approx() ? t("ix.about", { size: fmtSize(r.size) }) : fmtSize(r.size);
+      div.title = `${sz} · ${t("ix.lv." + id + ".tip")}`;
+      div.setAttribute("aria-label", `${t("ix.lv." + id)} · ${sz} · ${pct}% · ${t(g === "L" ? "ix.lossless" : "ix.grade" + g)}`);
+    });
   }
 
-  function toggleSel(k) {
-    const i = cmp.selected.indexOf(k);
-    if (i >= 0) cmp.selected.splice(i, 1);
-    else { if (cmp.selected.length >= 6) cmp.selected.shift(); cmp.selected.push(k); }
-    document.querySelectorAll("#ixCmpBody td.ixcell").forEach(td => td.classList.toggle("sel", cmp.selected.includes(td.dataset.k)));
-    drawCrops();
-  }
-
-  async function getBitmap(k) {
-    if (bitmaps.has(k)) { const b = bitmaps.get(k); bitmaps.delete(k); bitmaps.set(k, b); return b; }
-    const b = await createImageBitmap(cmp.results[k].blob);
-    bitmaps.set(k, b);
-    while (bitmaps.size > 12) { const [ok, ob] = bitmaps.entries().next().value; ob.close(); bitmaps.delete(ok); }
-    return b;
-  }
-
-  // zoomed area in 300 dpi pixels, so every resolution shows the same part of the page
-  const CROP_W = 360, CROP_H = 260;
-  function cropRect(dpi, imgW, imgH) {
-    const dpr = window.devicePixelRatio || 1, zoom = +$("ixZoom").value, s = dpi / 300;
-    const sw = Math.min(imgW, CROP_W * dpr / zoom * s), sh = Math.min(imgH, CROP_H * dpr / zoom * s);
-    const sx = Math.max(0, Math.min(imgW - sw, cmp.fx * imgW - sw / 2));
-    const sy = Math.max(0, Math.min(imgH - sh, cmp.fy * imgH - sh / 2));
-    return { sx, sy, sw, sh };
-  }
-  function drawOverview() {
-    const src = cmp.overviewSrc, ov = $("ixOverview");
-    if (!src || !cmp.ready) return;
-    ov.width = 400; ov.height = Math.round(400 * src.height / src.width);
-    const ctx = ov.getContext("2d");
-    ctx.drawImage(src, 0, 0, ov.width, ov.height);
-    const r = cropRect(X().DPIS[0], src.width, src.height), k = ov.width / src.width;
-    ctx.strokeStyle = "#2f6fed"; ctx.lineWidth = 3;
-    ctx.fillStyle = "rgba(47,111,237,.15)";
-    ctx.fillRect(r.sx * k, r.sy * k, r.sw * k, r.sh * k);
-    ctx.strokeRect(r.sx * k, r.sy * k, r.sw * k, r.sh * k);
-  }
-  let ovDrag = false, ovRaf = 0;
-  function moveFocus(e) {
-    const b = $("ixOverview").getBoundingClientRect();
-    cmp.fx = Math.min(1, Math.max(0, (e.clientX - b.left) / b.width));
-    cmp.fy = Math.min(1, Math.max(0, (e.clientY - b.top) / b.height));
-    if (!ovRaf) ovRaf = requestAnimationFrame(() => { ovRaf = 0; drawOverview(); drawCrops(); });
-  }
-
-  async function drawCrops() {
-    if (!cmp.ready) return;
-    const token = ++drawToken, dpr = window.devicePixelRatio || 1, diff = $("ixMode").value === "diff";
-    $("ixCropsEmpty").hidden = cmp.selected.length > 0;
-    const figs = [];
-    try {
-      for (const k of cmp.selected) {
-        const r = cmp.results[k], bmp = await getBitmap(k);
-        const ref = diff ? await getBitmap(key(r.dpi, "png")) : null;
-        if (token !== drawToken) return;
-        const c = document.createElement("canvas");
-        c.width = Math.round(CROP_W * dpr); c.height = Math.round(CROP_H * dpr);
-        const ctx = c.getContext("2d");
-        ctx.imageSmoothingEnabled = false;   // real pixels: blur and jaggies stay visible
-        const { sx, sy, sw, sh } = cropRect(r.dpi, bmp.width, bmp.height);
-        if (diff) {
-          const w = Math.max(1, Math.round(sw)), h = Math.max(1, Math.round(sh));
-          const tc = document.createElement("canvas"); tc.width = w; tc.height = h;
-          const tctx = tc.getContext("2d", { willReadFrequently: true });
-          tctx.drawImage(bmp, sx, sy, w, h, 0, 0, w, h);
-          const a = tctx.getImageData(0, 0, w, h);
-          tctx.drawImage(ref, sx, sy, w, h, 0, 0, w, h);
-          const b = tctx.getImageData(0, 0, w, h).data, d = a.data;
-          for (let i = 0; i < d.length; i += 4) {
-            d[i] = Math.abs(d[i] - b[i]) * 10;
-            d[i + 1] = Math.abs(d[i + 1] - b[i + 1]) * 10;
-            d[i + 2] = Math.abs(d[i + 2] - b[i + 2]) * 10;
-            d[i + 3] = 255;
-          }
-          tctx.putImageData(a, 0, 0);
-          ctx.drawImage(tc, 0, 0, w, h, 0, 0, c.width, c.height);
-        } else {
-          ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height);
-        }
-        const fig = document.createElement("figure"), cap = document.createElement("figcaption"), txt = document.createElement("span");
-        txt.textContent = `${r.dpi} DPI · ${r.v.label} · ${fmtSize(r.size)} · ${X().lossText(r.psnr, cmpBase(r.dpi), r.v.id)}`;
-        const use = document.createElement("button");
-        use.className = "small plain"; use.textContent = t("ix.cmp.use");
-        use.onclick = () => applySpec(r.dpi, r.v, cmp.gray);
-        const x = document.createElement("button");
-        x.className = "small plain x"; x.textContent = "×"; x.title = t("ix.cmp.remove"); x.setAttribute("aria-label", t("ix.cmp.remove"));
-        x.onclick = () => toggleSel(k);
-        const btns = document.createElement("span");
-        btns.append(use, x);
-        cap.append(txt, btns);
-        fig.append(c, cap);
-        figs.push(fig);
-      }
-    } catch (err) {
-      if (token === drawToken) console.error(err);
-      return;
-    }
-    if (token === drawToken) $("ixCrops").replaceChildren(...figs);
-  }
-
-  function rules() {
-    const G = X().GRADE, li = (h, text) => { const el = document.createElement("li"), b = document.createElement("b"); b.textContent = h + t("ix.cmp.colon"); el.append(b, text); return el; };
-    $("ixRules").replaceChildren(
-      li(t("ix.cmp.rule.qualityH"), t("ix.cmp.rule.quality")),
-      li(t("ix.cmp.rule.colorH"), t("ix.cmp.rule.color", { hiGap: G.hiGap, midGap: G.midGap, hiAbs: G.hiAbs, midAbs: G.midAbs })),
-      li(t("ix.cmp.rule.recH"), t("ix.cmp.rule.rec", { slack: X().SIZE_SLACK * 100 })),
-      li(t("ix.cmp.rule.sizeH"), t("ix.cmp.rule.size", { max: X().SAMPLE_MAX })),
-      li(t("ix.cmp.rule.origH"), t("ix.cmp.rule.orig")),
-      li(t("ix.cmp.rule.bwH"), t("ix.cmp.rule.bw", { max: X().BW_MAX_DPI })));
-  }
-
-  // called by the panel whenever pages, scope or settings change
+  // ---------- panel hooks ----------
   function update(sc) {
     scheduleBase(sc);
-    fillPages(sc);
-    $("ixFullTestLabel").hidden = sc.items.length <= X().SAMPLE_MAX;
-    $("ixCompareBtn").disabled = (job && job.kind === "cmp") || UI().isRunning() || !sc.numbers.length;
-    if (batch.ready) {
-      $("ixOpts").classList.toggle("stale", batch.sig !== estSig(sc));   // a new estimate follows shortly
-      if (batch.builtDpi !== +$("ixDpi").value) buildBatch();   // the table's suggestion follows the chosen resolution
-      buildOpts();   // the "current" mark follows the settings
-    }
-    if (cmp.ready && cmp.builtDpi !== +$("ixDpi").value) buildTable();
-    if (cmp.ready) $("ixCmpStale").hidden = !cmpStale();
+    buildRows();
     scheduleEstimate(sc);
+    if (PE.imgxTiles) PE.imgxTiles.update();
   }
   // For a user action: stop whatever runs and keep a new estimate from starting until the caller has
   // started its own work (synchronously after this resolves)
@@ -6281,43 +5669,56 @@ onmessage = async e => {
     userWaiting++;
     try { while (job) await cancel(); } finally { userWaiting--; }
   }
-  // stop whatever runs (estimate or single-page compare); resolves once it has stopped
+  // stop the estimate; resolves once it has stopped
   function cancel() {
     clearTimeout(estTimer);
     if (!job) return Promise.resolve();
-    batchCancel = cmpCancel = true;
+    estCancel = true;
     return job.done;
   }
 
   function bind() {
-    rules();
-    $("ixFullTest").addEventListener("change", () => UI().update());
     $("ixEstCancel").addEventListener("click", () => {
-      if (!job || job.kind !== "est") return;
-      batchCancel = true; status($("ixEstStatus"), tk("ix.cmp.cancelling"));
+      if (!job) return;
+      estCancel = true;
       clearTimeout(estTimer);
       stoppedSig = job.sig;   // not restarted by itself until something changes
     });
-    $("ixCompareBtn").addEventListener("click", compare);
-    const ov = $("ixOverview");
-    ov.addEventListener("pointerdown", e => { ovDrag = true; ov.setPointerCapture(e.pointerId); moveFocus(e); });
-    ov.addEventListener("pointermove", e => { if (ovDrag) moveFocus(e); });
-    ov.addEventListener("pointerup", () => { ovDrag = false; });
-    ov.addEventListener("pointercancel", () => { ovDrag = false; });
-    $("ixZoom").addEventListener("change", () => { drawOverview(); drawCrops(); });
-    $("ixMode").addEventListener("change", () => drawCrops());
-    let resizeTimer;
-    window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if ($("imgPanel").open) { drawOverview(); drawCrops(); } }, 200); });
+    const box = $("ixLevels");
+    box.addEventListener("click", e => { const r = e.target.closest(".ix-lv"); if (r) UI().setLevel(r.dataset.level); });
+    box.addEventListener("dblclick", e => { const r = e.target.closest(".ix-lv"); if (r) { UI().setLevel(r.dataset.level); UI().convert(); } });
+    box.addEventListener("keydown", e => {
+      const rows = [...box.querySelectorAll(".ix-lv")], i = rows.findIndex(r => r.classList.contains("on"));
+      if (e.key === "Enter") { e.preventDefault(); UI().convert(); return; }
+      const j = e.key === "ArrowDown" || e.key === "ArrowRight" ? Math.min(rows.length - 1, i + 1)
+        : e.key === "ArrowUp" || e.key === "ArrowLeft" ? Math.max(0, i - 1) : -1;
+      if (j < 0 || j === i) return;
+      e.preventDefault();
+      UI().setLevel(rows[j].dataset.level);
+      const on = box.querySelector(".ix-lv.on");
+      if (on) on.focus();
+    });
     $("imgPanel").addEventListener("close", () => { if (prep) prep.bytes = null; });
     document.addEventListener("pe:lang", () => {
-      rules();
+      const el = $("ixEstStatus").firstElementChild;
+      if (el._say) el.textContent = el._say();
       renderBase();
-      if (batch.ready) { buildBatch(); buildOpts(true); }
-      if (cmp.ready) { buildTable(); drawCrops(); }
+      buildRows();
     });
   }
 
-  PE.imgxCompare = { bind, update, cancel, yieldTo, estimate, isComparing: () => comparing, ensurePrep, cached: () => prep };
+  PE.imgxCompare = {
+    bind, update, cancel, yieldTo, estimate, ensurePrep, prepSigOf, autoMode, levels, levelIds, levelSize, picks, resolvePick, pickFor, measureOne,
+    cached: () => prep, measures: () => (fresh() ? est.ms : new Map()), isReady: () => est.ready && fresh(), isComparing: () => false,
+  };
+})();
+
+// ---- ui-imgx-tiles.js ----
+// ui-imgx-tiles.js — four-tile compare of one page at every level (filled in by Task 5)
+"use strict";
+(() => {
+  const PE = window.PE;
+  PE.imgxTiles = { bind() {}, update() {}, show() {}, release() {}, state: { bitmaps: new Map() } };
 })();
 
 // ---- ui-wall.js ----
@@ -7074,6 +6475,7 @@ onmessage = async e => {
     if (PE.exportUI) PE.exportUI.bind();
     if (PE.imgxUI) PE.imgxUI.bind();
     if (PE.imgxCompare) PE.imgxCompare.bind();
+    if (PE.imgxTiles) PE.imgxTiles.bind();
     refresh();
     PE.ready = true;
   });

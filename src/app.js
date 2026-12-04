@@ -139,6 +139,7 @@
     if (PE.exportUI) PE.exportUI.bind();
     if (PE.imgxUI) PE.imgxUI.bind();
     if (PE.imgxCompare) PE.imgxCompare.bind();
+    if (PE.imgxTiles) PE.imgxTiles.bind();
     refresh();
     PE.ready = true;
   });

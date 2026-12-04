@@ -6,7 +6,7 @@ import pymupdf as fitz
 from conftest import FX, evaljs, fx, to_js_b64, from_b64
 from test_e2e_wall import imp, wait_thumbs
 from test_round6 import open_panel, wait_results
-from test_round7 import wait_base, wait_est, opts, reload_app
+from test_round7 import reload_app
 
 SCAN = to_js_b64(fx("scan_jpeg_3p.pdf"))
 P1 = fx("scan_p1.jpg")
@@ -109,7 +109,7 @@ def test_page_info_says_why_not_original(hpage):
     assert r == [["jpg", False, True], ["jpg", True, True], ["jpg", False, False], ["jpg", True, False], ["none", False, False]]
 
 
-# ---------- panel ----------
+# ---------- panel (round 9 layout: the setting lives in "Custom") ----------
 
 def rotate_all(app):
     app.evaluate("() => PE.app.setSelection(PE.app.state().items.map(it => it.id))")
@@ -128,73 +128,39 @@ def test_rot_setting_default_off_and_persists(app):
     wait_thumbs(app, 5)
     open_panel(app)
     assert app.is_checked("#ixRot") and app.evaluate("() => PE.imgxUI.settings().rot") is True
-    app.click("#ixReset")
-    assert not app.is_checked("#ixRot")
 
 
-def test_rot_checkbox_and_note(app):
+def test_rot_checkbox_count(app):
     imp(app, "scan_jpeg_3p.pdf")
     wait_thumbs(app, 3)
-    open_panel(app)
-    wait_base(app)
-    assert app.is_hidden("#ixRotLabel") and app.is_hidden("#ixBaseNote")
-    app.click("#ixClose")
     app.locator("#wall .thumb").nth(0).click()
     app.click("#btnRotR")
     open_panel(app)
+    app.click("#ixCustomBtn")
     app.wait_for_function("document.getElementById('ixRotCount').textContent === '（1 頁）'", timeout=60000)
-    assert app.is_visible("#ixRotLabel")
-    note = app.inner_text("#ixBaseNote")
-    assert "1 頁 JPG 有旋轉" in note and "旋轉" in app.inner_text("#ixRotLabel")
-    app.check("#ixRot")
-    app.wait_for_function("document.getElementById('ixBaseNote').hidden", timeout=10000)
+    assert app.is_visible("#ixRotRow")
 
 
-def test_edited_note(app):
-    imp(app, "scan_jpeg_3p.pdf")
-    wait_thumbs(app, 3)
-    app.evaluate("""() => { const s = PE.app.state(); PE.app.commit({...s, items: s.items.map((it, i) =>
-      i === 1 ? {...it, crop: {x0: 50, y0: 50, x1: 500, y1: 700}} : it)}); }""")
-    open_panel(app)
-    wait_base(app)
-    app.wait_for_function("!document.getElementById('ixBaseNote').hidden", timeout=60000)
-    assert "1 頁 JPG 有裁切或其他內容" in app.inner_text("#ixBaseNote")
-    assert app.is_hidden("#ixRotLabel")
-
-
-def test_orig_row_follows_rot_checkbox_without_reestimate(app):
+def test_orig_level_follows_rot_checkbox_without_reestimate(app):
     imp(app, "scan_jpeg_3p.pdf")
     wait_thumbs(app, 3)
     rotate_all(app)
     open_panel(app)
-    wait_est(app)
-    assert "orig" not in opts(app)
+    app.wait_for_function("PE.imgxCompare.isReady()", timeout=180000)
+    picks = "() => PE.imgxCompare.picks('orig', 'jpg').map(p => p.kind)"
+    assert "orig" not in app.evaluate(picks)
     app.evaluate("() => { window.__n = 0; const o = PE.imgx.measure; PE.imgx.measure = (...a) => { window.__n++; return o(...a); }; }")
+    app.click("#ixCustomBtn")
     app.check("#ixRot")
-    app.wait_for_function("!!document.querySelector('#ixOpts .ix-opt[data-opt=orig]')", timeout=5000)
-    app.wait_for_timeout(1500)
+    app.wait_for_timeout(800)
     assert app.evaluate("() => window.__n") == 0
-    size = int(app.get_attribute("#ixOpts .ix-opt[data-opt=orig]", "data-size"))
     d = fitz.open(FX / "scan_jpeg_3p.pdf")
-    raw = sum(len(d.xref_stream_raw(p.get_images()[0][0])) for p in d)
-    assert abs(size - raw) < 3 * 64
-    app.click("#ixOpts .ix-opt[data-opt=orig] button")
-    wait_results(app, 3)
-    assert app.evaluate("() => PE.imgxUI.state.job.outputs.every(o => o.orig && o.rotTag)")
-    assert "方向標記" in app.inner_text("#ixMeta")
-    app.uncheck("#ixRot")
-    app.wait_for_function("!document.querySelector('#ixOpts .ix-opt[data-opt=orig]')", timeout=5000)
-    assert app.is_visible("#ixStale")
-
-
-def test_single_compare_rotated_text(app):
-    imp(app, "scan_jpeg_3p.pdf")
-    wait_thumbs(app, 3)
-    rotate_all(app)
-    open_panel(app)
-    from test_round7 import single
-    single(app, 1)
-    assert "有旋轉" in app.inner_text("#ixCmpBody tr.origrow")
-    app.check("#ixRot")
-    single(app, 1)
-    assert "方向標記" in app.inner_text("#ixCmpBody tr.origrow")
+    raw = [len(d.xref_stream_raw(p.get_images()[0][0])) for p in d]
+    kinds = app.evaluate(picks)
+    sizes = app.evaluate("() => PE.imgxCompare.picks('orig', 'jpg').map(p => p.size)")
+    for k, s, r in zip(kinds, sizes, raw):          # an original is picked only when it is the smallest
+        assert k != "orig" or abs(s - r) < 64
+    if "orig" in kinds:
+        app.click("#ixConvert")
+        wait_results(app, 3)
+        assert app.evaluate("() => PE.imgxUI.state.job.outputs.some(o => o.orig && o.rotTag)")

@@ -7,23 +7,18 @@
 "use strict";
 (() => {
   const PE = window.PE;
-  const t = (k, v) => PE.t(k, v);
 
   // ---------- constants (copied from the converter) ----------
-  const DPIS = [150, 200, 300];
   const BW_MAX_DPI = 600;   // black-and-white pages are saved at their own resolution, up to this
   const JPG_QS = [95, 90, 85, 80, 75, 70, 60, 50];
   const VARIANTS = [
-    { id: "png", get label() { return t("ix.png"); }, type: "image/png" },
-    ...JPG_QS.map(q => ({ id: "j" + q, label: `JPG ${q}%`, type: "image/jpeg", q: q / 100 })),
+    { id: "png", type: "image/png" },
+    ...JPG_QS.map(q => ({ id: "j" + q, type: "image/jpeg", q: q / 100 })),
   ];
-  // "Auto": per page, the smaller of PNG and JPG at that quality
-  const AUTO_VARIANTS = JPG_QS.map(q => ({ id: "a" + q, label: `PNG/JPG ${q}%`, auto: true, q: q / 100 }));
   // Quality grades (2 = no visible difference, 1 = visible up close, 0 = visible).
   // Baseline = this page's JPG 95% score; a variant passes on the absolute score or on the gap.
   const GRADE = { hiAbs: 40, midAbs: 35, hiGap: 2, midGap: 4 };
   const BASE_ID = "j95";
-  const SIZE_SLACK = 0.05;   // prefer higher quality when it is less than 5% bigger
   const SAMPLE_MAX = 30;     // pages tested in "find best settings" before sampling
   const ORIG_MAX_RATIO = 2;  // originals more than this × the chosen dpi are rendered instead
   const POOL = Math.min(4, Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
@@ -443,18 +438,6 @@ onmessage = async e => {
       else if (fs.includes("/DCTDecode") && await this.pageJpeg(i)) kind = "jpg";
       return { name: "/" + names[0], kind, w, h, size: this.streamOf(e).length };
     }
-    // If page i holds one image: its resolution relative to the page (pixels ÷ inches), else 0
-    pageImageDpi(i, view) {
-      const pg = this.pages && this.pages[i];
-      const xo = this.resolve((this.resolve(pg && pg.res) || {}).XObject);
-      const refs = xo && typeof xo === "object" ? Object.values(xo) : [];
-      if (refs.length !== 1) return 0;
-      const d = this.resolve(refs[0]);
-      if (!d || d.Subtype !== "/Image") return 0;
-      const w = this.resolve(d.Width), h = this.resolve(d.Height);
-      const pw = Math.abs(view[2] - view[0]), ph = Math.abs(view[3] - view[1]);
-      return w > 0 && h > 0 && pw > 0 ? Math.max(w, h) / (Math.max(pw, ph) / 72) : 0;
-    }
     // Page i's drawing commands must draw only image `name` (invisible OCR text allowed) →
     // the matrix it is drawn with, or null
     async imageMatrix(i, name) {
@@ -617,12 +600,13 @@ onmessage = async e => {
     } catch (err) { console.warn(`page ${n}: original image not extractable`, err); return null; }
   }
 
-  // What page n of a prepared PDF holds → {kind: "jpg"|"bw"|"other"|"none", dpi, size, bw, rot, fits}.
+  // What page n of a prepared PDF holds → {kind: "jpg"|"bw"|"other"|"none", dpi, size, bw, rot, fits, alone}.
   // bw: a black-and-white image and nothing else drawn (invisible OCR text allowed); rotation and
   // crop don't matter, the page is rendered. dpi comes from the size the image is drawn at.
-  // rot: the page is turned; fits: the image alone covers the page exactly (what an original needs)
+  // rot: the page is turned; fits: the image alone covers the page exactly (what an original needs);
+  // alone: nothing but the image is drawn (a scan, maybe cropped), so its resolution is the page's
   async function pageInfo(mini, pdf, n) {
-    const none = { kind: "none", dpi: 0, size: 0, bw: false, rot: false, fits: false };
+    const none = { kind: "none", dpi: 0, size: 0, bw: false, rot: false, fits: false, alone: false };
     if (!mini) return none;
     try {
       const img = await mini.pageImage(n - 1);
@@ -634,7 +618,7 @@ onmessage = async e => {
         const wpt = Math.hypot(m[0], m[1]), hpt = Math.hypot(m[2], m[3]);
         if (wpt > 0 && hpt > 0) dpi = Math.max(img.w / (wpt / 72), img.h / (hpt / 72));
       }
-      return { kind: img.kind, dpi, size: img.size, bw: img.kind === "bw" && !!m, rot: !!(page.rotate % 360), fits: !!m && coversPage(m, v) };
+      return { kind: img.kind, dpi, size: img.size, bw: img.kind === "bw" && !!m, rot: !!(page.rotate % 360), fits: !!m && coversPage(m, v), alone: !!m };
     } catch (err) { console.warn(`page ${n}: not analysed`, err); return none; }
   }
   // Every page of a prepared PDF → {pdfSize, pages: [pageInfo]}
@@ -647,15 +631,6 @@ onmessage = async e => {
     } finally { pdf.destroy(); }
   }
 
-  // Resolution of each listed page's only image relative to its w×h pt box (0 if it isn't one
-  // image), for the "original scan resolution" hint. Parses the file once and keeps nothing:
-  // a parsed file holds a full string copy of it.
-  async function imageDpis(bytes, pages) {
-    let mini = null;
-    try { mini = await MiniPdf.open(bytes); } catch { /* unreadable: no hint */ }
-    return pages.map(p => { try { return mini ? mini.pageImageDpi(p.index, [0, 0, p.w, p.h]) : 0; } catch { return 0; } });
-  }
-
   // ---------- grading (copied) ----------
   function gradeRank(p, base) {
     if (p === Infinity) return 2;
@@ -666,28 +641,6 @@ onmessage = async e => {
   }
   // Baseline: JPG 95%, not 100% (browsers' 100% still subsamples colour and mostly spends bytes on noise)
   const jpgBase = byId => byId[BASE_ID].psnr;
-  const rankText = (p, rank) => (p === Infinity ? t("ix.lossless") : t("ix.rank" + rank));
-  // note when the gap is over the limit but the absolute score passes
-  function absNote(p, base) {
-    const gap = base - p;
-    if (gap > GRADE.hiGap && p >= GRADE.hiAbs) return "tiny";
-    if (gap > GRADE.midGap && p >= GRADE.midAbs) return "small";
-    return "";
-  }
-  // short text in a table cell: dB below the baseline (absolute scores vary by page)
-  function lossText(p, base, id) {
-    if (p === Infinity) return t("ix.lossless");
-    if (id === BASE_ID) return t("ix.baseline");
-    const gap = base - p, note = absNote(p, base) === "tiny" ? t("ix.paren", { x: t("ix.tiny") }) : "";
-    return (gap < 0.05 ? t("ix.notWorse") : `−${gap.toFixed(1)} dB`) + note;
-  }
-  // Recommendation: the smallest passing option, unless a higher-quality passing one is < 5% bigger
-  const qualityScore = v => (v.id === "png" ? 1000 : v.q * 100 + (v.auto ? 0.5 : 0));
-  function pickRec(cands) {   // cands: [{k, v, size, ok}]; PNG always passes, so at least one does
-    const ok = cands.filter(c => c.ok);
-    const min = Math.min(...ok.map(c => c.size));
-    return ok.filter(c => c.size <= min * (1 + SIZE_SLACK)).sort((a, b) => qualityScore(b.v) - qualityScore(a.v))[0].k;
-  }
   // grades of one page's JPG qualities, from high to low: they never go back up (scores can bump
   // near a scan's own quality, e.g. 70% above 75%; treated conservatively)
   function jpgRanks(byId, base) {
@@ -702,7 +655,8 @@ onmessage = async e => {
   // 200 and 150 DPI against 300 in every test page), whatever the JPG quality.
   const REF_DEFAULT = 300, REF_MIN = 72;
   function refDpi(info) {
-    const d = info && (info.kind === "jpg" || info.kind === "bw" || info.kind === "other") ? info.dpi : 0;
+    // a page that draws more than its one image (text, a logo on a letter) is not a scan: 300
+    const d = info && info.alone && (info.kind === "jpg" || info.kind === "bw" || info.kind === "other") ? info.dpi : 0;
     return d > 0 ? Math.max(REF_MIN, Math.min(BW_MAX_DPI, Math.round(d))) : REF_DEFAULT;
   }
   const resGrade = (dpi, D) => (dpi >= D - 0.5 ? 2 : dpi >= D * 2 / 3 - 0.5 ? 1 : 0);
@@ -763,15 +717,6 @@ onmessage = async e => {
   }
   const autoMode = infos => (infos.length && infos.every(i => i.bw) ? "png" : "jpg");
 
-  // why a cell got its colour (a grade may be lowered because a higher quality failed)
-  function gradeReason(p, base, rank = gradeRank(p, base)) {
-    if (p === Infinity) return t("ix.lossless");
-    const gap = base - p, note = absNote(p, base);
-    const why = (gap < 0.05 ? t("ix.sameAsBase") : t("ix.belowBase", { gap: gap.toFixed(1) })) +
-      (note ? t("ix.butAbs", { min: note === "tiny" ? GRADE.hiAbs : GRADE.midAbs, note: t("ix." + note) }) : "");
-    return rank < gradeRank(p, base) ? t("ix.downgraded", { why, rank: t("ix.rank" + rank) }) : why;
-  }
-  const fmtDb = p => (p === Infinity ? t("ix.lossless") : p.toFixed(1) + " dB");
 
   // Encode one canvas as all 9 variants → {variantId: {size, psnr, blob?}}
   async function measure(c, { keep = false, onStep } = {}) {
@@ -871,11 +816,11 @@ onmessage = async e => {
   }
 
   PE.imgx = {
-    DPIS, VARIANTS, AUTO_VARIANTS, GRADE, BASE_ID, SIZE_SLACK, SAMPLE_MAX, ORIG_MAX_RATIO, BW_MAX_DPI, JPG_QS,
+    VARIANTS, GRADE, BASE_ID, SAMPLE_MAX, ORIG_MAX_RATIO, BW_MAX_DPI, JPG_QS,
     encodeBw, bwDpi, pageInfo, analyze, withOrientation,
     refDpi, resGrade, levelDpis, pickPage, planLevels, autoMode, pickKey, measurePage,
     fmtSize, psnr, encodeVariants, renderPage, makeThumb, openOriginals, extractOriginal,
-    gradeRank, jpgBase, rankText, absNote, lossText, qualityScore, pickRec, jpgRanks, gradeReason, fmtDb, measure,
-    prepare, convert, pageName, imageDpis, startWorkers, workerOk: () => workerOk,
+    gradeRank, jpgBase, jpgRanks, measure,
+    prepare, convert, pageName, startWorkers, workerOk: () => workerOk,
   };
 })();

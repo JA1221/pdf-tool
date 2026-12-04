@@ -42,10 +42,8 @@
       "range.outOfBounds": "「{detail}」超出頁數範圍",
       "out.empty": "目前沒有任何頁面", "out.noSelection": "請先選取要抽出的頁面", "out.noCuts": "還沒有剪開的位置：在兩頁之間點一下就能剪開",
       "img.tooLarge": "圖片太大，瀏覽器無法產生，請降低解析度",
-      "ix.png": "PNG（無損）", "ix.lossless": "無損", "ix.rank0": "看得出差異", "ix.rank1": "細看可見", "ix.rank2": "看不出差異",
-      "ix.baseline": "基準", "ix.notWorse": "不輸基準", "ix.paren": "（{x}）", "ix.tiny": "誤差極小", "ix.small": "誤差小",
-      "ix.sameAsBase": "跟 JPG 95% 一樣好", "ix.belowBase": "比 JPG 95% 少 {gap} dB", "ix.butAbs": "，但分數本身 ≥ {min} dB，{note}",
-      "ix.downgraded": "{why}，但更高品質已判為{rank}，比照",
+      "ix.lossless": "無損", 
+      
       "err.generic": "發生未預期的錯誤（{detail}）",
       "page.n": "第 {n} 頁", "tip.preview": "放大預覽", "tip.rotL1": "向左轉", "tip.rotR1": "向右轉", "tip.delete1": "刪除這一頁",
       "tip.selectFile": "點一下選取這個檔案的所有頁面",
@@ -85,79 +83,49 @@
       "compress.warning": "壓縮會把每一頁轉成圖片：畫質會下降，文字也無法再選取或搜尋。原始檔案不受影響。",
       "ex.go": "輸出", "ex.busy": "正在產生 PDF…", "ex.busyFile": "正在產生 {name}（{i}/{n}）…",
       "ex.doneOne": "已輸出「{name}」", "ex.doneMany": "已輸出 {n} 個檔案", "ex.failed": "輸出失敗：{msg}",
-      "ix.title": "轉成圖片", "ix.close": "關閉", "ix.settings": "輸出設定", "ix.reset": "恢復預設",
-      "ix.resetDone": "已恢復預設：{label}", "ix.restored": "沿用上次的設定：{label}（按「恢復預設」改回建議設定）",
+      "ix.mode": "格式", "ix.mode.jpgTip": "全部存成 JPG：彩色和照片最小", "ix.mode.pngTip": "全部存成 PNG：無損，彩色頁很大", "ix.mode.mix": "混用", "ix.mode.mixTip": "黑白頁存 PNG、其他存 JPG：最小，但副檔名不一致", "ix.custom": "自訂", "ix.dpi.auto": "自動（依原圖）", "ix.dpi.orig": "跟原圖一樣", "ix.levels": "畫質等級", "ix.lv.orig": "原畫質", "ix.lv.orig.tip": "原圖的解析度，挑看不出差異又最小的壓縮", "ix.lv.smaller": "較小", "ix.lv.smaller.tip": "最多 200 DPI：放大看得出來", "ix.lv.smallest": "最小", "ix.lv.smallest.tip": "最多 150 DPI：看得出來，適合在螢幕上看", "ix.lv.clear": "清楚", "ix.lv.clear.tip": "所選的解析度，壓縮看不出差異", "ix.lv.min": "最小", "ix.lv.min.tip": "所選的解析度，壓縮放大看得出來", "ix.lv.png": "PNG", "ix.lv.png.tip": "所選的解析度，無損", "ix.grade2": "看不出差異", "ix.grade1": "放大看得出來", "ix.grade0": "看得出來", "ix.base.pre": "原始", "ix.base.post": "= 100%", "ix.base.tip": "這些頁存成 PDF 的大小，每個等級都跟它比", "ix.rotCount": "（{n} 頁）", "ix.tiles": "畫質比較", "ix.zoom": "放大", "ix.tiles.hint": "拖曳移動 · 按住看原圖", "ix.strip": "頁面", "ix.tile.ref": "原圖", "ix.tile.bw": "PNG 黑白", "ix.tiles.hold": "按住看原圖", "ix.tile.wait": "準備中…", "ix.about": "約 {size}", "ix.est.done": "估算完成（{n} 頁，{secs} 秒）", "ix.est.sampled": "抽樣估算 {n}/{all} 頁（{secs} 秒），大小是大約", "ix.est.someFailed": "估算完成，但第 {pages} 頁無法估算（轉換時再試）", "ix.est.stopped": "已停止估算", "ix.convertSize": "轉換 · {size}", "ix.origJpg": "原圖 JPG", "ix.meta.one": "{n} 張 {ext}", "ix.meta.mixed": "{a} 張 JPG、{b} 張 PNG", "ix.meta.pct": "原始的 {pct}%",
+      "ix.title": "轉成圖片", "ix.close": "關閉", 
       "ix.scope": "範圍", "ix.scope.all": "全部 {n} 頁", "ix.scope.sel": "選取的 {n} 頁", "ix.scope.selNone": "選取的頁面（目前沒有選取）",
       "ix.scope.pages": "頁碼", "ix.pagesPh": "例如 1-3, 5",
-      "ix.fmt": "格式", "ix.fmt.orig": "原始影像優先（建議）", "ix.fmt.auto": "PNG/JPG 自動",
-      "ix.dpi": "解析度", "ix.dpiOther": "其餘頁解析度", "ix.dpi.150": "150 DPI · 一般",
-      "ix.dpi.200": "200 DPI · 清晰", "ix.dpi.300": "300 DPI · 列印", "ix.q": "JPG 品質", "ix.qOther": "其餘頁 JPG 品質",
-      "ix.color": "色彩", "ix.color.rgb": "彩色", "ix.color.gray": "灰階",
-      "ix.bw": "黑白掃描頁存成黑白 PNG", "ix.bwTip": "掃描器用黑白模式掃的頁面，用原本的解析度存成黑白 PNG：無損，而且比 JPG 小很多",
-      "ix.base.head": "原始：這 {n} 頁存成 PDF 共 {size}", "ix.base.dpi": "掃描 {dpi}", "ix.base.jpg": "JPG {n} 頁（{size}）",
-      "ix.base.bw": "黑白 {n} 頁（{size}）", "ix.base.other": "其他 {n} 頁",
-      "ix.est.title": "選擇大小與畫質", "ix.est.stop": "停止估算", "ix.est.running": "估算中…（第 {i}/{n} 頁）", "ix.adv": "進階比較", "ix.opt.orig": "原圖優先", "ix.opt.rec": "建議", "ix.opt.small": "檔案較小", "ix.opt.sharp": "最清楚", "ix.opt.bw": "全部是黑白頁", "ix.opt.bwSpec": "存成黑白 PNG，原始解析度", "ix.opt.bwNote": "（黑白頁 PNG）", "ix.opt.origPart": "{n} 頁原圖", "ix.opt.bwPart": "{n} 頁黑白 PNG", "ix.opt.restPart": "其餘 {n} 頁 {dpi} DPI · PNG/JPG {q}%", "ix.opt.sep": "、", "ix.opt.pct": "比原始 {pct}", "ix.opt.same": "跟原始差不多", "ix.opt.origQ": "原圖無損，其餘{rest}", "ix.opt.cur": "目前",
-      "ix.advBase": "原始（這些頁存成 PDF）：{size}；每格滑鼠停留可看比原始多或少幾 %", "ix.vsOrig": "比原圖 {pct}",
-      "ix.cmp.origJpg": "原圖：JPG · {dpi} DPI · {size} · 可直接取出", "ix.cmp.origJpgEdited": "原圖：JPG · {dpi} DPI · {size} · 這頁有裁切或其他內容，會重新轉換",
-      "ix.cmp.origBw": "原圖：黑白 · {dpi} DPI · {size} · 會存成黑白 PNG {png}", "ix.cmp.origBwOff": "原圖：黑白 · {dpi} DPI · {size}",
-      "ix.cmp.origImg": "原圖：影像 · {dpi} DPI · {size}", "ix.cmp.origNone": "這頁不是單張掃描影像",
-      "ix.cmp.stale1": "這一頁或色彩設定已變更，以下結果可能不準，請重新比較。", "ix.cmp.legendSel": "藍框 = 在下方放大比對",
-      "ix.cmp.rule.bwH": "黑白頁", "ix.cmp.rule.bw": "掃描器用黑白模式掃的頁面（每點只有黑或白），用原本的解析度（最高 {max} DPI）存成黑白 PNG：無損，而且比 JPG 小很多。可在輸出設定關掉。",
-      "ix.rot": "旋轉過的 JPG 頁也直接取出原圖（加方向標記）", "ix.rotTip": "原圖不重新壓縮，只加上「顯示時要轉向」的標記：畫質無損，大小跟原圖一樣。瀏覽器、Windows 相片、手機、Word 都會自動轉正；少數舊軟體會顯示成沒轉的方向。", "ix.rotSome": "{n} 頁原圖加方向標記", "ix.base.rot": "{n} 頁 JPG 有旋轉，不能直接取出原圖，會重新轉換；勾選上方「旋轉過的 JPG 頁也直接取出原圖」可以保留原圖。", "ix.base.edited": "{n} 頁 JPG 有裁切或其他內容，會重新轉換。", "ix.cmp.origJpgRender": "原圖：JPG · {dpi} DPI · {size} · 會重新轉換", "ix.cmp.origJpgRot": "原圖：JPG · {dpi} DPI · {size} · 這頁有旋轉，勾選「旋轉過的 JPG 頁也直接取出原圖」才會直接取出", "ix.cmp.origJpgRotOn": "原圖：JPG · {dpi} DPI · {size} · 可直接取出（加方向標記）",
-      "ix.bwCount": "（{n} 頁）", "ix.bwPng": "黑白 PNG", "ix.bwSome": "{n} 頁黑白 PNG",
-      "ix.hint.png": "無損，但掃描檔會非常大（約 JPG 的 5–10 倍）", "ix.hint.auto": "每頁取 PNG 或 JPG 較小的",
-      "ix.hint.orig": "掃描頁直接取原圖、不重新壓縮；其餘頁面轉成 PNG 或 JPG（取較小的）",
-      "ix.hint.origTip": "原圖解析度超過所選解析度 {r} 倍時（例如 600 DPI 掃描），改用所選解析度轉換，避免檔案過大",
-      "ix.hint.srcDpi": "· 原檔解析度 {dpi}", "ix.hint.noSharper": "，設更高不會更清楚",
-      "ix.convert": "開始轉換", "ix.reconvert": "重新轉換", "ix.converting": "轉換中…", "ix.done": "✓ 已轉換", "ix.cancel": "取消",
+      "ix.dpi": "解析度", 
       
+      
+      "ix.est.stop": "停止估算", "ix.est.running": "估算中…（第 {i}/{n} 頁）", 
+      
+      
+      
+      "ix.rot": "旋轉過的 JPG 頁也直接取出原圖（加方向標記）", "ix.rotTip": "原圖不重新壓縮，只加上「顯示時要轉向」的標記：畫質無損，大小跟原圖一樣。瀏覽器、Windows 相片、手機、Word 都會自動轉正；少數舊軟體會顯示成沒轉的方向。", 
+      
+      
+      "ix.convert": "開始轉換", "ix.converting": "轉換中…", "ix.done": "✓ 已轉換", "ix.cancel": "取消",
       "ix.preparing": "準備頁面中…", "ix.progress": "轉換中…（{done}/{n} 頁）", "ix.cancelling": "正在取消，完成目前這一頁後停止…",
       "ix.cancelled": "已取消，只完成 {done}/{n} 頁", "ix.finished": "完成：轉了 {n} 頁（{secs} 秒），結果在下方",
       "ix.someFailed": "完成，但第 {pages} 頁轉換失敗（可再按一次轉換重試）", "ix.failed": "轉換失敗：{msg}",
-      "ix.origAll": "全部是原圖", "ix.origSome": "原圖 {a} 張、轉換 {b} 張", "ix.clamped": "頁面過大，已自動降低解析度",
+      "ix.clamped": "頁面過大，已自動降低解析度",
       "ix.results": "結果", "ix.resultsInfo": "共 {n} 張 · {size}", "ix.zip": "全部下載（ZIP）", "ix.dir": "存到資料夾…",
       "ix.zipping": "打包 ZIP 中…", "ix.zipped": "已下載 {name}（{size}）", "ix.saving": "儲存中… {i}/{n}",
       "ix.saved": "已存 {n} 張圖片到資料夾「{dir}」", "ix.saveFailed": "儲存失敗：{msg}",
-      "ix.stale": "頁面、範圍或設定已經改過，下面是之前的結果。按「重新轉換」更新。",
-      "ix.page": "第 {n} 頁", "ix.pageFailed": "第 {n} 頁轉換失敗", "ix.orig": "原圖", "ix.origLong": "原始 JPG（約 {dpi} DPI）",
+      "ix.stale": "頁面、範圍或設定已經改過，下面是之前的結果。再按一次轉換更新。",
+      "ix.page": "第 {n} 頁", "ix.pageFailed": "第 {n} 頁轉換失敗", 
       "ix.download": "下載", "ix.showAll": "顯示全部 {n} 頁", "ix.zoomHint": "點擊放大", "ix.prev": "上一張", "ix.next": "下一張",
-      "ix.lbl.orig": "原始影像優先（其餘 {dpi} DPI · PNG 或 JPG {q}%）", "ix.lbl.png": "PNG · {dpi} DPI",
-      "ix.lbl.jpg": "JPG {q}% · {dpi} DPI", "ix.lbl.auto": "PNG/JPG 自動（JPG {q}%）· {dpi} DPI", "ix.lbl.gray": " · 灰階",
-      "ix.cmp.tabSingle": "單頁細看",
-      "ix.cmp.fullTest": "測試全部頁面（較慢）", 
       
       
-      "ix.cmp.noPages": "範圍內沒有頁面", "ix.cmp.testing": "測試中… {i}/{n}（第 {page} 頁 · {dpi} DPI）", "ix.cmp.cancelled": "已取消比較。",
-      "ix.cmp.cancelling": "正在取消，等目前的頁面完成…", "ix.cmp.allFailed": "比較失敗：所有頁面都無法測試（{first}）", "ix.cmp.failed": "比較失敗：{msg}",
-      "ix.cmp.doneSome": "估算完成（{secs} 秒），但 {n} 項無法測試：{list}。", "ix.cmp.badPages": "為了公平比較，這 {n} 頁在所有解析度都不列入。",
-      "ix.cmp.doneSampled": "估算完成（抽樣 {tested}/{all} 頁，{secs} 秒）", "ix.cmp.done": "估算完成（{n} 頁，{secs} 秒）",
-      "ix.cmp.failLabel": "第 {page} 頁（{dpi} DPI）", 
-      
-      "ix.cmp.rec": "★ 建議", 
       
       
-      "ix.cmp.useThis": "用這個轉換",
-      "ix.cmp.about": "約 {size}", "ix.cmp.total": "共 {size}", 
       
       
-      "ix.cmp.table": "詳細比較表", "ix.cmp.cur": "（目前）", "ix.cmp.tag": "建議", "ix.cmp.worstTip": "最低分的一頁：{db}",
-      "ix.cmp.legend.batch": "每格：全部頁面總大小 · 最差那頁的判定 · 點格子看各來源檔明細",
-      "ix.cmp.bdTitle": "各來源檔案明細：{dpi} DPI · {label}（{total}）", "ix.cmp.useSpec": "用這個規格轉換全部",
-      "ix.cmp.bd.file": "來源檔案", "ix.cmp.bd.pages": "頁數", "ix.cmp.bd.pagesSampled": "測試／總頁數", "ix.cmp.bd.size": "大小", "ix.cmp.bd.worst": "最差那頁",
-      "ix.cmp.bd.na": "此解析度無法測試", "ix.cmp.bd.worstPage": "第 {page} 頁：{reason}", "ix.cmp.bd.look": "細看這頁", "ix.cmp.bd.lookTip": "在下方「單頁細看」比較這一頁",
-      "ix.cmp.blank": "空白頁", "ix.cmp.removed": "（已移除）",
-      "ix.cmp.page": "頁碼", "ix.cmp.compareBtn": "開始比較", "ix.cmp.singleHint": "9 種格式 × 3 種解析度，可放大比對",
-      "ix.cmp.testingDpi": "測試 {dpi} DPI…", "ix.cmp.singleDone": "比較完成：第 {page} 頁{gray}", "ix.cmp.grayNote": "（灰階）",
-      "ix.cmp.cellSmall": "整份約 {size}", "ix.cmp.legend.single": "每格：本頁大小 · 比原圖多或少幾 %（沒有原圖時寫畫質）· 滑鼠停留看 dB 與整份預估 · 點格子加入放大比對",
-      "ix.cmp.recPng": "本頁 {dpi} DPI 建議 PNG：無損且最小。", "ix.cmp.recJpg": "本頁 {dpi} DPI 建議 {label}（PNG 的 {pct}%）", "ix.cmp.applyConvert": "套用並轉換",
-      "ix.cmp.ovHint": "點擊或拖曳縮圖選擇放大位置", "ix.cmp.zoom": "放大", "ix.cmp.mode": "顯示", "ix.cmp.mode.img": "原圖", "ix.cmp.mode.diff": "差異（×10）",
-      "ix.cmp.zoomHint": "1× = 300 DPI 的 1 像素對應螢幕 1 像素", "ix.cmp.cropsEmpty": "點上方表格的格子加入比較", "ix.cmp.use": "用這個", "ix.cmp.remove": "移除",
-      "ix.cmp.howTitle": "怎麼判斷的？", "ix.cmp.colon": "：",
-      "ix.cmp.rule.qualityH": "畫質", "ix.cmp.rule.quality": "每頁跟自己的 JPG 95% 比，看少了幾 dB（掃描雜訊多的頁面分數本來就低，所以只看差距）。",
-      "ix.cmp.rule.colorH": "顏色", "ix.cmp.rule.color": "綠＝看不出差異（比基準少 ≤ {hiGap} dB）；黃＝細看可見（少 ≤ {midGap} dB）；紅＝看得出差異（少更多）。例外：分數本身 ≥ {hiAbs} dB 算綠、≥ {midAbs} dB 至少算黃（白底文字頁誤差本來就極小）。PNG 無損一律綠；較低品質不會判得比較高品質好。",
-      "ix.cmp.rule.recH": "建議", "ix.cmp.rule.rec": "綠色中最小的；若畫質更高的綠色選項只大不到 {slack}%，改選畫質高的。",
-      "ix.cmp.rule.sizeH": "大小", "ix.cmp.rule.size": "所有頁面實際轉出來的總和；超過 {max} 頁時抽樣估算（標「約」）。",
-      "ix.cmp.rule.origH": "原圖", "ix.cmp.rule.orig": "只在確定跟頁面完全一樣時直接取出，其他頁面照常轉換。",
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
       "hint.selectFirst": "請先點選頁面，或按「全選」。", "crop.pendingQ": "剛剛框選的裁切範圍還沒套用，要套用到這一頁嗎？",
       "crop.apply": "套用", "crop.discard": "放棄", "ex.more": "更多選項：版面、頁碼、浮水印、密碼、壓縮", "wm.empty": "請輸入浮水印文字。",
       "import.empty": "「{name}」是空的檔案（0 位元組），沒有加入。",
@@ -206,10 +174,8 @@
       "range.outOfBounds": "“{detail}” is outside the page count",
       "out.empty": "There are no pages yet", "out.noSelection": "Select the pages to extract first", "out.noCuts": "No splits yet: click between two pages to split there",
       "img.tooLarge": "The image is too large for the browser. Lower the resolution.",
-      "ix.png": "PNG (lossless)", "ix.lossless": "Lossless", "ix.rank0": "Visible difference", "ix.rank1": "Visible up close", "ix.rank2": "No visible difference",
-      "ix.baseline": "Baseline", "ix.notWorse": "As good as baseline", "ix.paren": " ({x})", "ix.tiny": "tiny error", "ix.small": "small error",
-      "ix.sameAsBase": "as good as JPG 95%", "ix.belowBase": "{gap} dB below JPG 95%", "ix.butAbs": ", but the score itself is ≥ {min} dB ({note})",
-      "ix.downgraded": "{why}; a higher quality was already rated “{rank}”, so this one is too",
+      "ix.lossless": "Lossless", 
+      
       "err.generic": "Something unexpected went wrong ({detail})",
       "page.n": "page {n}", "tip.preview": "Preview", "tip.rotL1": "Rotate left", "tip.rotR1": "Rotate right", "tip.delete1": "Delete this page",
       "tip.selectFile": "Click to select all pages of this file",
@@ -249,79 +215,49 @@
       "compress.warning": "Reducing size turns every page into a picture: quality drops and text can no longer be selected or searched. Your original files are not changed.",
       "ex.go": "Save", "ex.busy": "Creating PDF…", "ex.busyFile": "Creating {name} ({i}/{n})…",
       "ex.doneOne": "Saved “{name}”", "ex.doneMany": "Saved {n} files", "ex.failed": "Couldn't save: {msg}",
-      "ix.title": "Convert to images", "ix.close": "Close", "ix.settings": "Settings", "ix.reset": "Restore defaults",
-      "ix.resetDone": "Defaults restored: {label}", "ix.restored": "Using your last settings: {label} (Restore defaults goes back to the recommended ones)",
+      "ix.mode": "Format", "ix.mode.jpgTip": "Every page as JPG: smallest for colour and photos", "ix.mode.pngTip": "Every page as PNG: lossless, colour pages are big", "ix.mode.mix": "Mixed", "ix.mode.mixTip": "Black-and-white pages as PNG, the rest as JPG: smallest, but the file types differ", "ix.custom": "Custom", "ix.dpi.auto": "Automatic (from the original)", "ix.dpi.orig": "Same as the original", "ix.levels": "Quality levels", "ix.lv.orig": "Original quality", "ix.lv.orig.tip": "The original resolution, with the smallest compression that looks the same", "ix.lv.smaller": "Smaller", "ix.lv.smaller.tip": "At most 200 DPI: visible up close", "ix.lv.smallest": "Smallest", "ix.lv.smallest.tip": "At most 150 DPI: visible, fine on screen", "ix.lv.clear": "Clear", "ix.lv.clear.tip": "The chosen resolution, compression that looks the same", "ix.lv.min": "Smallest", "ix.lv.min.tip": "The chosen resolution, compression visible up close", "ix.lv.png": "PNG", "ix.lv.png.tip": "The chosen resolution, lossless", "ix.grade2": "looks the same", "ix.grade1": "visible up close", "ix.grade0": "visible", "ix.base.pre": "Original", "ix.base.post": "= 100%", "ix.base.tip": "These pages saved as a PDF; every level is compared with it", "ix.rotCount": "({n} pages)", "ix.tiles": "Quality comparison", "ix.zoom": "Zoom", "ix.tiles.hint": "Drag to move · hold to see the original", "ix.strip": "Pages", "ix.tile.ref": "Original", "ix.tile.bw": "B&W PNG", "ix.tiles.hold": "Hold to see the original", "ix.tile.wait": "Preparing…", "ix.about": "about {size}", "ix.est.done": "Estimate done ({n} pages, {secs} s)", "ix.est.sampled": "Estimated from {n} of {all} pages ({secs} s): sizes are approximate", "ix.est.someFailed": "Estimate done, but page {pages} could not be estimated (tried again when converting)", "ix.est.stopped": "Estimate stopped", "ix.convertSize": "Convert · {size}", "ix.origJpg": "Original JPG", "ix.meta.one": "{n} {ext}", "ix.meta.mixed": "{a} JPG, {b} PNG", "ix.meta.pct": "{pct}% of the original",
+      "ix.title": "Convert to images", "ix.close": "Close", 
       "ix.scope": "Pages", "ix.scope.all": "All {n} pages", "ix.scope.sel": { one: "The selected page", other: "The {n} selected pages" },
       "ix.scope.selNone": "Selected pages (none selected)", "ix.scope.pages": "Page numbers", "ix.pagesPh": "e.g. 1-3, 5",
-      "ix.fmt": "Format", "ix.fmt.orig": "Original image first (recommended)", "ix.fmt.auto": "PNG or JPG, whichever is smaller",
-      "ix.dpi": "Resolution", "ix.dpiOther": "Resolution for other pages", "ix.dpi.150": "150 DPI · normal",
-      "ix.dpi.200": "200 DPI · sharp", "ix.dpi.300": "300 DPI · print", "ix.q": "JPG quality", "ix.qOther": "JPG quality for other pages",
-      "ix.color": "Colour", "ix.color.rgb": "Colour", "ix.color.gray": "Grayscale",
-      "ix.bw": "Save black-and-white scan pages as black-and-white PNG", "ix.bwTip": "Pages the scanner saved in black-and-white mode are kept at their own resolution as black-and-white PNG: lossless, and much smaller than JPG",
-      "ix.base.head": "Original: these {n} pages as a PDF are {size}", "ix.base.dpi": "scanned at {dpi}", "ix.base.jpg": "JPG {n} pages ({size})",
-      "ix.base.bw": "black-and-white {n} pages ({size})", "ix.base.other": "other {n} pages",
-      "ix.est.title": "Choose size and quality", "ix.est.stop": "Stop estimating", "ix.est.running": "Estimating… (page {i} of {n})", "ix.adv": "Advanced comparison", "ix.opt.orig": "Original first", "ix.opt.rec": "Suggested", "ix.opt.small": "Smaller", "ix.opt.sharp": "Sharpest", "ix.opt.bw": "All black-and-white", "ix.opt.bwSpec": "Black-and-white PNG at the original resolution", "ix.opt.bwNote": " (B&W pages as PNG)", "ix.opt.origPart": "{n} original", "ix.opt.bwPart": "{n} B&W PNG", "ix.opt.restPart": "other {n} at {dpi} DPI · PNG or JPG {q}%", "ix.opt.sep": ", ", "ix.opt.pct": "{pct} vs original", "ix.opt.same": "about the same as the original", "ix.opt.origQ": "originals lossless, others: {rest}", "ix.opt.cur": "current",
-      "ix.advBase": "Original (these pages as a PDF): {size}; hover a cell to see how much bigger or smaller it is", "ix.vsOrig": "{pct} vs original",
-      "ix.cmp.origJpg": "Original: JPG · {dpi} DPI · {size} · handed out as is", "ix.cmp.origJpgEdited": "Original: JPG · {dpi} DPI · {size} · the page is cropped or holds other content, so it is converted",
-      "ix.cmp.origBw": "Original: black-and-white · {dpi} DPI · {size} · saved as black-and-white PNG {png}", "ix.cmp.origBwOff": "Original: black-and-white · {dpi} DPI · {size}",
-      "ix.cmp.origImg": "Original: image · {dpi} DPI · {size}", "ix.cmp.origNone": "This page isn't a single scanned image",
-      "ix.cmp.stale1": "This page or the colour setting changed; the results below may be off. Compare again.", "ix.cmp.legendSel": "Blue outline = shown zoomed below",
-      "ix.cmp.rule.bwH": "Black-and-white pages", "ix.cmp.rule.bw": "Pages the scanner saved in black-and-white mode (every dot black or white) are saved at their own resolution (up to {max} DPI) as black-and-white PNG: lossless, and much smaller than JPG. It can be turned off in the output settings.",
-      "ix.rot": "Hand out rotated JPG pages as originals too (with an orientation tag)", "ix.rotTip": "The original is not recompressed; only a “turn when shown” tag is added: lossless and the same size. Browsers, Windows Photos, phones and Word turn it upright; a few older programs show it unturned.", "ix.rotSome": "{n} originals with an orientation tag", "ix.base.rot": "{n} JPG pages are rotated, so their originals can’t be handed out as is and they are converted; tick “Hand out rotated JPG pages as originals too” above to keep the originals.", "ix.base.edited": "{n} JPG pages are cropped or hold other content, so they are converted.", "ix.cmp.origJpgRender": "Original: JPG · {dpi} DPI · {size} · converted", "ix.cmp.origJpgRot": "Original: JPG · {dpi} DPI · {size} · the page is rotated; tick “Hand out rotated JPG pages as originals too” to hand it out as is", "ix.cmp.origJpgRotOn": "Original: JPG · {dpi} DPI · {size} · handed out as is, with an orientation tag",
-      "ix.bwCount": "({n} pages)", "ix.bwPng": "B&W PNG", "ix.bwSome": "{n} B&W PNG pages",
-      "ix.hint.png": "Lossless, but scans get very large (about 5–10× JPG)", "ix.hint.auto": "Each page uses whichever of PNG and JPG is smaller",
-      "ix.hint.orig": "Scanned pages keep their original image, not recompressed; other pages become PNG or JPG (whichever is smaller)",
-      "ix.hint.origTip": "An original more than {r}× the chosen resolution (e.g. a 600 DPI scan) is converted at the chosen resolution instead, to keep files reasonable",
-      "ix.hint.srcDpi": "· Original scan resolution {dpi}", "ix.hint.noSharper": "; a higher setting won't be sharper",
-      "ix.convert": "Convert", "ix.reconvert": "Convert again", "ix.converting": "Converting…", "ix.done": "✓ Converted", "ix.cancel": "Cancel",
+      "ix.dpi": "Resolution", 
       
+      
+      "ix.est.stop": "Stop estimating", "ix.est.running": "Estimating… (page {i} of {n})", 
+      
+      
+      
+      "ix.rot": "Hand out rotated JPG pages as originals too (with an orientation tag)", "ix.rotTip": "The original is not recompressed; only a “turn when shown” tag is added: lossless and the same size. Browsers, Windows Photos, phones and Word turn it upright; a few older programs show it unturned.", 
+      
+      
+      "ix.convert": "Convert", "ix.converting": "Converting…", "ix.done": "✓ Converted", "ix.cancel": "Cancel",
       "ix.preparing": "Preparing pages…", "ix.progress": "Converting… ({done}/{n} pages)", "ix.cancelling": "Cancelling after the current page…",
       "ix.cancelled": "Cancelled: {done}/{n} pages done", "ix.finished": "Done: {n} pages in {secs} s. The images are below.",
       "ix.someFailed": "Done, but page {pages} failed (convert again to retry)", "ix.failed": "Conversion failed: {msg}",
-      "ix.origAll": "all original images", "ix.origSome": "{a} original, {b} converted", "ix.clamped": "some pages were too large, so their resolution was lowered",
+      "ix.clamped": "some pages were too large, so their resolution was lowered",
       "ix.results": "Results", "ix.resultsInfo": "{n} images · {size}", "ix.zip": "Download all (ZIP)", "ix.dir": "Save to folder…",
       "ix.zipping": "Packing ZIP…", "ix.zipped": "Downloaded {name} ({size})", "ix.saving": "Saving… {i}/{n}",
       "ix.saved": "Saved {n} images to “{dir}”", "ix.saveFailed": "Saving failed: {msg}",
-      "ix.stale": "The pages, range or settings have changed; these are the earlier results. Choose Convert again to update them.",
-      "ix.page": "Page {n}", "ix.pageFailed": "Page {n} failed", "ix.orig": "Original", "ix.origLong": "original JPG (about {dpi} DPI)",
+      "ix.stale": "The pages, range or settings have changed; these are the earlier results. Convert again to update them.",
+      "ix.page": "Page {n}", "ix.pageFailed": "Page {n} failed", 
       "ix.download": "Download", "ix.showAll": "Show all {n} pages", "ix.zoomHint": "Click to enlarge", "ix.prev": "Previous", "ix.next": "Next",
-      "ix.lbl.orig": "Original image first (others {dpi} DPI · PNG or JPG {q}%)", "ix.lbl.png": "PNG · {dpi} DPI",
-      "ix.lbl.jpg": "JPG {q}% · {dpi} DPI", "ix.lbl.auto": "PNG or JPG (JPG {q}%) · {dpi} DPI", "ix.lbl.gray": " · grayscale",
-      "ix.cmp.tabSingle": "One page up close",
-      "ix.cmp.fullTest": "Test every page (slower)", 
       
       
-      "ix.cmp.noPages": "No pages in this range", "ix.cmp.testing": "Testing… {i}/{n} (page {page} · {dpi} DPI)", "ix.cmp.cancelled": "Comparison cancelled.",
-      "ix.cmp.cancelling": "Cancelling after the current page…", "ix.cmp.allFailed": "Comparison failed: no page could be tested ({first})", "ix.cmp.failed": "Comparison failed: {msg}",
-      "ix.cmp.doneSome": "Estimate done ({secs} s), but {n} items couldn't be tested: {list}. ", "ix.cmp.badPages": "For a fair comparison, these {n} pages are left out at every resolution.",
-      "ix.cmp.doneSampled": "Estimate done (sampled {tested}/{all} pages, {secs} s)", "ix.cmp.done": "Estimate done ({n} pages, {secs} s)",
-      "ix.cmp.failLabel": "page {page} ({dpi} DPI)", 
-      
-      "ix.cmp.rec": "★ Suggested", 
       
       
-      "ix.cmp.useThis": "Convert with this",
-      "ix.cmp.about": "about {size}", "ix.cmp.total": "{size} in total", 
       
       
-      "ix.cmp.table": "Detailed comparison", "ix.cmp.cur": " (current)", "ix.cmp.tag": "Suggested", "ix.cmp.worstTip": "Lowest-scoring page: {db}",
-      "ix.cmp.legend.batch": "Each cell: total size of all pages · rating of the worst page · click a cell for the per-file breakdown",
-      "ix.cmp.bdTitle": "Per file: {dpi} DPI · {label} ({total})", "ix.cmp.useSpec": "Convert everything with this",
-      "ix.cmp.bd.file": "File", "ix.cmp.bd.pages": "Pages", "ix.cmp.bd.pagesSampled": "Tested / total", "ix.cmp.bd.size": "Size", "ix.cmp.bd.worst": "Worst page",
-      "ix.cmp.bd.na": "Couldn't be tested at this resolution", "ix.cmp.bd.worstPage": "page {page}: {reason}", "ix.cmp.bd.look": "Look closer", "ix.cmp.bd.lookTip": "Compare this page below, one page up close",
-      "ix.cmp.blank": "Blank pages", "ix.cmp.removed": "(removed)",
-      "ix.cmp.page": "Page", "ix.cmp.compareBtn": "Compare", "ix.cmp.singleHint": "9 formats × 3 resolutions, with zoomed side-by-side views",
-      "ix.cmp.testingDpi": "Testing {dpi} DPI…", "ix.cmp.singleDone": "Comparison done: page {page}{gray}", "ix.cmp.grayNote": " (grayscale)",
-      "ix.cmp.cellSmall": "all pages about {size}", "ix.cmp.legend.single": "Each cell: this page's size · % vs the original image (the rating when there is none) · hover for dB and the all-pages estimate · click a cell to add it to the zoomed views",
-      "ix.cmp.recPng": "At {dpi} DPI this page is best as PNG: lossless and smallest.", "ix.cmp.recJpg": "At {dpi} DPI this page is best as {label} ({pct}% of PNG)", "ix.cmp.applyConvert": "Apply and convert",
-      "ix.cmp.ovHint": "Click or drag on the thumbnail to choose the zoomed area", "ix.cmp.zoom": "Zoom", "ix.cmp.mode": "Show", "ix.cmp.mode.img": "Image", "ix.cmp.mode.diff": "Difference (×10)",
-      "ix.cmp.zoomHint": "1× = one 300 DPI pixel per screen pixel", "ix.cmp.cropsEmpty": "Click cells in the table above to compare them here", "ix.cmp.use": "Use this", "ix.cmp.remove": "Remove",
-      "ix.cmp.howTitle": "How is this judged?", "ix.cmp.colon": ": ",
-      "ix.cmp.rule.qualityH": "Quality", "ix.cmp.rule.quality": "each page is compared with its own JPG 95% and the dB lost is measured (noisy scans score low anyway, so only the gap counts).",
-      "ix.cmp.rule.colorH": "Colours", "ix.cmp.rule.color": "green = no visible difference (≤ {hiGap} dB below the baseline); yellow = visible up close (≤ {midGap} dB); red = visible (more). Exceptions: a score of ≥ {hiAbs} dB counts as green and ≥ {midAbs} dB as at least yellow (text on white has tiny errors anyway). Lossless PNG is always green, and a lower quality is never rated better than a higher one.",
-      "ix.cmp.rule.recH": "Suggestion", "ix.cmp.rule.rec": "the smallest green option, unless a higher-quality green one is less than {slack}% bigger.",
-      "ix.cmp.rule.sizeH": "Size", "ix.cmp.rule.size": "the real total of all converted pages; above {max} pages it is estimated from a sample (marked “about”).",
-      "ix.cmp.rule.origH": "Originals", "ix.cmp.rule.orig": "used only when certain they match the page exactly; other pages are converted as usual.",
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
       "hint.selectFirst": "Select pages first, or click Select all.", "crop.pendingQ": "The crop you marked hasn't been applied. Apply it to this page?",
       "crop.apply": "Apply", "crop.discard": "Discard", "ex.more": "More options: layout, page numbers, watermark, password, size", "wm.empty": "Enter the watermark text.",
       "import.empty": "“{name}” is empty (0 bytes), so it wasn't added.",
