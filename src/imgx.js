@@ -704,6 +704,73 @@ onmessage = async e => {
     for (const v of VARIANTS) if (v.q) out[v.id] = run = Math.min(run, gradeRank(byId[v.id].psnr, base));
     return out;
   }
+  // ---------- quality levels (round 9) ----------
+  // Quality is judged against the page's reference resolution D: its scan resolution, or 300 for
+  // pages that are not one image. A lower resolution is always a visible loss up close (users saw
+  // 200 and 150 DPI against 300 in every test page), whatever the JPG quality.
+  const REF_DEFAULT = 300, REF_MIN = 72;
+  function refDpi(info) {
+    const d = info && (info.kind === "jpg" || info.kind === "bw" || info.kind === "other") ? info.dpi : 0;
+    return d > 0 ? Math.max(REF_MIN, Math.min(BW_MAX_DPI, Math.round(d))) : REF_DEFAULT;
+  }
+  const resGrade = (dpi, D) => (dpi >= D - 0.5 ? 2 : dpi >= D * 2 / 3 - 0.5 ? 1 : 0);
+  // level id → resolution. fixed: "auto", a number, or "orig" (each page's own resolution)
+  function levelDpis(D, fixed) {
+    if (fixed === "auto" || fixed == null) return { orig: D, smaller: Math.min(D, 200), smallest: Math.min(D, 150) };
+    const f = fixed === "orig" ? D : +fixed;
+    return { clear: f, min: f };
+  }
+  const LEVEL_MIN_RANK = { orig: 2, smaller: 2, smallest: 2, clear: 2, min: 1, png: 2 };
+  // One page's smallest encoding meeting the level. m = measurement record (see measurePage);
+  // mode "jpg" | "png" | "mix". → {kind: "orig"|"jpg"|"png"|"bw", dpi, q?, size, grade, lossless}, or
+  // null when the needed measurement is missing.
+  function pickPage(m, level, mode, { fixed = "auto", rotOk = false } = {}) {
+    const dpi = levelDpis(m.D, fixed)[level === "png" ? "clear" : level];
+    if (dpi == null) return null;
+    const rg = resGrade(dpi, m.D);
+    if (m.info.bw && mode !== "jpg") {
+      const bd = fixed === "auto" || fixed == null ? bwDpi(m.info.dpi) : dpi, size = m.bw1 && m.bw1[bd];
+      return size == null ? null : { kind: "bw", dpi: bd, size, grade: Math.min(2, resGrade(bd, m.D)), lossless: true };
+    }
+    const r = m.at && m.at[dpi];
+    if (mode === "png") return r ? { kind: "png", dpi, size: r.png.size, grade: rg, lossless: true } : null;
+    if (!r) return null;
+    const ranks = jpgRanks(r, jpgBase(r)), need = LEVEL_MIN_RANK[level] ?? 2;
+    let best = null;
+    for (const v of VARIANTS) {
+      if (!v.q || ranks[v.id] < need) continue;
+      const size = r[v.id].size;
+      if (!best || size < best.size) best = { kind: "jpg", dpi, q: v.q, size, grade: Math.min(rg, ranks[v.id]), lossless: false };
+    }
+    const o = m.orig;
+    if (o && (!o.rot || rotOk) && o.dpi <= dpi * ORIG_MAX_RATIO + 1 && (!best || o.size <= best.size))
+      best = { kind: "orig", dpi: Math.round(o.dpi), size: o.size, grade: 2, lossless: false };
+    return best;
+  }
+  const pickKey = p => (p ? `${p.kind}:${p.dpi}:${p.q || ""}` : "-");
+  // Levels for measured pages: [{id, picks, size, grade, lossless}] (size = Σ size × weight). A level
+  // whose picks equal the one above it is left out.
+  function planLevels(ms, mode, opts = {}) {
+    const fixed = opts.fixed ?? "auto";
+    const ids = fixed === "auto" ? ["orig", "smaller", "smallest"] : mode === "png" ? ["png"] : ["clear", "min"];
+    const out = [];
+    for (const id of ids) {
+      const picks = ms.map(m => pickPage(m, id, mode, opts));
+      const prev = out[out.length - 1];
+      if (prev && picks.every((p, i) => pickKey(p) === pickKey(prev.picks[i]))) continue;
+      let size = 0, grade = 2, lossless = true;
+      picks.forEach((p, i) => {
+        if (!p) return;
+        size += p.size * (ms[i].w ?? 1);
+        grade = Math.min(grade, p.grade);
+        lossless = lossless && p.lossless;
+      });
+      out.push({ id, picks, size, grade, lossless });
+    }
+    return out;
+  }
+  const autoMode = infos => (infos.length && infos.every(i => i.bw) ? "png" : "jpg");
+
   // why a cell got its colour (a grade may be lowered because a higher quality failed)
   function gradeReason(p, base, rank = gradeRank(p, base)) {
     if (p === Infinity) return t("ix.lossless");
@@ -786,6 +853,7 @@ onmessage = async e => {
   PE.imgx = {
     DPIS, VARIANTS, AUTO_VARIANTS, GRADE, BASE_ID, SIZE_SLACK, SAMPLE_MAX, ORIG_MAX_RATIO, BW_MAX_DPI, JPG_QS,
     encodeBw, bwDpi, pageInfo, analyze, withOrientation,
+    refDpi, resGrade, levelDpis, pickPage, planLevels, autoMode, pickKey,
     fmtSize, psnr, encodeVariants, renderPage, makeThumb, encode, openOriginals, extractOriginal,
     gradeRank, jpgBase, rankText, absNote, lossText, qualityScore, pickRec, jpgRanks, gradeReason, fmtDb, measure,
     prepare, convert, pageName, imageDpis, startWorkers, workerOk: () => workerOk,
