@@ -15,11 +15,13 @@
   //   setLevel(id), convert(), update(), tiles() → tiles instance or null,
   //   els: {dialog, levels, base, status, cancel} (element ids),
   //   optional: prepItems(items) (the items the temporary PDF is made of), pageFilter(info) (only these
-  //   pages are measured), wantEstimate() (estimate only while true), rows({weighted, base, mode})
+  //   pages are measured), wantEstimate() (estimate only while true), pick(p, m) (adjusts a page's
+  //   pick for a level), rows({weighted, base, mode})
   //   → [{id, size, grade, lossless}] (the level rows; default planLevels), levelIds(mode), name(id), tip(id)}
   function create(host) {
     const UI = () => host, el = k => $(host.els[k]);
     const filter = info => !host.pageFilter || host.pageFilter(info);
+    const adjust = (p, m) => (p && host.pick ? host.pick(p, m) : p);
     // status line: text, or a function giving it, so it can be redone in another language
     function estStatus(text) {
       const st = el("status").firstElementChild;
@@ -146,13 +148,13 @@
     function picks(id, mode) {
       const p = prepFor(UI().scope()), out = new Array(p ? p.numPages : 0).fill(null);
       if (!fresh()) return out;
-      for (const m of est.ms.values()) out[m.n - 1] = X().pagePicks(m, mode, opts())[id] || null;
+      for (const m of est.ms.values()) out[m.n - 1] = adjust(X().pagePicks(m, mode, opts())[id], m) || null;
       return out;
     }
     // one page's pick for a level, or null when it is not measured
     function pickFor(n, id, mode) {
       const m = fresh() ? est.ms.get(n) : null;
-      return m ? X().pagePicks(m, mode, opts())[id] || null : null;
+      return m ? adjust(X().pagePicks(m, mode, opts())[id], m) || null : null;
     }
     // measure one page now (the tiles show a page the sample skipped)
     let oneJob = null;

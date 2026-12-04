@@ -5414,11 +5414,13 @@ onmessage = async e => {
   //   setLevel(id), convert(), update(), tiles() → tiles instance or null,
   //   els: {dialog, levels, base, status, cancel} (element ids),
   //   optional: prepItems(items) (the items the temporary PDF is made of), pageFilter(info) (only these
-  //   pages are measured), wantEstimate() (estimate only while true), rows({weighted, base, mode})
+  //   pages are measured), wantEstimate() (estimate only while true), pick(p, m) (adjusts a page's
+  //   pick for a level), rows({weighted, base, mode})
   //   → [{id, size, grade, lossless}] (the level rows; default planLevels), levelIds(mode), name(id), tip(id)}
   function create(host) {
     const UI = () => host, el = k => $(host.els[k]);
     const filter = info => !host.pageFilter || host.pageFilter(info);
+    const adjust = (p, m) => (p && host.pick ? host.pick(p, m) : p);
     // status line: text, or a function giving it, so it can be redone in another language
     function estStatus(text) {
       const st = el("status").firstElementChild;
@@ -5545,13 +5547,13 @@ onmessage = async e => {
     function picks(id, mode) {
       const p = prepFor(UI().scope()), out = new Array(p ? p.numPages : 0).fill(null);
       if (!fresh()) return out;
-      for (const m of est.ms.values()) out[m.n - 1] = X().pagePicks(m, mode, opts())[id] || null;
+      for (const m of est.ms.values()) out[m.n - 1] = adjust(X().pagePicks(m, mode, opts())[id], m) || null;
       return out;
     }
     // one page's pick for a level, or null when it is not measured
     function pickFor(n, id, mode) {
       const m = fresh() ? est.ms.get(n) : null;
-      return m ? X().pagePicks(m, mode, opts())[id] || null : null;
+      return m ? adjust(X().pagePicks(m, mode, opts())[id], m) || null : null;
     }
     // measure one page now (the tiles show a page the sample skipped)
     let oneJob = null;
@@ -6126,18 +6128,21 @@ onmessage = async e => {
     return { items: idx.map(i => s.items[i]), numbers: idx.map(i => i + 1), total: s.items.length, bad: false };
   }
 
+  // A page keeps its stored image where the new JPG would not be smaller (the export does the same):
+  // its pick is then the original, at the stored size. size × area: a cropped scan's whole image.
+  function keepPick(p, m) {
+    if (!p || p.kind !== "jpg" || p.size * (m.info.area || 1) < m.info.size) return p;
+    return { kind: "orig", dpi: Math.round(m.info.dpi), size: m.info.size, grade: 2, lossless: true };
+  }
   // Level rows: 100% = the pages without compression; each level takes off what the swapped images save.
-  // A page keeps its image where the new one would not be smaller (as the export does).
   function rows({ weighted, base }) {
     const out = [{ id: "none", size: base, grade: 2, lossless: true }];
     for (const id of LEVELS.slice(1)) {
       let size = base, grade = 2, lossless = true;
       for (const m of weighted) {
-        const p = X().pagePicks(m, "jpg")[id];
+        const p = keepPick(X().pagePicks(m, "jpg")[id], m);
         if (!p || p.kind !== "jpg") continue;
-        const now = Math.min(m.info.size, p.size * (m.info.area || 1));
-        if (now >= m.info.size) continue;
-        size -= m.w * (m.info.size - now);
+        size -= m.w * (m.info.size - p.size * (m.info.area || 1));
         grade = Math.min(grade, p.grade);
         lossless = false;
       }
@@ -6156,7 +6161,7 @@ onmessage = async e => {
     prepItems: items => items.map(it => (it.stamps && it.stamps.length ? { ...it, stamps: [] } : it)),
     pageFilter: info => X().compressible(info),
     wantEstimate: () => S.level !== "none" || S.want,
-    rows, levelIds: () => LEVELS,
+    rows, levelIds: () => LEVELS, pick: keepPick,
     name: id => t(id === "none" ? "ez.lv.none" : "ix.lv." + id), tip: id => t(`ez.lv.${id}.tip`),
   };
   const est = PE.imgxEst.create(host);

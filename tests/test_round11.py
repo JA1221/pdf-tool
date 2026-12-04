@@ -259,3 +259,30 @@ def test_dialog_export_with_stamp_and_unmeasured(app, tmp_path):
     d = fitz.open(p)
     sizes = sorted(x[2] for x in d[1].get_images(full=True))
     assert len(sizes) == 2 and sizes[-1] <= 1240 + 1   # the signature, and the scan at 150 DPI at most
+
+
+def test_dialog_picks_never_bigger_than_the_stored_image(app):
+    # a page whose best JPG is not smaller than its stored image keeps that image (as the export does):
+    # its pick, the rows and the tiles show the original. Measured sizes are inflated to get there.
+    imp(app, "scan_jpeg_3p.pdf")
+    wait_thumbs(app, 3)
+    open_export(app)
+    open_more(app)
+    app.click("#ezLevels .ix-lv[data-level=orig]")
+    ez_ready(app)
+    r = app.evaluate("""() => {
+      const est = PE.pdfz.est, p = est.cached(), m = est.measures().get(1);
+      const before = est.pickFor(1, 'orig', 'jpg');
+      // like the real scans: the stored image is Flate-wrapped (smaller than the JPG taken out of it),
+      // and the best re-encoding falls between the two
+      const stored = p.pages[0].size;
+      m.orig.size = Math.round(stored * 1.3);
+      for (const v of Object.values(m.at)) for (const x of Object.values(v)) x.size = Math.round(stored * 1.1);
+      const after = est.pickFor(1, 'orig', 'jpg'), smallest = est.pickFor(1, 'smallest', 'jpg');
+      const rows = est.levels('jpg'), row = id => rows.find(x => x.id === id);
+      return {before: before.kind, after: after.kind, afterSize: after.size, stored: p.pages[0].size, smallest: smallest.kind,
+              other: est.pickFor(2, 'orig', 'jpg').kind, origRow: row('orig').size, noneRow: row('none').size};
+    }""")
+    assert r["before"] == "jpg" and r["other"] == "jpg"
+    assert r["after"] == "orig" and r["afterSize"] == r["stored"] and r["smallest"] == "orig"
+    assert r["origRow"] < r["noneRow"]   # the other two pages still shrink

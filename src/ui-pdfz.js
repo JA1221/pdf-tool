@@ -18,18 +18,21 @@
     return { items: idx.map(i => s.items[i]), numbers: idx.map(i => i + 1), total: s.items.length, bad: false };
   }
 
+  // A page keeps its stored image where the new JPG would not be smaller (the export does the same):
+  // its pick is then the original, at the stored size. size × area: a cropped scan's whole image.
+  function keepPick(p, m) {
+    if (!p || p.kind !== "jpg" || p.size * (m.info.area || 1) < m.info.size) return p;
+    return { kind: "orig", dpi: Math.round(m.info.dpi), size: m.info.size, grade: 2, lossless: true };
+  }
   // Level rows: 100% = the pages without compression; each level takes off what the swapped images save.
-  // A page keeps its image where the new one would not be smaller (as the export does).
   function rows({ weighted, base }) {
     const out = [{ id: "none", size: base, grade: 2, lossless: true }];
     for (const id of LEVELS.slice(1)) {
       let size = base, grade = 2, lossless = true;
       for (const m of weighted) {
-        const p = X().pagePicks(m, "jpg")[id];
+        const p = keepPick(X().pagePicks(m, "jpg")[id], m);
         if (!p || p.kind !== "jpg") continue;
-        const now = Math.min(m.info.size, p.size * (m.info.area || 1));
-        if (now >= m.info.size) continue;
-        size -= m.w * (m.info.size - now);
+        size -= m.w * (m.info.size - p.size * (m.info.area || 1));
         grade = Math.min(grade, p.grade);
         lossless = false;
       }
@@ -48,7 +51,7 @@
     prepItems: items => items.map(it => (it.stamps && it.stamps.length ? { ...it, stamps: [] } : it)),
     pageFilter: info => X().compressible(info),
     wantEstimate: () => S.level !== "none" || S.want,
-    rows, levelIds: () => LEVELS,
+    rows, levelIds: () => LEVELS, pick: keepPick,
     name: id => t(id === "none" ? "ez.lv.none" : "ix.lv." + id), tip: id => t(`ez.lv.${id}.tip`),
   };
   const est = PE.imgxEst.create(host);
