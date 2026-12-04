@@ -11,9 +11,9 @@
   const ZOOMS = [1, 2, 4];  // 1 = one pixel of the original per screen pixel
   const NOT_TILES = ["raw", "none"];   // levels the original tile stands for
 
-  // est: an estimator; els: {tiles, zoomSeg, strip} element ids
+  // est: an estimator; els: {tiles, zoomSeg, strip} element ids, isOpen() (default: the estimator's)
   function create(est, els) {
-    const host = est.host, UI = () => host, C = () => est;
+    const host = est.host, UI = () => host, C = () => est, isOpen = els.isOpen || host.isOpen;
     const box$ = () => $(els.tiles), strip$ = () => $(els.strip), zoom$ = () => $(els.zoomSeg);
     const shown = info => !host.pageFilter || host.pageFilter(info);
 
@@ -191,7 +191,7 @@
       return i >= 0 ? i + 1 : Math.max(1, prep.pages.findIndex(shown) + 1);
     }
     async function refresh() {
-      if (!host.isOpen()) return;
+      if (!isOpen()) return;
       const sc = UI().scope(), prep = C().cached();
       if (sc.bad || !prep || prep.sig !== C().prepSigOf(sc)) { if (T.page) release(); return; }
       if (!T.page || T.page > prep.numPages || !shown(prep.pages[T.page - 1])) T.page = defaultPage(prep);
@@ -295,8 +295,8 @@
         all[j].focus();
       });
       let rt;
-      window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (host.isOpen()) draw(); }, 150); });
-      document.addEventListener("pe:lang", () => { T.stripKey = ""; if (host.isOpen()) { buildTiles(); buildStrip(); } });
+      window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (isOpen()) draw(); }, 150); });
+      document.addEventListener("pe:lang", () => { T.stripKey = ""; if (isOpen()) { buildTiles(); buildStrip(); } });
       syncZoom();
     }
     function syncZoom() {

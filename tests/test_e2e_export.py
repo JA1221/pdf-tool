@@ -161,14 +161,14 @@ def test_password_mismatch_blocks(app):
     assert app.evaluate("document.getElementById('exportDialog').open")
 
 
-def test_compress_warning_visible(app):
+def test_compress_levels_visible(app):
     imp(app, "a4_5p.pdf")
     wait_thumbs(app, 5)
     open_export(app)
     open_more(app)
-    assert not app.is_visible("#compressWarn")
-    app.check("#optCompress")
-    assert app.is_visible("#compressWarn")
+    rows = app.eval_on_selector_all("#ezLevels .ix-lv", "els => els.map(e => e.dataset.level)")
+    assert rows == ["none", "orig", "smaller", "smallest"]
+    assert app.get_attribute("#ezLevels .ix-lv[data-level=none]", "aria-checked") == "true"
 
 
 def test_images_export_zip(app, tmp_path):

@@ -262,6 +262,18 @@ dialog.wide-dlg { padding-bottom: 0; }
 .dlg p.muted { margin: 6px 0 0; }
 .warn { background: var(--mid-soft); color: var(--mid); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 8px 0 0; }
 .dlg input[type=radio], .dlg input[type=checkbox] { accent-color: var(--accent); }
+/* PDF compression levels (round 11): the image panel's rows, across both columns */
+.ex-more > fieldset.ez { grid-column: 1 / -1; }
+.ez-levels { display: flex; flex-direction: column; gap: 2px; max-width: 640px; margin-top: 4px; }
+.ez-levels .ix-lv { padding: 7px 12px; }
+.ez-levels .ix-lv.disabled { opacity: .45; cursor: not-allowed; }
+.ez-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 0 0; }
+.ez-foot .ix-status { margin: 0; }
+dialog.ez-cmp-dlg { width: min(1280px, 96vw); height: min(900px, 92vh); max-width: 96vw; max-height: 92vh; }
+dialog.ez-cmp-dlg[open] { display: flex; flex-direction: column; gap: 8px; }
+.ez-cmp-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ez-cmp-top h2 { margin: 0 8px 0 0; font-size: 17px; }
+.ez-cmp-top #ezCmpClose { margin-left: auto; }
 
 /* ---------- round 2 ---------- */
 /* pages still rendering: soft shimmer instead of a white tile */
@@ -591,6 +603,16 @@ dialog.ixlb[open] { display: flex; flex-direction: column; }
 <div id="busy" hidden><div class="busy-card"><div class="spinner" aria-hidden="true"></div><p id="busyMsg"></p>
   <div class="progress" hidden><div id="busyBar"></div></div></div></div>
 
+<dialog id="ezCmp" class="dlg ez-cmp-dlg" data-i18n-aria="ez.compare">
+  <div class="ez-cmp-top">
+    <h2 data-i18n="ez.compare"></h2>
+    <span class="ix-seg" id="ezZoomSeg" role="radiogroup" data-i18n-aria="ix.zoom"><button type="button" role="radio" data-z="1">1×</button><button type="button" role="radio" data-z="2">2×</button><button type="button" role="radio" data-z="4">4×</button></span>
+    <span class="muted small" data-i18n="ix.tiles.hint"></span>
+    <button id="ezCmpClose" type="button" class="plain" data-i18n="btn.close"></button>
+  </div>
+  <div class="ix-tiles" id="ezTiles"></div>
+  <div class="ix-strip" id="ezStrip" role="listbox" data-i18n-aria="ix.strip"></div>
+</dialog>
 <dialog id="pwDialog" class="dlg small-dlg">
   <h2 data-i18n="pw.title"></h2>
   <p><span data-i18n="pw.body"></span> <b id="pwName"></b></p>
@@ -681,13 +703,15 @@ dialog.ixlb[open] { display: flex; flex-direction: column; }
         </div>
         <p id="pwMismatch" class="err" hidden data-i18n="ex.pw.mismatch"></p>
       </fieldset>
-      <fieldset>
-        <legend><label><input id="optCompress" type="checkbox"> <span data-i18n="ex.compress"></span></label></legend>
-        <div data-needs="optCompress">
-          <select id="compressLevel"><option value="high" data-i18n="ex.compress.high"></option>
-            <option value="medium" selected data-i18n="ex.compress.medium"></option><option value="low" data-i18n="ex.compress.low"></option></select>
-        </div>
-        <p id="compressWarn" class="warn" hidden data-i18n="compress.warning"></p>
+      <fieldset class="ez" id="ezBox">
+        <legend data-i18n="ex.compress"></legend>
+        <div id="ezLevels" class="ez-levels" role="radiogroup" data-i18n-aria="ex.compress"></div>
+        <div class="ix-legend"><span><i class="g2"></i><span data-i18n="ix.grade2"></span></span><span><i class="g1"></i><span data-i18n="ix.grade1"></span></span><span><i class="g0"></i><span data-i18n="ix.grade0"></span></span><span><i class="lossless"></i><span data-i18n="ix.lossless"></span></span></div>
+        <p class="ez-foot">
+          <button id="ezCompare" type="button" class="plain" data-i18n="ez.compare"></button>
+          <span class="ix-status muted small" id="ezEstStatus" aria-live="polite"><span></span> <button id="ezEstCancel" type="button" class="link" data-i18n="ix.est.stop" hidden></button></span>
+        </p>
+        <p id="ezNone" class="muted small" hidden data-i18n="ez.noScans"></p>
       </fieldset>
     </section>
     </details>
@@ -1847,8 +1871,8 @@ window.PE = window.PE || {};
       "ex.wm.opacity": "不透明度 %", "ex.wm.color": "顏色",
       "ex.meta": "文件資訊（選填）", "ex.meta.title": "標題", "ex.meta.author": "作者", "ex.meta.subject": "主旨", "ex.meta.keywords": "關鍵字",
       "ex.pw": "設定開啟密碼", "ex.pw1": "密碼", "ex.pw2": "再輸入一次", "ex.pw.mismatch": "兩次輸入的密碼不一樣。", "ex.pw.empty": "請輸入密碼。",
-      "ex.compress": "壓縮檔案大小", "ex.compress.high": "畫質較好（150 dpi）", "ex.compress.medium": "一般（110 dpi）", "ex.compress.low": "檔案最小（72 dpi）",
-      "compress.warning": "壓縮會把每一頁轉成圖片：畫質會下降，文字也無法再選取或搜尋。原始檔案不受影響。",
+      "ex.compress": "壓縮檔案大小",
+      "ez.lv.none": "不壓縮", "ez.lv.none.tip": "原封不動，不重新壓縮", "ez.lv.orig.tip": "掃描頁用原解析度，挑看不出差異又最小的壓縮", "ez.lv.smaller.tip": "掃描頁最多 200 DPI：放大看得出來", "ez.lv.smallest.tip": "掃描頁最多 150 DPI：看得出來，適合在螢幕上看", "ez.compare": "比較畫質", "ez.goSize": "輸出 · 約 {size}", "ez.noScans": "沒有可以壓縮的掃描頁：只有彩色或灰階的 JPG 掃描頁能變小，文字頁和黑白掃描頁本來就很小。",
       "ex.go": "輸出", "ex.busy": "正在產生 PDF…", "ex.busyFile": "正在產生 {name}（{i}/{n}）…",
       "ex.doneOne": "已輸出「{name}」", "ex.doneMany": "已輸出 {n} 個檔案", "ex.failed": "輸出失敗：{msg}",
       "ix.mode": "格式", "ix.mode.jpgTip": "全部存成 JPG：彩色和照片最小", "ix.mode.pngTip": "全部存成 PNG：無損，彩色頁很大", "ix.mode.mix": "混用", "ix.mode.mixTip": "黑白頁存 PNG、其他存 JPG：最小，但副檔名不一致", "ix.levels": "畫質等級", "ix.lv.orig": "原畫質", "ix.lv.orig.tip": "原圖的解析度，挑看不出差異又最小的壓縮", "ix.lv.smaller": "較小", "ix.lv.smaller.tip": "最多 200 DPI：放大看得出來", "ix.lv.smallest": "最小", "ix.lv.smallest.tip": "最多 150 DPI：看得出來，適合在螢幕上看", "ix.grade2": "看不出差異", "ix.grade1": "放大看得出來", "ix.grade0": "看得出來", "ix.base.pre": "原始", "ix.base.post": "= 100%", "ix.base.tip": "這些頁存成 PDF 的大小，每個等級都跟它比", "ix.tiles": "畫質比較", "ix.zoom": "放大", "ix.tiles.hint": "拖曳移動 · 按住看原圖", "ix.strip": "頁面", "ix.tile.ref": "原圖", "ix.tile.bw": "PNG 黑白", "ix.tiles.hold": "按住看原圖", "ix.tile.wait": "準備中…", "ix.about": "約 {size}", "ix.est.done": "估算完成（{n} 頁，{secs} 秒）", "ix.est.sampled": "抽樣估算 {n}/{all} 頁（{secs} 秒），大小是大約", "ix.est.someFailed": "估算完成，但第 {pages} 頁無法估算（轉換時再試）", "ix.est.stopped": "已停止估算", "ix.convertSize": "轉換 · {size}", "ix.origJpg": "原圖 JPG", "ix.meta.one": "{n} 張 {ext}", "ix.meta.mixed": "{a} 張 JPG、{b} 張 PNG", "ix.meta.pct": "原始的 {pct}%",
@@ -1965,8 +1989,8 @@ window.PE = window.PE || {};
       "ex.wm.opacity": "Opacity %", "ex.wm.color": "Colour",
       "ex.meta": "Document info (optional)", "ex.meta.title": "Title", "ex.meta.author": "Author", "ex.meta.subject": "Subject", "ex.meta.keywords": "Keywords",
       "ex.pw": "Require a password to open", "ex.pw1": "Password", "ex.pw2": "Repeat password", "ex.pw.mismatch": "The passwords don't match.", "ex.pw.empty": "Enter a password.",
-      "ex.compress": "Reduce file size", "ex.compress.high": "Better quality (150 dpi)", "ex.compress.medium": "Normal (110 dpi)", "ex.compress.low": "Smallest (72 dpi)",
-      "compress.warning": "Reducing size turns every page into a picture: quality drops and text can no longer be selected or searched. Your original files are not changed.",
+      "ex.compress": "Reduce file size",
+      "ez.lv.none": "No compression", "ez.lv.none.tip": "Kept exactly as it is", "ez.lv.orig.tip": "Scan pages at their own resolution, with the smallest compression that looks the same", "ez.lv.smaller.tip": "Scan pages at most 200 DPI: visible up close", "ez.lv.smallest.tip": "Scan pages at most 150 DPI: visible, fine on screen", "ez.compare": "Compare quality", "ez.goSize": "Save · about {size}", "ez.noScans": "No pages to compress: only colour or grey JPG scan pages can be made smaller; text pages and black-and-white scans are already small.",
       "ex.go": "Save", "ex.busy": "Creating PDF…", "ex.busyFile": "Creating {name} ({i}/{n})…",
       "ex.doneOne": "Saved “{name}”", "ex.doneMany": "Saved {n} files", "ex.failed": "Couldn't save: {msg}",
       "ix.mode": "Format", "ix.mode.jpgTip": "Every page as JPG: smallest for colour and photos", "ix.mode.pngTip": "Every page as PNG: lossless, colour pages are big", "ix.mode.mix": "Mixed", "ix.mode.mixTip": "Black-and-white pages as PNG, the rest as JPG: smallest, but the file types differ", "ix.levels": "Quality levels", "ix.lv.orig": "Original quality", "ix.lv.orig.tip": "The original resolution, with the smallest compression that looks the same", "ix.lv.smaller": "Smaller", "ix.lv.smaller.tip": "At most 200 DPI: visible up close", "ix.lv.smallest": "Smallest", "ix.lv.smallest.tip": "At most 150 DPI: visible, fine on screen", "ix.grade2": "looks the same", "ix.grade1": "visible up close", "ix.grade0": "visible", "ix.base.pre": "Original", "ix.base.post": "= 100%", "ix.base.tip": "These pages saved as a PDF; every level is compared with it", "ix.tiles": "Quality comparison", "ix.zoom": "Zoom", "ix.tiles.hint": "Drag to move · hold to see the original", "ix.strip": "Pages", "ix.tile.ref": "Original", "ix.tile.bw": "B&W PNG", "ix.tiles.hold": "Hold to see the original", "ix.tile.wait": "Preparing…", "ix.about": "about {size}", "ix.est.done": "Estimate done ({n} pages, {secs} s)", "ix.est.sampled": "Estimated from {n} of {all} pages ({secs} s): sizes are approximate", "ix.est.someFailed": "Estimate done, but page {pages} could not be estimated (tried again when converting)", "ix.est.stopped": "Estimate stopped", "ix.convertSize": "Convert · {size}", "ix.origJpg": "Original JPG", "ix.meta.one": "{n} {ext}", "ix.meta.mixed": "{a} JPG, {b} PNG", "ix.meta.pct": "{pct}% of the original",
@@ -4028,7 +4052,7 @@ onmessage = async e => {
   // rot: the page is turned; fits: the image alone covers the page exactly (what an original needs);
   // alone: nothing but the image is drawn (a scan, maybe cropped), so its resolution is the page's
   async function pageInfo(mini, pdf, n) {
-    const none = { kind: "none", dpi: 0, size: 0, bw: false, rot: false, fits: false, alone: false };
+    const none = { kind: "none", dpi: 0, size: 0, bw: false, rot: false, fits: false, alone: false, area: 1 };
     if (!mini) return none;
     try {
       const img = await mini.pageImage(n - 1);
@@ -4040,7 +4064,11 @@ onmessage = async e => {
         const wpt = Math.hypot(m[0], m[1]), hpt = Math.hypot(m[2], m[3]);
         if (wpt > 0 && hpt > 0) dpi = Math.max(img.w / (wpt / 72), img.h / (hpt / 72));
       }
-      return { kind: img.kind, dpi, size: img.size, bw: img.kind === "bw" && !!m, rot: !!(page.rotate % 360), fits: !!m && coversPage(m, v), alone: !!m };
+      // area: the image's drawn area over the visible page's (above 1 on a cropped scan: the whole
+      // image is kept, a render shows only part of it)
+      const vw = Math.abs(v[2] - v[0]), vh = Math.abs(v[3] - v[1]);
+      const area = m ? Math.min(25, Math.max(0.04, Math.abs(m[0] * m[3] - m[1] * m[2]) / (vw * vh || 1))) : 1;
+      return { kind: img.kind, dpi, size: img.size, bw: img.kind === "bw" && !!m, rot: !!(page.rotate % 360), fits: !!m && coversPage(m, v), alone: !!m, area };
     } catch (err) { console.warn(`page ${n}: not analysed`, err); return none; }
   }
   // Every page of a prepared PDF → {pdfSize, pages: [pageInfo]}
@@ -4468,7 +4496,6 @@ onmessage = async e => {
       box.classList.toggle("off", !on);
       box.querySelectorAll("input, select").forEach(el => { el.disabled = !on; });
     });
-    $("compressWarn").hidden = !$("optCompress").checked;
     if (!$("optPw").checked) $("pwMismatch").hidden = true;
     if (!$("optWm").checked) $("wmError").hidden = true;
     $("layoutNote").hidden = !$("optUnify").value && $("optNup").value === "1";
@@ -4476,7 +4503,7 @@ onmessage = async e => {
   }
   // Any of the "more options" in use?
   const moreInUse = () => !!$("optUnify").value || $("optNup").value !== "1" || $("optPn").checked || $("optWm").checked ||
-    $("optPw").checked || $("optCompress").checked || ["metaTitle", "metaAuthor", "metaSubject", "metaKeywords"].some(id => $(id).value.trim());
+    $("optPw").checked || (PE.pdfz && PE.pdfz.level() !== "none") || ["metaTitle", "metaAuthor", "metaSubject", "metaKeywords"].some(id => $(id).value.trim());
 
   // Validate the current scope; returns planned outputs or null (and shows why)
   function plan() {
@@ -4494,7 +4521,14 @@ onmessage = async e => {
       ? t("ex.preview", { list: names.slice(0, 3).join(t("list.sep")) + (names.length > 3 ? t("list.more", { n: names.length }) : "") })
       : "";
     $("btnDoExport").disabled = !outs;
+    if (PE.pdfz) PE.pdfz.update();   // the pages to compress follow the scope
     return outs;
+  }
+  // The planned output files for the current choices, or null (nothing shown)
+  function outputs() {
+    try {
+      return PE.export.planOutputs(PE.app.state(), { mode: radio("scope"), ranges: $("rangeInput").value, baseName: $("outName").value });
+    } catch { return null; }
   }
 
   function openExport() {
@@ -4518,6 +4552,7 @@ onmessage = async e => {
     syncEnabled();
     plan();
     $("exportDialog").showModal();
+    if (PE.pdfz) PE.pdfz.update();
   }
 
   function collectOpts() {
@@ -4535,12 +4570,12 @@ onmessage = async e => {
     opts.meta = { title: $("metaTitle").value.trim(), author: $("metaAuthor").value.trim(),
       subject: $("metaSubject").value.trim(), keywords: $("metaKeywords").value.trim() };
     if ($("optPw").checked) opts.password = $("pw1").value;
-    if ($("optCompress").checked) opts.compress = $("compressLevel").value;
     return opts;
   }
 
+  let starting = false;   // between the click and the busy overlay (the estimate is being stopped)
   async function doExport() {
-    if (PE.dialogs.isBusy()) return;
+    if (PE.dialogs.isBusy() || starting) return;
     const outs = plan();
     if (!outs) return;
     if ($("optWm").checked && !$("wmText").value.trim()) {
@@ -4560,6 +4595,10 @@ onmessage = async e => {
       return;
     }
     const opts = collectOpts(), base = PE.export.sanitize($("outName").value);
+    let z = null;
+    starting = true;
+    try { z = PE.pdfz ? await PE.pdfz.beforeExport() : null; } finally { starting = false; }
+    if (z) opts.compress = z;
     $("exportDialog").close();
     const busy = PE.dialogs.busy(t("ex.busy"));
     try {
@@ -4576,7 +4615,7 @@ onmessage = async e => {
     } catch (e) {
       console.error(e);
       PE.dialogs.toast(t("ex.failed", { msg: PE.i18n.err(e) }), "error", 10000);
-    } finally { busy.done(); }
+    } finally { busy.done(); if (z) z.done(); }
   }
 
   function bind() {
@@ -4587,7 +4626,7 @@ onmessage = async e => {
     // typing a range selects the "ranges" option
     $("rangeInput").addEventListener("input", () => { document.querySelector("input[name=scope][value=ranges]").checked = true; plan(); });
     $("outName").addEventListener("input", plan);
-    ["optPn", "optWm", "optPw", "optCompress", "optUnify", "optNup"].forEach(id => $(id).addEventListener("change", syncEnabled));
+    ["optPn", "optWm", "optPw", "optUnify", "optNup"].forEach(id => $(id).addEventListener("change", syncEnabled));
     document.querySelectorAll("input[name=deliver]").forEach(r => r.addEventListener("change", syncEnabled));
     $("wmText").addEventListener("input", () => { $("wmError").hidden = true; });
     $("optWm").addEventListener("change", () => { if ($("optWm").checked) $("wmText").focus(); });
@@ -4599,7 +4638,7 @@ onmessage = async e => {
     document.addEventListener("pe:lang", () => { if ($("exportDialog").open) plan(); });
   }
 
-  PE.exportUI = { bind, openExport, collectOpts };
+  PE.exportUI = { bind, openExport, collectOpts, outputs };
 })();
 
 // ---- ui-viewer.js ----
@@ -5767,9 +5806,9 @@ onmessage = async e => {
   const ZOOMS = [1, 2, 4];  // 1 = one pixel of the original per screen pixel
   const NOT_TILES = ["raw", "none"];   // levels the original tile stands for
 
-  // est: an estimator; els: {tiles, zoomSeg, strip} element ids
+  // est: an estimator; els: {tiles, zoomSeg, strip} element ids, isOpen() (default: the estimator's)
   function create(est, els) {
-    const host = est.host, UI = () => host, C = () => est;
+    const host = est.host, UI = () => host, C = () => est, isOpen = els.isOpen || host.isOpen;
     const box$ = () => $(els.tiles), strip$ = () => $(els.strip), zoom$ = () => $(els.zoomSeg);
     const shown = info => !host.pageFilter || host.pageFilter(info);
 
@@ -5947,7 +5986,7 @@ onmessage = async e => {
       return i >= 0 ? i + 1 : Math.max(1, prep.pages.findIndex(shown) + 1);
     }
     async function refresh() {
-      if (!host.isOpen()) return;
+      if (!isOpen()) return;
       const sc = UI().scope(), prep = C().cached();
       if (sc.bad || !prep || prep.sig !== C().prepSigOf(sc)) { if (T.page) release(); return; }
       if (!T.page || T.page > prep.numPages || !shown(prep.pages[T.page - 1])) T.page = defaultPage(prep);
@@ -6051,8 +6090,8 @@ onmessage = async e => {
         all[j].focus();
       });
       let rt;
-      window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (host.isOpen()) draw(); }, 150); });
-      document.addEventListener("pe:lang", () => { T.stripKey = ""; if (host.isOpen()) { buildTiles(); buildStrip(); } });
+      window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (isOpen()) draw(); }, 150); });
+      document.addEventListener("pe:lang", () => { T.stripKey = ""; if (isOpen()) { buildTiles(); buildStrip(); } });
       syncZoom();
     }
     function syncZoom() {
@@ -6064,6 +6103,150 @@ onmessage = async e => {
 
   PE.imgxTilesFor = create;
   PE.imgxTiles = create(PE.imgxCompare, { tiles: "ixTiles", zoomSeg: "ixZoomSeg", strip: "ixStrip" });
+})();
+
+// ---- ui-pdfz.js ----
+// ui-pdfz.js — PDF compression in the export dialog (round 11): quality levels like the "Convert to
+// images" panel, measured with the same estimator, applied by swapping colour scan images for smaller
+// JPGs (PE.export's opts.compress). Text, black-and-white scans and everything else stay as they are.
+"use strict";
+(() => {
+  const PE = window.PE;
+  const $ = PE.$, t = (k, v) => PE.i18n.t(k, v);
+  const X = () => PE.imgx;
+  const LEVELS = ["none", "orig", "smaller", "smallest"];
+  const S = { level: "none", want: false };   // want: compare asked for an estimate while "none" is chosen
+
+  // The pages of every planned output file, once each, in wall order
+  function scope() {
+    const s = PE.app.state(), outs = PE.exportUI ? PE.exportUI.outputs() : null;
+    if (!outs) return { items: [], numbers: [], total: s.items.length, bad: true };
+    const ids = new Set(outs.flatMap(o => o.items.map(it => it.id)));
+    const idx = s.items.map((it, i) => (ids.has(it.id) ? i : -1)).filter(i => i >= 0);
+    return { items: idx.map(i => s.items[i]), numbers: idx.map(i => i + 1), total: s.items.length, bad: false };
+  }
+
+  // Level rows: 100% = the pages without compression; each level takes off what the swapped images save.
+  // A page keeps its image where the new one would not be smaller (as the export does).
+  function rows({ weighted, base }) {
+    const out = [{ id: "none", size: base, grade: 2, lossless: true }];
+    for (const id of LEVELS.slice(1)) {
+      let size = base, grade = 2, lossless = true;
+      for (const m of weighted) {
+        const p = X().pagePicks(m, "jpg")[id];
+        if (!p || p.kind !== "jpg") continue;
+        const now = Math.min(m.info.size, p.size * (m.info.area || 1));
+        if (now >= m.info.size) continue;
+        size -= m.w * (m.info.size - now);
+        grade = Math.min(grade, p.grade);
+        lossless = false;
+      }
+      out.push({ id, size, grade, lossless });
+    }
+    return out;
+  }
+
+  const host = {
+    scope, itemSig: sc => sc.items.map(it => [it.id, it.rot, it.crop]),
+    isOpen: () => $("exportDialog").open, isRunning: () => PE.dialogs.isBusy(),
+    mode: () => "jpg", level: () => S.level, setLevel, convert: () => $("btnDoExport").click(), update,
+    tiles: () => tiles,
+    els: { dialog: "exportDialog", levels: "ezLevels", base: null, status: "ezEstStatus", cancel: "ezEstCancel" },
+    // signatures are drawn over the scan, not part of it: measure the scan alone
+    prepItems: items => items.map(it => (it.stamps && it.stamps.length ? { ...it, stamps: [] } : it)),
+    pageFilter: info => X().compressible(info),
+    wantEstimate: () => S.level !== "none" || S.want,
+    rows, levelIds: () => LEVELS,
+    name: id => t(id === "none" ? "ez.lv.none" : "ix.lv." + id), tip: id => t(`ez.lv.${id}.tip`),
+  };
+  const est = PE.imgxEst.create(host);
+  const tiles = PE.imgxTilesFor(est, { tiles: "ezTiles", zoomSeg: "ezZoomSeg", strip: "ezStrip", isOpen: () => $("ezCmp").open });
+
+  // How many pages could be compressed (null until the pages are analysed)
+  function scanCount() {
+    const sc = scope(), p = est.cached();
+    if (sc.bad || !p || p.sig !== est.prepSigOf(sc)) return null;
+    return p.pages.filter(info => X().compressible(info)).length;
+  }
+  let infoTimer = 0;
+  function analyseSoon() {   // the page analysis alone (no measuring): is there anything to compress?
+    clearTimeout(infoTimer);
+    infoTimer = setTimeout(async () => {
+      const sc = scope();
+      if (!host.isOpen() || sc.bad || !sc.items.length || scanCount() != null) return;
+      try { await est.ensurePrep(sc, { bytes: false }); } catch (err) { console.error(err); return; }
+      update();
+    }, 250);
+  }
+
+  function setLevel(id) {
+    if (id !== "none" && scanCount() === 0) return;
+    S.level = id;
+    update();
+  }
+  const level = () => S.level;
+
+  function update() {
+    if (!host.isOpen()) return;
+    const n = scanCount(), none = n === 0;
+    if (n == null) analyseSoon();
+    if (none && S.level !== "none") S.level = "none";
+    est.update(scope());
+    for (const r of $("ezLevels").children) r.classList.toggle("disabled", none && r.dataset.level !== "none");
+    $("ezNone").hidden = !none;
+    $("ezCompare").disabled = none || n == null;
+    // the export button says how big the file will be
+    const b = $("btnDoExport"), l = S.level !== "none" && est.isReady() ? est.levels("jpg") : null, r = l && l.find(x => x.id === S.level);
+    b.textContent = r ? t("ez.goSize", { size: X().fmtSize(r.size) }) : t("ex.go");
+  }
+
+  // Before an export: stop the estimate; → opts.compress ({pickFor, done}) or null. Pages the estimate
+  // did not measure are measured during the export, at the chosen level's resolution only.
+  async function beforeExport() {
+    await est.yieldTo();
+    if (S.level === "none") return null;
+    const sc = scope(), id = S.level;
+    if (sc.bad) return null;
+    const idx = new Map(sc.items.map((it, i) => [it.id, i + 1]));
+    let doc = null, mini = null, prepP = null;   // the pages' temporary PDF, made again at most once
+    return {
+      async pickFor(it) {
+        const n = idx.get(it.id);
+        if (!n) return null;
+        const p = await (prepP ||= est.ensurePrep(sc)), info = p.pages[n - 1];
+        if (!X().compressible(info)) return null;
+        let pick = est.pickFor(n, id, "jpg");
+        if (!pick) {
+          doc ||= await PE.engine.open(p.bytes, 0);
+          mini ||= await X().openOriginals(p.bytes, doc);
+          pick = await est.resolvePick(n, doc, mini, info, id, "jpg");
+        }
+        return pick && { ...pick, imgDpi: info.dpi };
+      },
+      done() { if (doc) doc.destroy(); doc = null; },
+    };
+  }
+
+  async function openCompare() {
+    if (scanCount() === 0) return;
+    S.want = true;
+    $("ezCmp").showModal();
+    update();
+    est.estimate();
+    tiles.update();
+  }
+
+  function bind() {
+    est.bind();
+    tiles.bind();
+    $("ezCompare").addEventListener("click", openCompare);
+    $("ezCmpClose").addEventListener("click", () => $("ezCmp").close());
+    $("ezCmp").addEventListener("close", () => { tiles.release(); update(); });
+    $("exportDialog").addEventListener("close", () => { S.want = false; clearTimeout(infoTimer); est.cancel(); });
+    document.addEventListener("pe:lang", update);
+  }
+
+  PE.pdfz = { bind, update, level, setLevel, beforeExport, est, tiles, scanCount, LEVELS };
 })();
 
 // ---- ui-wall.js ----
@@ -6821,6 +7004,7 @@ onmessage = async e => {
     if (PE.imgxUI) PE.imgxUI.bind();
     if (PE.imgxCompare) PE.imgxCompare.bind();
     if (PE.imgxTiles) PE.imgxTiles.bind();
+    if (PE.pdfz) PE.pdfz.bind();
     refresh();
     PE.ready = true;
   });

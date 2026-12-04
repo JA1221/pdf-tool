@@ -133,7 +133,6 @@
       box.classList.toggle("off", !on);
       box.querySelectorAll("input, select").forEach(el => { el.disabled = !on; });
     });
-    $("compressWarn").hidden = !$("optCompress").checked;
     if (!$("optPw").checked) $("pwMismatch").hidden = true;
     if (!$("optWm").checked) $("wmError").hidden = true;
     $("layoutNote").hidden = !$("optUnify").value && $("optNup").value === "1";
@@ -141,7 +140,7 @@
   }
   // Any of the "more options" in use?
   const moreInUse = () => !!$("optUnify").value || $("optNup").value !== "1" || $("optPn").checked || $("optWm").checked ||
-    $("optPw").checked || $("optCompress").checked || ["metaTitle", "metaAuthor", "metaSubject", "metaKeywords"].some(id => $(id).value.trim());
+    $("optPw").checked || (PE.pdfz && PE.pdfz.level() !== "none") || ["metaTitle", "metaAuthor", "metaSubject", "metaKeywords"].some(id => $(id).value.trim());
 
   // Validate the current scope; returns planned outputs or null (and shows why)
   function plan() {
@@ -159,7 +158,14 @@
       ? t("ex.preview", { list: names.slice(0, 3).join(t("list.sep")) + (names.length > 3 ? t("list.more", { n: names.length }) : "") })
       : "";
     $("btnDoExport").disabled = !outs;
+    if (PE.pdfz) PE.pdfz.update();   // the pages to compress follow the scope
     return outs;
+  }
+  // The planned output files for the current choices, or null (nothing shown)
+  function outputs() {
+    try {
+      return PE.export.planOutputs(PE.app.state(), { mode: radio("scope"), ranges: $("rangeInput").value, baseName: $("outName").value });
+    } catch { return null; }
   }
 
   function openExport() {
@@ -183,6 +189,7 @@
     syncEnabled();
     plan();
     $("exportDialog").showModal();
+    if (PE.pdfz) PE.pdfz.update();
   }
 
   function collectOpts() {
@@ -200,12 +207,12 @@
     opts.meta = { title: $("metaTitle").value.trim(), author: $("metaAuthor").value.trim(),
       subject: $("metaSubject").value.trim(), keywords: $("metaKeywords").value.trim() };
     if ($("optPw").checked) opts.password = $("pw1").value;
-    if ($("optCompress").checked) opts.compress = $("compressLevel").value;
     return opts;
   }
 
+  let starting = false;   // between the click and the busy overlay (the estimate is being stopped)
   async function doExport() {
-    if (PE.dialogs.isBusy()) return;
+    if (PE.dialogs.isBusy() || starting) return;
     const outs = plan();
     if (!outs) return;
     if ($("optWm").checked && !$("wmText").value.trim()) {
@@ -225,6 +232,10 @@
       return;
     }
     const opts = collectOpts(), base = PE.export.sanitize($("outName").value);
+    let z = null;
+    starting = true;
+    try { z = PE.pdfz ? await PE.pdfz.beforeExport() : null; } finally { starting = false; }
+    if (z) opts.compress = z;
     $("exportDialog").close();
     const busy = PE.dialogs.busy(t("ex.busy"));
     try {
@@ -241,7 +252,7 @@
     } catch (e) {
       console.error(e);
       PE.dialogs.toast(t("ex.failed", { msg: PE.i18n.err(e) }), "error", 10000);
-    } finally { busy.done(); }
+    } finally { busy.done(); if (z) z.done(); }
   }
 
   function bind() {
@@ -252,7 +263,7 @@
     // typing a range selects the "ranges" option
     $("rangeInput").addEventListener("input", () => { document.querySelector("input[name=scope][value=ranges]").checked = true; plan(); });
     $("outName").addEventListener("input", plan);
-    ["optPn", "optWm", "optPw", "optCompress", "optUnify", "optNup"].forEach(id => $(id).addEventListener("change", syncEnabled));
+    ["optPn", "optWm", "optPw", "optUnify", "optNup"].forEach(id => $(id).addEventListener("change", syncEnabled));
     document.querySelectorAll("input[name=deliver]").forEach(r => r.addEventListener("change", syncEnabled));
     $("wmText").addEventListener("input", () => { $("wmError").hidden = true; });
     $("optWm").addEventListener("change", () => { if ($("optWm").checked) $("wmText").focus(); });
@@ -264,5 +275,5 @@
     document.addEventListener("pe:lang", () => { if ($("exportDialog").open) plan(); });
   }
 
-  PE.exportUI = { bind, openExport, collectOpts };
+  PE.exportUI = { bind, openExport, collectOpts, outputs };
 })();

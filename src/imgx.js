@@ -609,7 +609,7 @@ onmessage = async e => {
   // rot: the page is turned; fits: the image alone covers the page exactly (what an original needs);
   // alone: nothing but the image is drawn (a scan, maybe cropped), so its resolution is the page's
   async function pageInfo(mini, pdf, n) {
-    const none = { kind: "none", dpi: 0, size: 0, bw: false, rot: false, fits: false, alone: false };
+    const none = { kind: "none", dpi: 0, size: 0, bw: false, rot: false, fits: false, alone: false, area: 1 };
     if (!mini) return none;
     try {
       const img = await mini.pageImage(n - 1);
@@ -621,7 +621,11 @@ onmessage = async e => {
         const wpt = Math.hypot(m[0], m[1]), hpt = Math.hypot(m[2], m[3]);
         if (wpt > 0 && hpt > 0) dpi = Math.max(img.w / (wpt / 72), img.h / (hpt / 72));
       }
-      return { kind: img.kind, dpi, size: img.size, bw: img.kind === "bw" && !!m, rot: !!(page.rotate % 360), fits: !!m && coversPage(m, v), alone: !!m };
+      // area: the image's drawn area over the visible page's (above 1 on a cropped scan: the whole
+      // image is kept, a render shows only part of it)
+      const vw = Math.abs(v[2] - v[0]), vh = Math.abs(v[3] - v[1]);
+      const area = m ? Math.min(25, Math.max(0.04, Math.abs(m[0] * m[3] - m[1] * m[2]) / (vw * vh || 1))) : 1;
+      return { kind: img.kind, dpi, size: img.size, bw: img.kind === "bw" && !!m, rot: !!(page.rotate % 360), fits: !!m && coversPage(m, v), alone: !!m, area };
     } catch (err) { console.warn(`page ${n}: not analysed`, err); return none; }
   }
   // Every page of a prepared PDF → {pdfSize, pages: [pageInfo]}

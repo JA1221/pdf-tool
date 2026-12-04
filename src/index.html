@@ -159,6 +159,16 @@
 <div id="busy" hidden><div class="busy-card"><div class="spinner" aria-hidden="true"></div><p id="busyMsg"></p>
   <div class="progress" hidden><div id="busyBar"></div></div></div></div>
 
+<dialog id="ezCmp" class="dlg ez-cmp-dlg" data-i18n-aria="ez.compare">
+  <div class="ez-cmp-top">
+    <h2 data-i18n="ez.compare"></h2>
+    <span class="ix-seg" id="ezZoomSeg" role="radiogroup" data-i18n-aria="ix.zoom"><button type="button" role="radio" data-z="1">1×</button><button type="button" role="radio" data-z="2">2×</button><button type="button" role="radio" data-z="4">4×</button></span>
+    <span class="muted small" data-i18n="ix.tiles.hint"></span>
+    <button id="ezCmpClose" type="button" class="plain" data-i18n="btn.close"></button>
+  </div>
+  <div class="ix-tiles" id="ezTiles"></div>
+  <div class="ix-strip" id="ezStrip" role="listbox" data-i18n-aria="ix.strip"></div>
+</dialog>
 <dialog id="pwDialog" class="dlg small-dlg">
   <h2 data-i18n="pw.title"></h2>
   <p><span data-i18n="pw.body"></span> <b id="pwName"></b></p>
@@ -249,13 +259,15 @@
         </div>
         <p id="pwMismatch" class="err" hidden data-i18n="ex.pw.mismatch"></p>
       </fieldset>
-      <fieldset>
-        <legend><label><input id="optCompress" type="checkbox"> <span data-i18n="ex.compress"></span></label></legend>
-        <div data-needs="optCompress">
-          <select id="compressLevel"><option value="high" data-i18n="ex.compress.high"></option>
-            <option value="medium" selected data-i18n="ex.compress.medium"></option><option value="low" data-i18n="ex.compress.low"></option></select>
-        </div>
-        <p id="compressWarn" class="warn" hidden data-i18n="compress.warning"></p>
+      <fieldset class="ez" id="ezBox">
+        <legend data-i18n="ex.compress"></legend>
+        <div id="ezLevels" class="ez-levels" role="radiogroup" data-i18n-aria="ex.compress"></div>
+        <div class="ix-legend"><span><i class="g2"></i><span data-i18n="ix.grade2"></span></span><span><i class="g1"></i><span data-i18n="ix.grade1"></span></span><span><i class="g0"></i><span data-i18n="ix.grade0"></span></span><span><i class="lossless"></i><span data-i18n="ix.lossless"></span></span></div>
+        <p class="ez-foot">
+          <button id="ezCompare" type="button" class="plain" data-i18n="ez.compare"></button>
+          <span class="ix-status muted small" id="ezEstStatus" aria-live="polite"><span></span> <button id="ezEstCancel" type="button" class="link" data-i18n="ix.est.stop" hidden></button></span>
+        </p>
+        <p id="ezNone" class="muted small" hidden data-i18n="ez.noScans"></p>
       </fieldset>
     </section>
     </details>

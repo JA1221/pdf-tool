@@ -141,3 +141,121 @@ def test_compressible(hpage):
               X.compressible({...base, kind: 'other'}), X.compressible({...base, fits: false})];
     """)
     assert r == [True, False, False, False, True]
+
+
+# ---------- Task 4: the export dialog ----------
+from test_e2e_export import do_export, open_export, open_more  # noqa: E402
+from test_e2e_wall import imp, wait_thumbs  # noqa: E402
+
+
+def ez_rows(app):
+    return app.eval_on_selector_all("#ezLevels .ix-lv", "els => els.map(e => ({id: e.dataset.level, pct: e.querySelector('.pct').textContent, "
+                                    "on: e.classList.contains('on'), off: e.classList.contains('disabled'), size: +(e.dataset.size || 0)}))")
+
+
+def ez_ready(app, timeout=120000):
+    app.wait_for_function("PE.pdfz.est.isReady()", timeout=timeout)
+
+
+def test_dialog_levels_and_export(app, tmp_path):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_export(app)
+    open_more(app)
+    assert app.inner_text("#btnDoExport") == "輸出"
+    app.click("#ezLevels .ix-lv[data-level=smaller]")
+    ez_ready(app)
+    rows = {r["id"]: r for r in ez_rows(app)}
+    assert rows["none"]["pct"] == "100%" and rows["smaller"]["on"]
+    assert int(rows["smaller"]["pct"].rstrip("%")) < 100
+    assert rows["smaller"]["size"] <= rows["orig"]["size"] <= rows["none"]["size"]
+    assert app.inner_text("#btnDoExport").startswith("輸出 · 約 ")
+    plain = fitz.open(stream=fx("scan_mixed.pdf"), filetype="pdf")
+    downloads = []
+    app.on("download", lambda d: downloads.append(d))
+    app.click("#btnDoExport")
+    app.wait_for_function("document.getElementById('busy').hidden && !document.getElementById('exportDialog').open", timeout=120000)
+    app.wait_for_timeout(700)
+    assert len(downloads) == 1
+    p = tmp_path / downloads[0].suggested_filename
+    downloads[0].save_as(p)
+    d = fitz.open(p)
+    assert d.page_count == 4
+    w, h = d[1].get_images(full=True)[0][2:4]
+    assert (w, h) == (1654, 2339) or w < 2480                          # 200 DPI at most
+    assert d.xref_stream_raw(d[0].get_images()[0][0]) == plain.xref_stream_raw(plain[0].get_images()[0][0])   # CCITT as it was
+    assert p.stat().st_size < len(fx("scan_mixed.pdf"))
+
+
+def test_dialog_no_scan_pages(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_export(app)
+    open_more(app)
+    app.wait_for_selector("#ezNone:not([hidden])", timeout=30000)
+    app.click("#ezLevels .ix-lv[data-level=smallest]")
+    rows = {r["id"]: r for r in ez_rows(app)}
+    assert rows["none"]["on"] and rows["smallest"]["off"] and not rows["smallest"]["on"]
+    assert app.is_disabled("#ezCompare")
+
+
+def test_dialog_compare_tiles(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_export(app)
+    open_more(app)
+    app.wait_for_function("!document.getElementById('ezCompare').disabled", timeout=30000)
+    app.click("#ezCompare")
+    app.wait_for_selector("#ezCmp[open]")
+    app.wait_for_function("document.querySelectorAll('#ezTiles .ix-tile').length === 4 && "
+                          "[...document.querySelectorAll('#ezTiles .ix-tile .wait')].every(w => w.hidden)", timeout=180000)
+    assert app.eval_on_selector_all("#ezTiles .ix-tile", "els => els.map(e => e.dataset.level)") == ["ref", "orig", "smaller", "smallest"]
+    assert app.eval_on_selector_all("#ezStrip button", "els => els.map(e => e.dataset.page)") == ["2"]
+    assert "on" in app.get_attribute("#ezTiles .ix-tile[data-level=ref]", "class")   # "none" chosen: the original
+    app.click("#ezCmpClose")
+    assert app.evaluate("() => document.getElementById('exportDialog').open")
+    app.wait_for_function("PE.pdfz.tiles.state.bitmaps.size === 0", timeout=5000)   # released on close
+
+
+def test_dialog_scope_change_restarts(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_export(app)
+    open_more(app)
+    app.click("#ezLevels .ix-lv[data-level=smallest]")
+    ez_ready(app)
+    before = {r["id"]: r["size"] for r in ez_rows(app)}
+    app.check("input[name=scope][value=ranges]")
+    app.fill("#rangeInput", "1")   # only the black-and-white page: nothing to compress
+    app.wait_for_selector("#ezNone:not([hidden])", timeout=30000)
+    assert app.get_attribute("#ezLevels .ix-lv[data-level=none]", "aria-checked") == "true"
+    assert app.inner_text("#btnDoExport") == "輸出"
+    app.fill("#rangeInput", "1-2")
+    app.wait_for_function("document.getElementById('ezNone').hidden", timeout=30000)
+    assert before["smallest"] < before["none"]
+
+
+def test_dialog_export_with_stamp_and_unmeasured(app, tmp_path):
+    # a signed scan page still counts as a scan; pages the estimate never measured (the level chosen
+    # and exported at once) are measured during the export
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    app.evaluate("""async b64 => {
+      const st = await PE.stamps.add({name: 'sig.png', bytes: PE.b64ToBytes(b64)});
+      const s = PE.app.state();
+      PE.app.commit(PE.model.setStamps(s, s.items[1].id, [{imageId: st.id, x: 60, y: 60, w: 150, h: 75, rot: 0}]));
+    }""", to_js_b64(fx("sig_white.png")))
+    open_export(app)
+    open_more(app)
+    app.wait_for_function("!document.getElementById('ezCompare').disabled", timeout=30000)
+    app.click("#ezLevels .ix-lv[data-level=smallest]")
+    downloads = []
+    app.on("download", lambda d: downloads.append(d))
+    app.click("#btnDoExport")
+    app.wait_for_function("document.getElementById('busy').hidden && !document.getElementById('exportDialog').open", timeout=120000)
+    app.wait_for_timeout(700)
+    p = tmp_path / downloads[0].suggested_filename
+    downloads[0].save_as(p)
+    d = fitz.open(p)
+    sizes = sorted(x[2] for x in d[1].get_images(full=True))
+    assert len(sizes) == 2 and sizes[-1] <= 1240 + 1   # the signature, and the scan at 150 DPI at most

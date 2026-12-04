@@ -255,6 +255,18 @@ dialog.wide-dlg { padding-bottom: 0; }
 .dlg p.muted { margin: 6px 0 0; }
 .warn { background: var(--mid-soft); color: var(--mid); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 8px 0 0; }
 .dlg input[type=radio], .dlg input[type=checkbox] { accent-color: var(--accent); }
+/* PDF compression levels (round 11): the image panel's rows, across both columns */
+.ex-more > fieldset.ez { grid-column: 1 / -1; }
+.ez-levels { display: flex; flex-direction: column; gap: 2px; max-width: 640px; margin-top: 4px; }
+.ez-levels .ix-lv { padding: 7px 12px; }
+.ez-levels .ix-lv.disabled { opacity: .45; cursor: not-allowed; }
+.ez-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 0 0; }
+.ez-foot .ix-status { margin: 0; }
+dialog.ez-cmp-dlg { width: min(1280px, 96vw); height: min(900px, 92vh); max-width: 96vw; max-height: 92vh; }
+dialog.ez-cmp-dlg[open] { display: flex; flex-direction: column; gap: 8px; }
+.ez-cmp-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ez-cmp-top h2 { margin: 0 8px 0 0; font-size: 17px; }
+.ez-cmp-top #ezCmpClose { margin-left: auto; }
 
 /* ---------- round 2 ---------- */
 /* pages still rendering: soft shimmer instead of a white tile */

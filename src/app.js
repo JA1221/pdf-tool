@@ -140,6 +140,7 @@
     if (PE.imgxUI) PE.imgxUI.bind();
     if (PE.imgxCompare) PE.imgxCompare.bind();
     if (PE.imgxTiles) PE.imgxTiles.bind();
+    if (PE.pdfz) PE.pdfz.bind();
     refresh();
     PE.ready = true;
   });
