@@ -735,16 +735,17 @@ onmessage = async e => {
 
   // One page measured for the levels: renders at each resolution the levels need and measures every
   // JPG quality and PNG there; the original JPG (rotated ones too, the setting decides later) and,
-  // for black-and-white pages, the 1-bit PNG. fixed: "auto", a number or "orig".
-  async function measurePage(pdf, mini, n, info, { fixed = "auto", onStep } = {}) {
-    const D = refDpi(info), dpis = [...new Set(Object.values(levelDpis(D, fixed)))];
+  // for black-and-white pages, the 1-bit PNG. fixed: "auto", a number or "orig"; dpis: only these
+  // resolutions (one level's, when converting a page the estimate skipped)
+  async function measurePage(pdf, mini, n, info, { fixed = "auto", onStep, dpis: only } = {}) {
+    const D = refDpi(info), dpis = only || [...new Set(Object.values(levelDpis(D, fixed)))];
     const m = { n, w: 1, info, D, orig: null, bw1: {}, at: {} };
     if (info.kind === "jpg") {
       const o = await extractOriginal(mini, pdf, n, false, true);
       if (o) m.orig = { size: o.blob.size, dpi: o.dpi, rot: o.rotTag };
     }
     if (info.bw) {
-      const bd = fixed === "auto" ? bwDpi(info.dpi) : dpis[0], c = await renderPage(pdf, n, bd, false);
+      const bd = fixed === "auto" ? bwDpi(info.dpi) : levelDpis(D, fixed).clear, c = await renderPage(pdf, n, bd, false);
       try { m.bw1[bd] = (await encodeBw(c)).size; } finally { c.width = c.height = 0; }
     }
     for (const dpi of dpis) {

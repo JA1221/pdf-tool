@@ -473,7 +473,6 @@ def test_estimate_sampling_and_conversion_of_unmeasured(app):
     app.click("#ixConvert")
     wait_results(app, 50, timeout=300000)
     assert abs(total_out(app) - est) <= est * 0.15, (total_out(app), est)
-    assert app.evaluate("() => PE.imgxCompare.measures().size") == 50   # pages measured while converting are kept
 
 
 def test_rows_follow_language(app):
@@ -665,3 +664,57 @@ def test_tiles_unmeasured_page_of_a_sample(app):
     n = next(i for i in range(1, 51) if i not in measured)
     app.click(f"#ixStrip button[data-page='{n}']")
     wait_tiles(app, page=n)
+
+
+# ---------- final review fixes ----------
+
+def test_tiles_one_encode_at_a_time(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    wait_tiles(app)
+    app.evaluate("""() => { window.__live = 0; window.__max = 0; const o = PE.engine.open;
+      PE.engine.open = async (b, s) => { const d = await o(b, s); window.__live++; window.__max = Math.max(window.__max, window.__live);
+        const de = d.destroy.bind(d); d.destroy = () => { window.__live--; return de(); }; return d; }; }""")
+    for p in ("1", "3", "4", "2", "3", "1"):
+        app.click(f"#ixStrip button[data-page='{p}']")
+    wait_tiles(app, page=1)
+    assert app.evaluate("() => window.__max") == 1
+
+
+def test_tiles_follow_a_resolution_change(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    wait_tiles(app)
+    set_out(app, dpi=96)
+    app.wait_for_timeout(300)                  # the re-estimate has not reached the page yet
+    assert app.locator("#ixTiles .ix-tile[data-level=orig]").count() == 0
+    app.wait_for_function("[...document.querySelectorAll('#ixTiles .ix-tile')].map(e => e.dataset.level).join() === 'ref,clear,min'", timeout=120000)
+    wait_tiles(app)
+
+
+def test_unmeasured_pages_measured_once_when_converting(app):
+    imp(app, "big_linked_50p.pdf")
+    wait_thumbs(app, 50, timeout=30000)
+    open_panel(app)
+    wait_ready(app, timeout=300000)
+    app.evaluate("""() => { window.__dpis = []; const o = PE.imgx.measurePage;
+      PE.imgx.measurePage = async (...a) => { const m = await o(...a); window.__dpis.push(Object.keys(m.at).length); return m; }; }""")
+    app.click("#ixLevels .ix-lv[data-level=smallest]")
+    app.click("#ixConvert")
+    wait_results(app, 50, timeout=300000)
+    dpis = app.evaluate("() => window.__dpis")
+    assert len(dpis) == 20 and set(dpis) == {1}, dpis     # one resolution per page, not every level's
+
+
+def test_rows_not_busy_after_stop(app):
+    imp(app, "big_linked_50p.pdf")
+    wait_thumbs(app, 50, timeout=30000)
+    open_panel(app)
+    app.wait_for_selector("#ixEstCancel:not([hidden])")
+    app.click("#ixEstCancel")
+    app.wait_for_function("document.getElementById('ixEstCancel').hidden", timeout=120000)
+    assert app.locator("#ixLevels .ix-lv.busy").count() == 0

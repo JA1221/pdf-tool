@@ -11,7 +11,8 @@
 
   // page: page number in the temporary PDF shown in the tiles; tiles: [{id, pick, bmp, dpi}] with
   // id "ref" for the original; view: centre as a fraction of the page, zoom
-  const T = { page: null, key: "", tiles: [], ref: null, view: { cx: 0.5, cy: 0.5, z: 2 }, token: 0, peek: null, stripKey: "" };
+  const T = { page: null, key: "", tiles: [], ref: null, view: { cx: 0.5, cy: 0.5, z: 2 }, token: 0, peek: null, stripKey: "",
+    running: false, again: false };
   const state = { get bitmaps() { return new Map(T.tiles.filter(x => x.bmp).map(x => [x.id, x.bmp])); } };
 
   function closeBitmaps() {
@@ -42,6 +43,7 @@
     };
     try {
       const ref = await canvasAt(D);
+      if (token !== T.token) return null;   // superseded: don't encode a page nobody waits for
       out.push({ id: "ref", pick: null, dpi: D, bmp: await createImageBitmap(ref), size: info.kind === "jpg" || info.kind === "bw" ? info.size : 0 });
       let mini = null;
       for (const { id, pick } of list) {
@@ -187,6 +189,14 @@
     buildStrip();
     const n = T.page, l = C().levels(UI().mode()), m = C().measures().get(n);
     if (!l || !m) {   // not measured yet (estimate running, or a page the sample skipped)
+      // the level tiles must not keep showing another estimate's levels (e.g. before a resolution change)
+      const ids = C().levelIds(UI().mode()), ref = T.tiles[0] && T.tiles[0].id === "ref" && T.ref && T.ref.n === n ? T.tiles[0] : { id: "ref" };
+      if (T.tiles.slice(1).map(x => x.id).join() !== ids.join() || T.tiles.slice(1).some(x => x.bmp)) {
+        for (const x of T.tiles) if (x !== ref && x.bmp) x.bmp.close();
+        T.tiles = [ref, ...ids.map(id => ({ id, pick: null }))];
+        if (ref.id === "ref" && !ref.bmp) T.ref = null;
+        T.key = "";
+      }
       if (C().isReady() && !m) C().measureOne(n).then(() => update());
       buildTiles();
       return;
@@ -194,14 +204,21 @@
     const list = l.map(r => ({ id: r.id, pick: C().pickFor(n, r.id, UI().mode()) }));
     const key = JSON.stringify([prep.sig, n, list.map(x => [x.id, X().pickKey(x.pick)]), UI().settings().rot]);
     if (key === T.key) { buildTiles(); return; }
+    if (T.running) { T.again = true; return; }   // one encode at a time; the latest request follows
     T.key = key;
     const token = ++T.token, samePage = T.ref && T.tiles.length && T.ref.n === n;
-    // placeholders while encoding (the previous page's bitmaps go)
+    // placeholders while encoding (the previous page's bitmaps go; on the same page the original stays)
     if (!samePage) closeBitmaps();
+    else for (const x of T.tiles) if (x.id !== "ref" && x.bmp) x.bmp.close();
     T.tiles = [T.tiles.find(x => x.id === "ref") || { id: "ref" }, ...list.map(x => ({ id: x.id, pick: x.pick }))];
     buildTiles();
-    let out;
-    try { out = await encodeTiles(n, list, token); } catch (err) { console.error(err); return; }
+    let out = null;
+    T.running = true;
+    try { out = await encodeTiles(n, list, token); } catch (err) { console.error(err); T.key = ""; }
+    finally {
+      T.running = false;
+      if (T.again) { T.again = false; update(); }
+    }
     if (!out) return;
     for (const x of T.tiles) if (x.bmp && !out.includes(x)) x.bmp.close();
     T.tiles = out;

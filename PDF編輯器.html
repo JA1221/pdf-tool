@@ -4152,16 +4152,17 @@ onmessage = async e => {
 
   // One page measured for the levels: renders at each resolution the levels need and measures every
   // JPG quality and PNG there; the original JPG (rotated ones too, the setting decides later) and,
-  // for black-and-white pages, the 1-bit PNG. fixed: "auto", a number or "orig".
-  async function measurePage(pdf, mini, n, info, { fixed = "auto", onStep } = {}) {
-    const D = refDpi(info), dpis = [...new Set(Object.values(levelDpis(D, fixed)))];
+  // for black-and-white pages, the 1-bit PNG. fixed: "auto", a number or "orig"; dpis: only these
+  // resolutions (one level's, when converting a page the estimate skipped)
+  async function measurePage(pdf, mini, n, info, { fixed = "auto", onStep, dpis: only } = {}) {
+    const D = refDpi(info), dpis = only || [...new Set(Object.values(levelDpis(D, fixed)))];
     const m = { n, w: 1, info, D, orig: null, bw1: {}, at: {} };
     if (info.kind === "jpg") {
       const o = await extractOriginal(mini, pdf, n, false, true);
       if (o) m.orig = { size: o.blob.size, dpi: o.dpi, rot: o.rotTag };
     }
     if (info.bw) {
-      const bd = fixed === "auto" ? bwDpi(info.dpi) : dpis[0], c = await renderPage(pdf, n, bd, false);
+      const bd = fixed === "auto" ? bwDpi(info.dpi) : levelDpis(D, fixed).clear, c = await renderPage(pdf, n, bd, false);
       try { m.bw1[bd] = (await encodeBw(c)).size; } finally { c.width = c.height = 0; }
     }
     for (const dpi of dpis) {
@@ -5506,11 +5507,15 @@ onmessage = async e => {
     })();
     try { await oneJob; } catch (err) { console.error(err); } finally { oneJob = null; }
   }
-  // a page the estimate did not measure, during the conversion: measure it now, with the same rules
+  // a page the estimate did not measure, during the conversion: measure it now, with the same rules,
+  // at the chosen level's resolution only (a 1-bit PNG page in PNG/mixed mode needs none). The
+  // partial measurement is not kept: the other levels could not be worked out from it.
   async function resolvePick(n, pdf, mini, info, id, mode) {
-    const m = await X().measurePage(pdf, mini, n, info, { fixed: fixedOf() });
-    if (fresh() && !est.ms.has(n)) est.ms.set(n, m);
-    return X().pickPage(m, id, mode, opts()) || X().planLevels([m], mode, opts())[0].picks[0];
+    const fixed = fixedOf(), dpiOf = X().levelDpis(X().refDpi(info), fixed);
+    const dpi = dpiOf[id === "png" ? "clear" : id] ?? Object.values(dpiOf)[0];
+    const dpis = info.bw && mode !== "jpg" ? [] : [dpi];
+    const m = await X().measurePage(pdf, mini, n, info, { fixed, dpis });
+    return X().pickPage(m, dpiOf[id] != null ? id : Object.keys(dpiOf)[0], mode, opts());
   }
 
   const canEstimate = sc => $("imgPanel").open && !UI().isRunning() && !sc.bad && sc.items.length > 0;
@@ -5612,7 +5617,7 @@ onmessage = async e => {
     const p = prepFor(UI().scope()), base = p ? p.pdfSize : 0;
     const ids = l ? l.map(x => x.id) : levelIds(mode);
     const max = Math.max(base, ...(l ? l.map(x => x.size) : [0])) * 1.08 || 1;
-    const busy = !!job || !est.ready;
+    const busy = !!job;   // estimating (a stopped estimate is not busy)
     let rows = [...box.children];
     if (rows.map(r => r.dataset.level).join() !== ids.join()) {
       rows = ids.map(id => {
@@ -5727,7 +5732,8 @@ onmessage = async e => {
 
   // page: page number in the temporary PDF shown in the tiles; tiles: [{id, pick, bmp, dpi}] with
   // id "ref" for the original; view: centre as a fraction of the page, zoom
-  const T = { page: null, key: "", tiles: [], ref: null, view: { cx: 0.5, cy: 0.5, z: 2 }, token: 0, peek: null, stripKey: "" };
+  const T = { page: null, key: "", tiles: [], ref: null, view: { cx: 0.5, cy: 0.5, z: 2 }, token: 0, peek: null, stripKey: "",
+    running: false, again: false };
   const state = { get bitmaps() { return new Map(T.tiles.filter(x => x.bmp).map(x => [x.id, x.bmp])); } };
 
   function closeBitmaps() {
@@ -5758,6 +5764,7 @@ onmessage = async e => {
     };
     try {
       const ref = await canvasAt(D);
+      if (token !== T.token) return null;   // superseded: don't encode a page nobody waits for
       out.push({ id: "ref", pick: null, dpi: D, bmp: await createImageBitmap(ref), size: info.kind === "jpg" || info.kind === "bw" ? info.size : 0 });
       let mini = null;
       for (const { id, pick } of list) {
@@ -5903,6 +5910,14 @@ onmessage = async e => {
     buildStrip();
     const n = T.page, l = C().levels(UI().mode()), m = C().measures().get(n);
     if (!l || !m) {   // not measured yet (estimate running, or a page the sample skipped)
+      // the level tiles must not keep showing another estimate's levels (e.g. before a resolution change)
+      const ids = C().levelIds(UI().mode()), ref = T.tiles[0] && T.tiles[0].id === "ref" && T.ref && T.ref.n === n ? T.tiles[0] : { id: "ref" };
+      if (T.tiles.slice(1).map(x => x.id).join() !== ids.join() || T.tiles.slice(1).some(x => x.bmp)) {
+        for (const x of T.tiles) if (x !== ref && x.bmp) x.bmp.close();
+        T.tiles = [ref, ...ids.map(id => ({ id, pick: null }))];
+        if (ref.id === "ref" && !ref.bmp) T.ref = null;
+        T.key = "";
+      }
       if (C().isReady() && !m) C().measureOne(n).then(() => update());
       buildTiles();
       return;
@@ -5910,14 +5925,21 @@ onmessage = async e => {
     const list = l.map(r => ({ id: r.id, pick: C().pickFor(n, r.id, UI().mode()) }));
     const key = JSON.stringify([prep.sig, n, list.map(x => [x.id, X().pickKey(x.pick)]), UI().settings().rot]);
     if (key === T.key) { buildTiles(); return; }
+    if (T.running) { T.again = true; return; }   // one encode at a time; the latest request follows
     T.key = key;
     const token = ++T.token, samePage = T.ref && T.tiles.length && T.ref.n === n;
-    // placeholders while encoding (the previous page's bitmaps go)
+    // placeholders while encoding (the previous page's bitmaps go; on the same page the original stays)
     if (!samePage) closeBitmaps();
+    else for (const x of T.tiles) if (x.id !== "ref" && x.bmp) x.bmp.close();
     T.tiles = [T.tiles.find(x => x.id === "ref") || { id: "ref" }, ...list.map(x => ({ id: x.id, pick: x.pick }))];
     buildTiles();
-    let out;
-    try { out = await encodeTiles(n, list, token); } catch (err) { console.error(err); return; }
+    let out = null;
+    T.running = true;
+    try { out = await encodeTiles(n, list, token); } catch (err) { console.error(err); T.key = ""; }
+    finally {
+      T.running = false;
+      if (T.again) { T.again = false; update(); }
+    }
     if (!out) return;
     for (const x of T.tiles) if (x.bmp && !out.includes(x)) x.bmp.close();
     T.tiles = out;

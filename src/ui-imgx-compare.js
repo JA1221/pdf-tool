@@ -154,11 +154,15 @@
     })();
     try { await oneJob; } catch (err) { console.error(err); } finally { oneJob = null; }
   }
-  // a page the estimate did not measure, during the conversion: measure it now, with the same rules
+  // a page the estimate did not measure, during the conversion: measure it now, with the same rules,
+  // at the chosen level's resolution only (a 1-bit PNG page in PNG/mixed mode needs none). The
+  // partial measurement is not kept: the other levels could not be worked out from it.
   async function resolvePick(n, pdf, mini, info, id, mode) {
-    const m = await X().measurePage(pdf, mini, n, info, { fixed: fixedOf() });
-    if (fresh() && !est.ms.has(n)) est.ms.set(n, m);
-    return X().pickPage(m, id, mode, opts()) || X().planLevels([m], mode, opts())[0].picks[0];
+    const fixed = fixedOf(), dpiOf = X().levelDpis(X().refDpi(info), fixed);
+    const dpi = dpiOf[id === "png" ? "clear" : id] ?? Object.values(dpiOf)[0];
+    const dpis = info.bw && mode !== "jpg" ? [] : [dpi];
+    const m = await X().measurePage(pdf, mini, n, info, { fixed, dpis });
+    return X().pickPage(m, dpiOf[id] != null ? id : Object.keys(dpiOf)[0], mode, opts());
   }
 
   const canEstimate = sc => $("imgPanel").open && !UI().isRunning() && !sc.bad && sc.items.length > 0;
@@ -260,7 +264,7 @@
     const p = prepFor(UI().scope()), base = p ? p.pdfSize : 0;
     const ids = l ? l.map(x => x.id) : levelIds(mode);
     const max = Math.max(base, ...(l ? l.map(x => x.size) : [0])) * 1.08 || 1;
-    const busy = !!job || !est.ready;
+    const busy = !!job;   // estimating (a stopped estimate is not busy)
     let rows = [...box.children];
     if (rows.map(r => r.dataset.level).join() !== ids.join()) {
       rows = ids.map(id => {
