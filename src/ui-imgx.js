@@ -10,8 +10,8 @@
 
   // ---------- settings (remembered) ----------
   const KEY = "pe.imgx";
-  const DEFAULTS = { fmt: "orig", dpi: "200", q: "85", color: "rgb", bw: "1" };
-  const FIELDS = { fmt: "ixFmt", dpi: "ixDpi", q: "ixQ", color: "ixColor", bw: "ixBw" };
+  const DEFAULTS = { fmt: "orig", dpi: "200", q: "85", color: "rgb", bw: "1", rot: "0" };
+  const FIELDS = { fmt: "ixFmt", dpi: "ixDpi", q: "ixQ", color: "ixColor", bw: "ixBw", rot: "ixRot" };
   const getField = id => ($(id).type === "checkbox" ? ($(id).checked ? "1" : "0") : $(id).value);
   function applySettings(o) {
     if (o.dpi === "100") o = { ...o, dpi: "150" };   // 100 DPI was removed
@@ -27,7 +27,7 @@
   }
   const rawSettings = () => Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, getField(id)]));
   // what the engine takes
-  const settings = () => { const r = rawSettings(); return { fmt: r.fmt, dpi: +r.dpi, q: r.q / 100, gray: r.color === "gray", bw: r.bw === "1" }; };
+  const settings = () => { const r = rawSettings(); return { fmt: r.fmt, dpi: +r.dpi, q: r.q / 100, gray: r.color === "gray", bw: r.bw === "1", rot: r.rot === "1" }; };
   function settingsLabel(s = settings()) {
     return t("ix.lbl." + s.fmt, { dpi: s.dpi, q: Math.round(s.q * 100) }) + (s.gray ? t("ix.lbl.gray") : "");
   }
@@ -53,7 +53,7 @@
   }
   // results are "stale" when the pages (or their edits), the range or the settings changed
   // (PNG never uses the JPG quality)
-  const jobKey = (sc, s) => JSON.stringify([sc.numbers, sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]), s.fmt === "png" ? { ...s, q: null } : s]);
+  const jobKey = (sc, s) => JSON.stringify([sc.numbers, sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]), { ...s, q: s.fmt === "png" ? null : s.q, rot: s.fmt === "orig" && s.rot }]);
 
   // ---------- state ----------
   const S = { running: false, cancel: false, job: null, comparing: false };
@@ -194,8 +194,8 @@
   function metaText(job) {
     const n = job.outputs.length, oc = job.outputs.filter(o => o.orig).length;
     const origNote = job.settings.fmt !== "orig" || !oc ? "" : " · " + (oc === n ? t("ix.origAll") : t("ix.origSome", { a: oc, b: n - oc }));
-    const bw = job.outputs.filter(o => o.bw).length;
-    return settingsLabel(job.settings) + origNote + (bw ? " · " + t("ix.bwSome", { n: bw }) : "") + (job.clamped ? " · " + t("ix.clamped") : "");
+    const bw = job.outputs.filter(o => o.bw).length, rot = job.outputs.filter(o => o.rotTag).length;
+    return settingsLabel(job.settings) + origNote + (rot ? " · " + t("ix.rotSome", { n: rot }) : "") + (bw ? " · " + t("ix.bwSome", { n: bw }) : "") + (job.clamped ? " · " + t("ix.clamped") : "");
   }
 
   // Convert with the current settings. A running estimate or compare is stopped first; a running

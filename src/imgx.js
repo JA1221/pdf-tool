@@ -200,7 +200,7 @@ onmessage = async e => {
   async function makeThumb(src) {
     let full = null;
     try {
-      if (src instanceof Blob) full = src = await createImageBitmap(src);
+      if (src instanceof Blob) full = src = await createImageBitmap(src, { imageOrientation: "from-image" });
       return await createImageBitmap(src, { resizeHeight: 320, resizeQuality: "medium" });
     } catch { return null; } finally { if (full) full.close(); }
   }
@@ -579,6 +579,27 @@ onmessage = async e => {
     const tx = (x1 - x0) * 0.015, ty = (y1 - y0) * 0.015;
     return Math.abs(E - x0) <= tx && Math.abs(F - y0) <= ty && Math.abs(E + A - x1) <= tx && Math.abs(F + D - y1) <= ty;
   }
+  // The JPEG with an Exif orientation tag that turns it by `rotate` (90, 180, 270) when shown:
+  // the image data stays untouched. null when the JPEG already has Exif (two would disagree).
+  const ORIENT = { 90: 6, 180: 3, 270: 8 };
+  function withOrientation(b, rotate) {
+    const o = ORIENT[((rotate % 360) + 360) % 360];
+    if (!o || b[0] !== 0xFF || b[1] !== 0xD8) return null;
+    let at = 2;   // after SOI, or after the JFIF segment, which must come first
+    for (let i = 2; i + 4 <= b.length && b[i] === 0xFF;) {
+      const m = b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
+      if (m === 0xDA) break;
+      if (m === 0xE1 && String.fromCharCode(...b.subarray(i + 4, i + 8)) === "Exif") return null;
+      if (m === 0xE0 && i === 2) at = i + 2 + len;
+      i += 2 + len;
+    }
+    // APP1: "Exif  ", big-endian TIFF header, one IFD with one SHORT entry (0x0112 Orientation)
+    const seg = [0xFF, 0xE1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4D, 0x4D, 0, 42, 0, 0, 0, 8,
+      0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, o, 0, 0, 0, 0, 0, 0];
+    const out = new Uint8Array(b.length + seg.length);
+    out.set(b.subarray(0, at)); out.set(seg, at); out.set(b.subarray(at), at + seg.length);
+    return out;
+  }
   // Structure for original-image extraction; null (render everything) when unreadable or page counts differ
   async function openOriginals(bytes, pdf) {
     try {
@@ -586,37 +607,42 @@ onmessage = async e => {
       return m && m.pages && m.pages.length === pdf.numPages ? m : null;
     } catch (err) { console.warn("PDF structure not readable, rendering instead", err); return null; }
   }
-  // Page n's original JPEG, or null. dpi = the image's resolution relative to the page size
-  async function extractOriginal(mini, pdf, n, gray) {
+  // Page n's original JPEG, or null. dpi = the image's resolution relative to the page size.
+  // rotOk: a rotated page hands out its JPEG with an orientation tag (rotTag) instead of being converted
+  async function extractOriginal(mini, pdf, n, gray, rotOk = false) {
     if (!mini) return null;
     try {
       const img = await mini.pageJpeg(n - 1);
       if (!img || (gray && img.comps !== 1)) return null;   // gray wanted but the original is colour
       const page = await pdf.getPage(n);   // only for its size and rotation; nothing is decoded
-      if (page.rotate % 360) return null;
+      const rot = page.rotate % 360;
+      if (rot && !rotOk) return null;
       const m = await mini.imageMatrix(n - 1, img.name);
       if (!m || !coversPage(m, page.view)) return null;
-      return { blob: new Blob([img.bytes], { type: "image/jpeg" }), dpi: img.w / ((page.view[2] - page.view[0]) / 72) };
+      const bytes = rot ? withOrientation(img.bytes, rot) : img.bytes;
+      if (!bytes) return null;
+      return { blob: new Blob([bytes], { type: "image/jpeg" }), dpi: img.w / ((page.view[2] - page.view[0]) / 72), rotTag: !!rot };
     } catch (err) { console.warn(`page ${n}: original image not extractable`, err); return null; }
   }
 
-  // What page n of a prepared PDF holds → {kind: "jpg"|"bw"|"other"|"none", dpi, size, bw}.
+  // What page n of a prepared PDF holds → {kind: "jpg"|"bw"|"other"|"none", dpi, size, bw, rot, fits}.
   // bw: a black-and-white image and nothing else drawn (invisible OCR text allowed); rotation and
   // crop don't matter, the page is rendered. dpi comes from the size the image is drawn at.
+  // rot: the page is turned; fits: the image alone covers the page exactly (what an original needs)
   async function pageInfo(mini, pdf, n) {
-    const none = { kind: "none", dpi: 0, size: 0, bw: false };
+    const none = { kind: "none", dpi: 0, size: 0, bw: false, rot: false, fits: false };
     if (!mini) return none;
     try {
       const img = await mini.pageImage(n - 1);
       if (!img) return none;
-      const v = (await pdf.getPage(n)).view;
+      const page = await pdf.getPage(n), v = page.view;
       let dpi = Math.max(img.w, img.h) / (Math.max(Math.abs(v[2] - v[0]), Math.abs(v[3] - v[1])) / 72);
       const m = await mini.imageMatrix(n - 1, img.name);
       if (m) {
         const wpt = Math.hypot(m[0], m[1]), hpt = Math.hypot(m[2], m[3]);
         if (wpt > 0 && hpt > 0) dpi = Math.max(img.w / (wpt / 72), img.h / (hpt / 72));
       }
-      return { kind: img.kind, dpi, size: img.size, bw: img.kind === "bw" && !!m };
+      return { kind: img.kind, dpi, size: img.size, bw: img.kind === "bw" && !!m, rot: !!(page.rotate % 360), fits: !!m && coversPage(m, v) };
     } catch (err) { console.warn(`page ${n}: not analysed`, err); return none; }
   }
   // Every page of a prepared PDF → {pdfSize, pages: [pageInfo]}
@@ -705,7 +731,7 @@ onmessage = async e => {
 
   // Convert every page of a prepared job. hooks: onItem(output), onFail(page, err),
   // onProgress(done, total), isCancelled(), thumbs (default true).
-  // output = {index, page, name, blob, ext, orig, origDpi, bw, thumb}
+  // output = {index, page, name, blob, ext, orig, origDpi, rotTag, bw, thumb}
   async function convert({ bytes, numPages, numbers, total, base, settings: s }, hooks = {}) {
     await startWorkers();
     const outputs = new Array(numPages), failed = [];
@@ -722,7 +748,7 @@ onmessage = async e => {
             if (s.fmt === "orig" || s.bw) miniP ||= openOriginals(bytes, pdf);   // parse the structure once per job
             if (s.bw) info = await pageInfo(await miniP, pdf, n);
             if (s.fmt === "orig" && !(info && info.bw)) {
-              orig = await extractOriginal(await miniP, pdf, n, s.gray);
+              orig = await extractOriginal(await miniP, pdf, n, s.gray, !!s.rot);
               if (orig && orig.dpi > s.dpi * ORIG_MAX_RATIO + 1) orig = null;
             }
             if (info && info.bw) {
@@ -736,7 +762,7 @@ onmessage = async e => {
             }
             const thumb = hooks.thumbs === false ? null : await makeThumb(c || blob);
             const o = { index: n - 1, page, name: pageName(base, page, total, ext), blob, ext, orig: !!orig, origDpi: orig ? orig.dpi : 0,
-              bw: !!(info && info.bw), thumb };
+              rotTag: !!(orig && orig.rotTag), bw: !!(info && info.bw), thumb };
             outputs[n - 1] = o;
             if (hooks.onItem) hooks.onItem(o);
           } catch (err) {
@@ -759,7 +785,7 @@ onmessage = async e => {
 
   PE.imgx = {
     DPIS, VARIANTS, AUTO_VARIANTS, GRADE, BASE_ID, SIZE_SLACK, SAMPLE_MAX, ORIG_MAX_RATIO, BW_MAX_DPI, JPG_QS,
-    encodeBw, bwDpi, pageInfo, analyze,
+    encodeBw, bwDpi, pageInfo, analyze, withOrientation,
     fmtSize, psnr, encodeVariants, renderPage, makeThumb, encode, openOriginals, extractOriginal,
     gradeRank, jpgBase, rankText, absNote, lossText, qualityScore, pickRec, jpgRanks, gradeReason, fmtDb, measure,
     prepare, convert, pageName, imageDpis, startWorkers, workerOk: () => workerOk,

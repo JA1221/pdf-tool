@@ -733,6 +733,7 @@ table.ixgrid small { font-size: 11.5px; color: var(--muted); }
           </select></label>
       </div>
       <div class="ix-row"><label id="ixBwLabel" data-i18n-title="ix.bwTip"><input type="checkbox" id="ixBw"> <span data-i18n="ix.bw"></span> <span class="muted small" id="ixBwCount"></span></label></div>
+      <div class="ix-row" id="ixRotRow" hidden><label id="ixRotLabel" data-i18n-title="ix.rotTip"><input type="checkbox" id="ixRot"> <span data-i18n="ix.rot"></span> <span class="muted small" id="ixRotCount"></span></label></div>
       <p class="muted small"><span id="ixFmtHint"></span> <span id="ixDpiHint"></span></p>
       <div class="ix-row">
         <button id="ixConvert"></button>
@@ -745,6 +746,7 @@ table.ixgrid small { font-size: 11.5px; color: var(--muted); }
       <div class="ix-head"><h3 id="ixCmpH"><span class="step">2</span><span data-i18n="ix.est.title"></span></h3>
         <button id="ixEstCancel" class="link" data-i18n="ix.est.stop" hidden></button></div>
       <p class="ix-base" id="ixBase"></p>
+      <p class="muted small" id="ixBaseNote" hidden></p>
       <div class="ix-progress" id="ixEstProgress" hidden><div></div></div>
       <div class="ix-opts" id="ixOpts"></div>
       <p class="ix-status muted small" id="ixEstStatus" aria-live="polite"></p>
@@ -1915,11 +1917,12 @@ window.PE = window.PE || {};
       "ix.base.bw": "黑白 {n} 頁（{size}）", "ix.base.other": "其他 {n} 頁",
       "ix.est.title": "選擇大小與畫質", "ix.est.stop": "停止估算", "ix.est.running": "估算中…（第 {i}/{n} 頁）", "ix.adv": "進階比較", "ix.opt.orig": "原圖優先", "ix.opt.rec": "建議", "ix.opt.small": "檔案較小", "ix.opt.sharp": "最清楚", "ix.opt.bw": "全部是黑白頁", "ix.opt.bwSpec": "存成黑白 PNG，原始解析度", "ix.opt.bwNote": "（黑白頁 PNG）", "ix.opt.origPart": "{n} 頁原圖", "ix.opt.bwPart": "{n} 頁黑白 PNG", "ix.opt.restPart": "其餘 {n} 頁 {dpi} DPI · PNG/JPG {q}%", "ix.opt.sep": "、", "ix.opt.pct": "比原始 {pct}", "ix.opt.same": "跟原始差不多", "ix.opt.origQ": "原圖無損，其餘{rest}", "ix.opt.cur": "目前",
       "ix.advBase": "原始（這些頁存成 PDF）：{size}；每格滑鼠停留可看比原始多或少幾 %", "ix.vsOrig": "比原圖 {pct}",
-      "ix.cmp.origJpg": "原圖：JPG · {dpi} DPI · {size} · 可直接取出", "ix.cmp.origJpgEdited": "原圖：JPG · {dpi} DPI · {size} · 這頁有旋轉、裁切或簽名，會重新轉換",
+      "ix.cmp.origJpg": "原圖：JPG · {dpi} DPI · {size} · 可直接取出", "ix.cmp.origJpgEdited": "原圖：JPG · {dpi} DPI · {size} · 這頁有裁切或其他內容，會重新轉換",
       "ix.cmp.origBw": "原圖：黑白 · {dpi} DPI · {size} · 會存成黑白 PNG {png}", "ix.cmp.origBwOff": "原圖：黑白 · {dpi} DPI · {size}",
       "ix.cmp.origImg": "原圖：影像 · {dpi} DPI · {size}", "ix.cmp.origNone": "這頁不是單張掃描影像",
       "ix.cmp.stale1": "這一頁或色彩設定已變更，以下結果可能不準，請重新比較。", "ix.cmp.legendSel": "藍框 = 在下方放大比對",
       "ix.cmp.rule.bwH": "黑白頁", "ix.cmp.rule.bw": "掃描器用黑白模式掃的頁面（每點只有黑或白），用原本的解析度（最高 {max} DPI）存成黑白 PNG：無損，而且比 JPG 小很多。可在輸出設定關掉。",
+      "ix.rot": "旋轉過的 JPG 頁也直接取出原圖（加方向標記）", "ix.rotTip": "原圖不重新壓縮，只加上「顯示時要轉向」的標記：畫質無損，大小跟原圖一樣。瀏覽器、Windows 相片、手機、Word 都會自動轉正；少數舊軟體會顯示成沒轉的方向。", "ix.rotSome": "{n} 頁原圖加方向標記", "ix.base.rot": "{n} 頁 JPG 有旋轉，不能直接取出原圖，會重新轉換；勾選上方「旋轉過的 JPG 頁也直接取出原圖」可以保留原圖。", "ix.base.edited": "{n} 頁 JPG 有裁切或其他內容，會重新轉換。", "ix.cmp.origJpgRender": "原圖：JPG · {dpi} DPI · {size} · 會重新轉換", "ix.cmp.origJpgRot": "原圖：JPG · {dpi} DPI · {size} · 這頁有旋轉，勾選「旋轉過的 JPG 頁也直接取出原圖」才會直接取出", "ix.cmp.origJpgRotOn": "原圖：JPG · {dpi} DPI · {size} · 可直接取出（加方向標記）",
       "ix.bwCount": "（{n} 頁）", "ix.bwPng": "黑白 PNG", "ix.bwSome": "{n} 頁黑白 PNG",
       "ix.hint.png": "無損，但掃描檔會非常大（約 JPG 的 5–10 倍）", "ix.hint.auto": "每頁取 PNG 或 JPG 較小的",
       "ix.hint.orig": "掃描頁直接取原圖、不重新壓縮；其餘頁面轉成 PNG 或 JPG（取較小的）",
@@ -2078,11 +2081,12 @@ window.PE = window.PE || {};
       "ix.base.bw": "black-and-white {n} pages ({size})", "ix.base.other": "other {n} pages",
       "ix.est.title": "Choose size and quality", "ix.est.stop": "Stop estimating", "ix.est.running": "Estimating… (page {i} of {n})", "ix.adv": "Advanced comparison", "ix.opt.orig": "Original first", "ix.opt.rec": "Suggested", "ix.opt.small": "Smaller", "ix.opt.sharp": "Sharpest", "ix.opt.bw": "All black-and-white", "ix.opt.bwSpec": "Black-and-white PNG at the original resolution", "ix.opt.bwNote": " (B&W pages as PNG)", "ix.opt.origPart": "{n} original", "ix.opt.bwPart": "{n} B&W PNG", "ix.opt.restPart": "other {n} at {dpi} DPI · PNG or JPG {q}%", "ix.opt.sep": ", ", "ix.opt.pct": "{pct} vs original", "ix.opt.same": "about the same as the original", "ix.opt.origQ": "originals lossless, others: {rest}", "ix.opt.cur": "current",
       "ix.advBase": "Original (these pages as a PDF): {size}; hover a cell to see how much bigger or smaller it is", "ix.vsOrig": "{pct} vs original",
-      "ix.cmp.origJpg": "Original: JPG · {dpi} DPI · {size} · handed out as is", "ix.cmp.origJpgEdited": "Original: JPG · {dpi} DPI · {size} · the page is rotated, cropped or signed, so it is converted",
+      "ix.cmp.origJpg": "Original: JPG · {dpi} DPI · {size} · handed out as is", "ix.cmp.origJpgEdited": "Original: JPG · {dpi} DPI · {size} · the page is cropped or holds other content, so it is converted",
       "ix.cmp.origBw": "Original: black-and-white · {dpi} DPI · {size} · saved as black-and-white PNG {png}", "ix.cmp.origBwOff": "Original: black-and-white · {dpi} DPI · {size}",
       "ix.cmp.origImg": "Original: image · {dpi} DPI · {size}", "ix.cmp.origNone": "This page isn't a single scanned image",
       "ix.cmp.stale1": "This page or the colour setting changed; the results below may be off. Compare again.", "ix.cmp.legendSel": "Blue outline = shown zoomed below",
       "ix.cmp.rule.bwH": "Black-and-white pages", "ix.cmp.rule.bw": "Pages the scanner saved in black-and-white mode (every dot black or white) are saved at their own resolution (up to {max} DPI) as black-and-white PNG: lossless, and much smaller than JPG. It can be turned off in the output settings.",
+      "ix.rot": "Hand out rotated JPG pages as originals too (with an orientation tag)", "ix.rotTip": "The original is not recompressed; only a “turn when shown” tag is added: lossless and the same size. Browsers, Windows Photos, phones and Word turn it upright; a few older programs show it unturned.", "ix.rotSome": "{n} originals with an orientation tag", "ix.base.rot": "{n} JPG pages are rotated, so their originals can’t be handed out as is and they are converted; tick “Hand out rotated JPG pages as originals too” above to keep the originals.", "ix.base.edited": "{n} JPG pages are cropped or hold other content, so they are converted.", "ix.cmp.origJpgRender": "Original: JPG · {dpi} DPI · {size} · converted", "ix.cmp.origJpgRot": "Original: JPG · {dpi} DPI · {size} · the page is rotated; tick “Hand out rotated JPG pages as originals too” to hand it out as is", "ix.cmp.origJpgRotOn": "Original: JPG · {dpi} DPI · {size} · handed out as is, with an orientation tag",
       "ix.bwCount": "({n} pages)", "ix.bwPng": "B&W PNG", "ix.bwSome": "{n} B&W PNG pages",
       "ix.hint.png": "Lossless, but scans get very large (about 5–10× JPG)", "ix.hint.auto": "Each page uses whichever of PNG and JPG is smaller",
       "ix.hint.orig": "Scanned pages keep their original image, not recompressed; other pages become PNG or JPG (whichever is smaller)",
@@ -3709,7 +3713,7 @@ onmessage = async e => {
   async function makeThumb(src) {
     let full = null;
     try {
-      if (src instanceof Blob) full = src = await createImageBitmap(src);
+      if (src instanceof Blob) full = src = await createImageBitmap(src, { imageOrientation: "from-image" });
       return await createImageBitmap(src, { resizeHeight: 320, resizeQuality: "medium" });
     } catch { return null; } finally { if (full) full.close(); }
   }
@@ -4088,6 +4092,27 @@ onmessage = async e => {
     const tx = (x1 - x0) * 0.015, ty = (y1 - y0) * 0.015;
     return Math.abs(E - x0) <= tx && Math.abs(F - y0) <= ty && Math.abs(E + A - x1) <= tx && Math.abs(F + D - y1) <= ty;
   }
+  // The JPEG with an Exif orientation tag that turns it by `rotate` (90, 180, 270) when shown:
+  // the image data stays untouched. null when the JPEG already has Exif (two would disagree).
+  const ORIENT = { 90: 6, 180: 3, 270: 8 };
+  function withOrientation(b, rotate) {
+    const o = ORIENT[((rotate % 360) + 360) % 360];
+    if (!o || b[0] !== 0xFF || b[1] !== 0xD8) return null;
+    let at = 2;   // after SOI, or after the JFIF segment, which must come first
+    for (let i = 2; i + 4 <= b.length && b[i] === 0xFF;) {
+      const m = b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
+      if (m === 0xDA) break;
+      if (m === 0xE1 && String.fromCharCode(...b.subarray(i + 4, i + 8)) === "Exif") return null;
+      if (m === 0xE0 && i === 2) at = i + 2 + len;
+      i += 2 + len;
+    }
+    // APP1: "Exif  ", big-endian TIFF header, one IFD with one SHORT entry (0x0112 Orientation)
+    const seg = [0xFF, 0xE1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4D, 0x4D, 0, 42, 0, 0, 0, 8,
+      0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, o, 0, 0, 0, 0, 0, 0];
+    const out = new Uint8Array(b.length + seg.length);
+    out.set(b.subarray(0, at)); out.set(seg, at); out.set(b.subarray(at), at + seg.length);
+    return out;
+  }
   // Structure for original-image extraction; null (render everything) when unreadable or page counts differ
   async function openOriginals(bytes, pdf) {
     try {
@@ -4095,37 +4120,42 @@ onmessage = async e => {
       return m && m.pages && m.pages.length === pdf.numPages ? m : null;
     } catch (err) { console.warn("PDF structure not readable, rendering instead", err); return null; }
   }
-  // Page n's original JPEG, or null. dpi = the image's resolution relative to the page size
-  async function extractOriginal(mini, pdf, n, gray) {
+  // Page n's original JPEG, or null. dpi = the image's resolution relative to the page size.
+  // rotOk: a rotated page hands out its JPEG with an orientation tag (rotTag) instead of being converted
+  async function extractOriginal(mini, pdf, n, gray, rotOk = false) {
     if (!mini) return null;
     try {
       const img = await mini.pageJpeg(n - 1);
       if (!img || (gray && img.comps !== 1)) return null;   // gray wanted but the original is colour
       const page = await pdf.getPage(n);   // only for its size and rotation; nothing is decoded
-      if (page.rotate % 360) return null;
+      const rot = page.rotate % 360;
+      if (rot && !rotOk) return null;
       const m = await mini.imageMatrix(n - 1, img.name);
       if (!m || !coversPage(m, page.view)) return null;
-      return { blob: new Blob([img.bytes], { type: "image/jpeg" }), dpi: img.w / ((page.view[2] - page.view[0]) / 72) };
+      const bytes = rot ? withOrientation(img.bytes, rot) : img.bytes;
+      if (!bytes) return null;
+      return { blob: new Blob([bytes], { type: "image/jpeg" }), dpi: img.w / ((page.view[2] - page.view[0]) / 72), rotTag: !!rot };
     } catch (err) { console.warn(`page ${n}: original image not extractable`, err); return null; }
   }
 
-  // What page n of a prepared PDF holds → {kind: "jpg"|"bw"|"other"|"none", dpi, size, bw}.
+  // What page n of a prepared PDF holds → {kind: "jpg"|"bw"|"other"|"none", dpi, size, bw, rot, fits}.
   // bw: a black-and-white image and nothing else drawn (invisible OCR text allowed); rotation and
   // crop don't matter, the page is rendered. dpi comes from the size the image is drawn at.
+  // rot: the page is turned; fits: the image alone covers the page exactly (what an original needs)
   async function pageInfo(mini, pdf, n) {
-    const none = { kind: "none", dpi: 0, size: 0, bw: false };
+    const none = { kind: "none", dpi: 0, size: 0, bw: false, rot: false, fits: false };
     if (!mini) return none;
     try {
       const img = await mini.pageImage(n - 1);
       if (!img) return none;
-      const v = (await pdf.getPage(n)).view;
+      const page = await pdf.getPage(n), v = page.view;
       let dpi = Math.max(img.w, img.h) / (Math.max(Math.abs(v[2] - v[0]), Math.abs(v[3] - v[1])) / 72);
       const m = await mini.imageMatrix(n - 1, img.name);
       if (m) {
         const wpt = Math.hypot(m[0], m[1]), hpt = Math.hypot(m[2], m[3]);
         if (wpt > 0 && hpt > 0) dpi = Math.max(img.w / (wpt / 72), img.h / (hpt / 72));
       }
-      return { kind: img.kind, dpi, size: img.size, bw: img.kind === "bw" && !!m };
+      return { kind: img.kind, dpi, size: img.size, bw: img.kind === "bw" && !!m, rot: !!(page.rotate % 360), fits: !!m && coversPage(m, v) };
     } catch (err) { console.warn(`page ${n}: not analysed`, err); return none; }
   }
   // Every page of a prepared PDF → {pdfSize, pages: [pageInfo]}
@@ -4214,7 +4244,7 @@ onmessage = async e => {
 
   // Convert every page of a prepared job. hooks: onItem(output), onFail(page, err),
   // onProgress(done, total), isCancelled(), thumbs (default true).
-  // output = {index, page, name, blob, ext, orig, origDpi, bw, thumb}
+  // output = {index, page, name, blob, ext, orig, origDpi, rotTag, bw, thumb}
   async function convert({ bytes, numPages, numbers, total, base, settings: s }, hooks = {}) {
     await startWorkers();
     const outputs = new Array(numPages), failed = [];
@@ -4231,7 +4261,7 @@ onmessage = async e => {
             if (s.fmt === "orig" || s.bw) miniP ||= openOriginals(bytes, pdf);   // parse the structure once per job
             if (s.bw) info = await pageInfo(await miniP, pdf, n);
             if (s.fmt === "orig" && !(info && info.bw)) {
-              orig = await extractOriginal(await miniP, pdf, n, s.gray);
+              orig = await extractOriginal(await miniP, pdf, n, s.gray, !!s.rot);
               if (orig && orig.dpi > s.dpi * ORIG_MAX_RATIO + 1) orig = null;
             }
             if (info && info.bw) {
@@ -4245,7 +4275,7 @@ onmessage = async e => {
             }
             const thumb = hooks.thumbs === false ? null : await makeThumb(c || blob);
             const o = { index: n - 1, page, name: pageName(base, page, total, ext), blob, ext, orig: !!orig, origDpi: orig ? orig.dpi : 0,
-              bw: !!(info && info.bw), thumb };
+              rotTag: !!(orig && orig.rotTag), bw: !!(info && info.bw), thumb };
             outputs[n - 1] = o;
             if (hooks.onItem) hooks.onItem(o);
           } catch (err) {
@@ -4268,7 +4298,7 @@ onmessage = async e => {
 
   PE.imgx = {
     DPIS, VARIANTS, AUTO_VARIANTS, GRADE, BASE_ID, SIZE_SLACK, SAMPLE_MAX, ORIG_MAX_RATIO, BW_MAX_DPI, JPG_QS,
-    encodeBw, bwDpi, pageInfo, analyze,
+    encodeBw, bwDpi, pageInfo, analyze, withOrientation,
     fmtSize, psnr, encodeVariants, renderPage, makeThumb, encode, openOriginals, extractOriginal,
     gradeRank, jpgBase, rankText, absNote, lossText, qualityScore, pickRec, jpgRanks, gradeReason, fmtDb, measure,
     prepare, convert, pageName, imageDpis, startWorkers, workerOk: () => workerOk,
@@ -5035,8 +5065,8 @@ onmessage = async e => {
 
   // ---------- settings (remembered) ----------
   const KEY = "pe.imgx";
-  const DEFAULTS = { fmt: "orig", dpi: "200", q: "85", color: "rgb", bw: "1" };
-  const FIELDS = { fmt: "ixFmt", dpi: "ixDpi", q: "ixQ", color: "ixColor", bw: "ixBw" };
+  const DEFAULTS = { fmt: "orig", dpi: "200", q: "85", color: "rgb", bw: "1", rot: "0" };
+  const FIELDS = { fmt: "ixFmt", dpi: "ixDpi", q: "ixQ", color: "ixColor", bw: "ixBw", rot: "ixRot" };
   const getField = id => ($(id).type === "checkbox" ? ($(id).checked ? "1" : "0") : $(id).value);
   function applySettings(o) {
     if (o.dpi === "100") o = { ...o, dpi: "150" };   // 100 DPI was removed
@@ -5052,7 +5082,7 @@ onmessage = async e => {
   }
   const rawSettings = () => Object.fromEntries(Object.entries(FIELDS).map(([k, id]) => [k, getField(id)]));
   // what the engine takes
-  const settings = () => { const r = rawSettings(); return { fmt: r.fmt, dpi: +r.dpi, q: r.q / 100, gray: r.color === "gray", bw: r.bw === "1" }; };
+  const settings = () => { const r = rawSettings(); return { fmt: r.fmt, dpi: +r.dpi, q: r.q / 100, gray: r.color === "gray", bw: r.bw === "1", rot: r.rot === "1" }; };
   function settingsLabel(s = settings()) {
     return t("ix.lbl." + s.fmt, { dpi: s.dpi, q: Math.round(s.q * 100) }) + (s.gray ? t("ix.lbl.gray") : "");
   }
@@ -5078,7 +5108,7 @@ onmessage = async e => {
   }
   // results are "stale" when the pages (or their edits), the range or the settings changed
   // (PNG never uses the JPG quality)
-  const jobKey = (sc, s) => JSON.stringify([sc.numbers, sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]), s.fmt === "png" ? { ...s, q: null } : s]);
+  const jobKey = (sc, s) => JSON.stringify([sc.numbers, sc.items.map(it => [it.id, it.rot, it.crop, it.stamps]), { ...s, q: s.fmt === "png" ? null : s.q, rot: s.fmt === "orig" && s.rot }]);
 
   // ---------- state ----------
   const S = { running: false, cancel: false, job: null, comparing: false };
@@ -5219,8 +5249,8 @@ onmessage = async e => {
   function metaText(job) {
     const n = job.outputs.length, oc = job.outputs.filter(o => o.orig).length;
     const origNote = job.settings.fmt !== "orig" || !oc ? "" : " · " + (oc === n ? t("ix.origAll") : t("ix.origSome", { a: oc, b: n - oc }));
-    const bw = job.outputs.filter(o => o.bw).length;
-    return settingsLabel(job.settings) + origNote + (bw ? " · " + t("ix.bwSome", { n: bw }) : "") + (job.clamped ? " · " + t("ix.clamped") : "");
+    const bw = job.outputs.filter(o => o.bw).length, rot = job.outputs.filter(o => o.rotTag).length;
+    return settingsLabel(job.settings) + origNote + (rot ? " · " + t("ix.rotSome", { n: rot }) : "") + (bw ? " · " + t("ix.bwSome", { n: bw }) : "") + (job.clamped ? " · " + t("ix.clamped") : "");
   }
 
   // Convert with the current settings. A running estimate or compare is stopped first; a running
@@ -5469,7 +5499,7 @@ onmessage = async e => {
   const r5 = v => Math.round(v / 5) * 5;
   function renderBase() {
     const el = $("ixBase"), p = prep;
-    if (!p) { el.textContent = ""; return; }
+    if (!p) { el.textContent = ""; $("ixBaseNote").hidden = $("ixRotRow").hidden = true; return; }
     const of = k => p.pages.filter(x => x.kind === k), jpg = of("jpg"), bw = of("bw"), other = p.pages.length - jpg.length - bw.length;
     const sum = list => fmtSize(list.reduce((a, x) => a + x.size, 0));
     const dpis = [...jpg, ...bw].map(x => r5(x.dpi)), lo = Math.min(...dpis), hi = Math.max(...dpis);
@@ -5483,6 +5513,15 @@ onmessage = async e => {
     const n = p.pages.filter(x => x.bw).length;
     $("ixBwCount").textContent = n ? t("ix.bwCount", { n }) : "";
     $("ixBwLabel").classList.toggle("dim", !n);
+    // JPG pages that can't hand out their original as is, and why
+    const rot = jpg.filter(x => x.fits && x.rot).length, edited = jpg.filter(x => !x.fits).length;
+    $("ixRotRow").hidden = !rot;
+    $("ixRotCount").textContent = rot ? t("ix.bwCount", { n: rot }) : "";
+    const notes = [];
+    if (rot && !UI().settings().rot) notes.push(t("ix.base.rot", { n: rot }));
+    if (edited) notes.push(t("ix.base.edited", { n: edited }));
+    $("ixBaseNote").textContent = notes.join(" ");
+    $("ixBaseNote").hidden = !notes.length;
   }
   let baseTimer = 0, baseToken = 0;
   function scheduleBase(sc) {
@@ -5621,8 +5660,8 @@ onmessage = async e => {
                 // can this page hand out its original JPEG? (checked once per page)
                 if (dpi === dpis[0] && info(n).kind === "jpg") {
                   miniP ||= X().openOriginals(bytes, doc);
-                  const o = await X().extractOriginal(await miniP, doc, n, gray);
-                  origs.set(n, o ? { size: o.blob.size, dpi: o.dpi } : null);
+                  const o = await X().extractOriginal(await miniP, doc, n, gray, true);
+                  origs.set(n, o ? { size: o.blob.size, dpi: o.dpi, rot: o.rotTag } : null);
                 }
                 measured.push({ gid, n, dpi, r });
                 if (!byPage.has(n)) byPage.set(n, {});
@@ -5710,7 +5749,8 @@ onmessage = async e => {
   // black-and-white pages are PNG, other pages the smaller of PNG and JPG q at dpi (raised to 300
   // when the originals need it)
   function origRow(recA) {
-    const pages = batch.pages, withOrig = pages.filter(p => p.orig);
+    const rotOn = UI().settings().rot, usable = p => p.orig && (!p.orig.rot || rotOn);   // rotated: only with a tag
+    const pages = batch.pages, withOrig = pages.filter(usable);
     if (!withOrig.length) return null;
     const R = X().ORIG_MAX_RATIO, q = recA && recA.v.q ? Math.round(recA.v.q * 100) : floorQ(+$("ixQ").value);
     const maxO = Math.max(...withOrig.map(p => p.orig.dpi)), need = X().DPIS.find(d => d * R + 1 >= maxO);
@@ -5718,7 +5758,7 @@ onmessage = async e => {
     let size = 0, origN = 0, bwN = 0, rest = 0, rank = 2, minP = Infinity;
     for (const p of pages) {
       if (p.bw != null) { size += p.bw * p.w; bwN += p.w; continue; }
-      if (p.orig && p.orig.dpi <= dpi * R + 1) { size += p.orig.size * p.w; origN += p.w; continue; }
+      if (usable(p) && p.orig.dpi <= dpi * R + 1) { size += p.orig.size * p.w; origN += p.w; continue; }
       const r = p.r[dpi];
       if (!r) return null;
       rest += p.w;
@@ -5734,7 +5774,7 @@ onmessage = async e => {
   function isCurrent(r, s) {
     if (s.bw !== batch.bw) return false;
     if (r.opt === "bw") return true;
-    if (r.opt === "orig") return s.fmt === "orig" && s.dpi === r.dpi && Math.round(s.q * 100) === r.q;
+    if (r.opt === "orig") return s.fmt === "orig" && s.dpi === r.dpi && (!batch.pages.some(p => p.orig && p.orig.rot) || s.rot) && Math.round(s.q * 100) === r.q;
     return s.fmt === fmtOf(r.a.v) && s.dpi === r.dpi && (r.a.v.id === "png" || Math.round(s.q * 100) === Math.round(r.a.v.q * 100));
   }
   let optsKey = "";
@@ -5912,8 +5952,11 @@ onmessage = async e => {
       const { bytes } = await X().prepare([item]);
       doc = await PE.engine.open(bytes);
       // what the page holds: the "original" row and the base of "vs original"
-      const info = (await X().analyze(bytes, 1)).pages[0], orig = { ...info, extractable: false, png: 0 };
-      if (info.kind === "jpg") orig.extractable = !!(await X().extractOriginal(await X().openOriginals(bytes, doc), doc, 1, gray));
+      const info = (await X().analyze(bytes, 1)).pages[0], orig = { ...info, extractable: false, rotTag: false, png: 0 };
+      if (info.kind === "jpg") {
+        const o = await X().extractOriginal(await X().openOriginals(bytes, doc), doc, 1, gray, true);
+        orig.extractable = !!o; orig.rotTag = !!(o && o.rotTag);
+      }
       if (info.bw) {
         const c = await X().renderPage(doc, 1, X().bwDpi(info.dpi), false);
         try { orig.png = (await X().encodeBw(c)).size; } finally { c.width = c.height = 0; }
@@ -5959,7 +6002,10 @@ onmessage = async e => {
   }
   function origText(o) {
     const a = { dpi: r5(o.dpi), size: fmtSize(o.size), png: fmtSize(o.png) };
-    if (o.kind === "jpg") return t(o.extractable ? "ix.cmp.origJpg" : "ix.cmp.origJpgEdited", a);
+    if (o.kind === "jpg") {
+      if (!o.extractable) return t(o.fits ? "ix.cmp.origJpgRender" : "ix.cmp.origJpgEdited", a);
+      return t(!o.rotTag ? "ix.cmp.origJpg" : UI().settings().rot ? "ix.cmp.origJpgRotOn" : "ix.cmp.origJpgRot", a);
+    }
     if (o.kind === "bw") return t(o.bw && UI().settings().bw ? "ix.cmp.origBw" : "ix.cmp.origBwOff", a);
     if (o.kind === "other") return t("ix.cmp.origImg", a);
     return t("ix.cmp.origNone");

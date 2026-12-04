@@ -75,7 +75,7 @@
   const r5 = v => Math.round(v / 5) * 5;
   function renderBase() {
     const el = $("ixBase"), p = prep;
-    if (!p) { el.textContent = ""; return; }
+    if (!p) { el.textContent = ""; $("ixBaseNote").hidden = $("ixRotRow").hidden = true; return; }
     const of = k => p.pages.filter(x => x.kind === k), jpg = of("jpg"), bw = of("bw"), other = p.pages.length - jpg.length - bw.length;
     const sum = list => fmtSize(list.reduce((a, x) => a + x.size, 0));
     const dpis = [...jpg, ...bw].map(x => r5(x.dpi)), lo = Math.min(...dpis), hi = Math.max(...dpis);
@@ -89,6 +89,15 @@
     const n = p.pages.filter(x => x.bw).length;
     $("ixBwCount").textContent = n ? t("ix.bwCount", { n }) : "";
     $("ixBwLabel").classList.toggle("dim", !n);
+    // JPG pages that can't hand out their original as is, and why
+    const rot = jpg.filter(x => x.fits && x.rot).length, edited = jpg.filter(x => !x.fits).length;
+    $("ixRotRow").hidden = !rot;
+    $("ixRotCount").textContent = rot ? t("ix.bwCount", { n: rot }) : "";
+    const notes = [];
+    if (rot && !UI().settings().rot) notes.push(t("ix.base.rot", { n: rot }));
+    if (edited) notes.push(t("ix.base.edited", { n: edited }));
+    $("ixBaseNote").textContent = notes.join(" ");
+    $("ixBaseNote").hidden = !notes.length;
   }
   let baseTimer = 0, baseToken = 0;
   function scheduleBase(sc) {
@@ -227,8 +236,8 @@
                 // can this page hand out its original JPEG? (checked once per page)
                 if (dpi === dpis[0] && info(n).kind === "jpg") {
                   miniP ||= X().openOriginals(bytes, doc);
-                  const o = await X().extractOriginal(await miniP, doc, n, gray);
-                  origs.set(n, o ? { size: o.blob.size, dpi: o.dpi } : null);
+                  const o = await X().extractOriginal(await miniP, doc, n, gray, true);
+                  origs.set(n, o ? { size: o.blob.size, dpi: o.dpi, rot: o.rotTag } : null);
                 }
                 measured.push({ gid, n, dpi, r });
                 if (!byPage.has(n)) byPage.set(n, {});
@@ -316,7 +325,8 @@
   // black-and-white pages are PNG, other pages the smaller of PNG and JPG q at dpi (raised to 300
   // when the originals need it)
   function origRow(recA) {
-    const pages = batch.pages, withOrig = pages.filter(p => p.orig);
+    const rotOn = UI().settings().rot, usable = p => p.orig && (!p.orig.rot || rotOn);   // rotated: only with a tag
+    const pages = batch.pages, withOrig = pages.filter(usable);
     if (!withOrig.length) return null;
     const R = X().ORIG_MAX_RATIO, q = recA && recA.v.q ? Math.round(recA.v.q * 100) : floorQ(+$("ixQ").value);
     const maxO = Math.max(...withOrig.map(p => p.orig.dpi)), need = X().DPIS.find(d => d * R + 1 >= maxO);
@@ -324,7 +334,7 @@
     let size = 0, origN = 0, bwN = 0, rest = 0, rank = 2, minP = Infinity;
     for (const p of pages) {
       if (p.bw != null) { size += p.bw * p.w; bwN += p.w; continue; }
-      if (p.orig && p.orig.dpi <= dpi * R + 1) { size += p.orig.size * p.w; origN += p.w; continue; }
+      if (usable(p) && p.orig.dpi <= dpi * R + 1) { size += p.orig.size * p.w; origN += p.w; continue; }
       const r = p.r[dpi];
       if (!r) return null;
       rest += p.w;
@@ -340,7 +350,7 @@
   function isCurrent(r, s) {
     if (s.bw !== batch.bw) return false;
     if (r.opt === "bw") return true;
-    if (r.opt === "orig") return s.fmt === "orig" && s.dpi === r.dpi && Math.round(s.q * 100) === r.q;
+    if (r.opt === "orig") return s.fmt === "orig" && s.dpi === r.dpi && (!batch.pages.some(p => p.orig && p.orig.rot) || s.rot) && Math.round(s.q * 100) === r.q;
     return s.fmt === fmtOf(r.a.v) && s.dpi === r.dpi && (r.a.v.id === "png" || Math.round(s.q * 100) === Math.round(r.a.v.q * 100));
   }
   let optsKey = "";
@@ -518,8 +528,11 @@
       const { bytes } = await X().prepare([item]);
       doc = await PE.engine.open(bytes);
       // what the page holds: the "original" row and the base of "vs original"
-      const info = (await X().analyze(bytes, 1)).pages[0], orig = { ...info, extractable: false, png: 0 };
-      if (info.kind === "jpg") orig.extractable = !!(await X().extractOriginal(await X().openOriginals(bytes, doc), doc, 1, gray));
+      const info = (await X().analyze(bytes, 1)).pages[0], orig = { ...info, extractable: false, rotTag: false, png: 0 };
+      if (info.kind === "jpg") {
+        const o = await X().extractOriginal(await X().openOriginals(bytes, doc), doc, 1, gray, true);
+        orig.extractable = !!o; orig.rotTag = !!(o && o.rotTag);
+      }
       if (info.bw) {
         const c = await X().renderPage(doc, 1, X().bwDpi(info.dpi), false);
         try { orig.png = (await X().encodeBw(c)).size; } finally { c.width = c.height = 0; }
@@ -565,7 +578,10 @@
   }
   function origText(o) {
     const a = { dpi: r5(o.dpi), size: fmtSize(o.size), png: fmtSize(o.png) };
-    if (o.kind === "jpg") return t(o.extractable ? "ix.cmp.origJpg" : "ix.cmp.origJpgEdited", a);
+    if (o.kind === "jpg") {
+      if (!o.extractable) return t(o.fits ? "ix.cmp.origJpgRender" : "ix.cmp.origJpgEdited", a);
+      return t(!o.rotTag ? "ix.cmp.origJpg" : UI().settings().rot ? "ix.cmp.origJpgRotOn" : "ix.cmp.origJpgRot", a);
+    }
     if (o.kind === "bw") return t(o.bw && UI().settings().bw ? "ix.cmp.origBw" : "ix.cmp.origBwOff", a);
     if (o.kind === "other") return t("ix.cmp.origImg", a);
     return t("ix.cmp.origNone");
