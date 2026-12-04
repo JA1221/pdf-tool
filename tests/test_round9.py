@@ -40,16 +40,16 @@ def test_res_grade(hpage):
 def test_level_dpis(hpage):
     r = ev(hpage, "return [X.levelDpis(300), X.levelDpis(150), X.JPG_QS];")
     assert r == [{"raw": 300, "orig": 300, "smaller": 200, "smallest": 150}, {"raw": 150, "orig": 150, "smaller": 150, "smallest": 150},
-                 [95, 85, 75, 65, 50]]
+                 [95, 90, 85, 70, 50]]
 
 
 def test_pick_jpg_smallest_grade2(hpage):
     r = ev(hpage, """
-      // j95..j75 within 2 dB of j95 (grade 2), j65 3 dB (grade 1), j50 6 dB (grade 0)
-      const m = mk(1, {at: {300: at({j75: 300, j65: 200, j50: 100}, {j95: 0, j85: 1, j75: 1.8, j65: 3, j50: 6})}});
+      // j95..j85 within 2 dB of j95 (grade 2), j70 3 dB (grade 1), j50 6 dB (grade 0)
+      const m = mk(1, {at: {300: at({j85: 300, j70: 200, j50: 100}, {j95: 0, j90: 1, j85: 1.8, j70: 3, j50: 6})}});
       return X.pickPage(m, 'orig', 'jpg');
     """)
-    assert r["kind"] == "jpg" and r["q"] == 0.75 and r["size"] == 300 and r["grade"] == 2 and r["dpi"] == 300 and not r["lossless"]
+    assert r["kind"] == "jpg" and r["q"] == 0.85 and r["size"] == 300 and r["grade"] == 2 and r["dpi"] == 300 and not r["lossless"]
 
 
 def test_pick_original_when_smaller(hpage):
@@ -98,8 +98,8 @@ def test_pick_missing_measure_is_null(hpage):
 
 def test_plan_levels_merge_and_sizes(hpage):
     r = ev(hpage, """
-      const lo = [mk(1, {D: 150, at: {150: at({j95: 400, j75: 100})}, w: 2}), mk(2, {D: 150, at: {150: at({j95: 300, j75: 50})}})];
-      const hi = [mk(1, {at: {300: at({j95: 900, j75: 300}), 200: at({j75: 200}), 150: at({j75: 100})}})];
+      const lo = [mk(1, {D: 150, at: {150: at({j95: 400, j85: 100})}, w: 2}), mk(2, {D: 150, at: {150: at({j95: 300, j85: 50})}})];
+      const hi = [mk(1, {at: {300: at({j95: 900, j85: 300}), 200: at({j85: 200, png: 5e6}), 150: at({j85: 100, png: 3e6})}})];
       const s = l => l.map(x => [x.id, x.size, x.grade]);
       return {lo: s(X.planLevels(lo, 'jpg')), hi: s(X.planLevels(hi, 'jpg')), hiPng: s(X.planLevels(hi, 'png'))};
     """)
@@ -136,7 +136,7 @@ def test_measure_page_scan(hpage):
       const mini = await X.openOriginals(prep.bytes, pdf), info = await X.pageInfo(mini, pdf, 1);
       const m = await X.measurePage(pdf, mini, 1, info, {});
       pdf.destroy();
-      return {D: m.D, dpis: Object.keys(m.at), orig: m.orig, w: m.w, j70: m.at[150].j75.size > 0, png: !!m.at[150].png};
+      return {D: m.D, dpis: Object.keys(m.at), orig: m.orig, w: m.w, j70: m.at[150].j85.size > 0, png: !!m.at[150].png};
     """, b64=SCAN)
     d = fitz.open(FX / "scan_jpeg_3p.pdf")
     assert m["D"] == 150 and m["dpis"] == ["150"] and m["w"] == 1 and m["j70"] and m["png"]
@@ -686,7 +686,7 @@ def test_rows_not_busy_after_stop(app):
 
 def test_raw_level_picks(hpage):
     r = ev(hpage, """
-      const big = mk(1, {orig: {size: 5000, dpi: 300, rot: true}, at: {300: at({j95: 900, j75: 300}), 200: at({}), 150: at({})}});
+      const big = mk(1, {orig: {size: 5000, dpi: 300, rot: true}, at: {300: at({j95: 900, j85: 300}), 200: at({}), 150: at({})}});
       const bw = mk(2, {kind: 'bw', bw: true, at: {300: at({j95: 800}), 200: at({}), 150: at({})}, bw1: {300: 70}});
       const vec = mk(3, {kind: 'none', at: {300: at({j95: 600, png: 4000}), 200: at({}), 150: at({})}});
       const k = (m, mode) => { const p = X.pickPage(m, 'raw', mode); return [p.kind, p.dpi, p.size, p.lossless, p.q ?? null]; };
@@ -700,3 +700,15 @@ def test_raw_level_picks(hpage):
     assert r[4] == ["jpg", 300, 600, False, 0.95]
     assert r[5] == ["png", 300, 4000, True, None]
     assert r[6] == "jpg"                                  # original quality still takes the smaller look-alike
+
+
+def test_lower_level_never_bigger(hpage):
+    r = ev(hpage, """
+      // at 200 DPI only JPG 95% looks the same, and it is bigger than the 300 DPI pick
+      const m = mk(1, {at: {300: at({j95: 900, j70: 400}), 200: at({j95: 700}, {j90: 3, j85: 4, j70: 6, j50: 9}), 150: at({j95: 300})}});
+      const l = X.planLevels([m], 'jpg'), p = Object.fromEntries(l.map(x => [x.id, x.picks[0]]));
+      return {ids: l.map(x => x.id), smaller: [p.smaller && p.smaller.dpi, p.smaller && p.smaller.size],
+              page: X.pagePicks(m, 'jpg').smaller.size};
+    """)
+    assert r["ids"] == ["raw", "orig", "smallest"]           # smaller = original quality here: merged
+    assert r["page"] == 400

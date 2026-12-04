@@ -291,12 +291,12 @@ def test_grade_helpers_match_old_tool(hpage):
     r = evaljs(hpage, """
       const X = PE.imgx;
       const ranks = [[Infinity, 30], [41, 50], [36, 45], [30, 31.5], [30, 33], [30, 40]].map(([p, b]) => X.gradeRank(p, b));
-      const p = {j95: 45, j85: 42.5, j75: 38, j65: 41, j50: 30};
+      const p = {j95: 45, j90: 42.5, j85: 38, j70: 41, j50: 30};
       const byId = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, {psnr: v}]));
       return {ranks, jr: X.jpgRanks(byId, 45), consts: [X.GRADE, X.SAMPLE_MAX, X.ORIG_MAX_RATIO, X.BASE_ID]};
     """)
     assert r["ranks"] == [2, 2, 1, 2, 1, 0]
-    assert r["jr"] == {"j95": 2, "j85": 2, "j75": 1, "j65": 1, "j50": 0}   # never back up (j65 above j75)
+    assert r["jr"] == {"j95": 2, "j90": 2, "j85": 1, "j70": 1, "j50": 0}   # never back up (j70 above j85)
     assert r["consts"] == [{"hiAbs": 40, "midAbs": 35, "hiGap": 2, "midGap": 4}, 30, 2, "j95"]
 
 

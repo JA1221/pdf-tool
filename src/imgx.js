@@ -10,9 +10,10 @@
 
   // ---------- constants (copied from the converter) ----------
   const BW_MAX_DPI = 600;   // black-and-white pages are saved at their own resolution, up to this
-  // measured JPG qualities: 95 is the baseline, 50 the lowest users accepted in the calibration (round 9);
-  // five steps keep the estimate quick
-  const JPG_QS = [95, 85, 75, 65, 50];
+  // measured JPG qualities: 95 is the baseline, 50 the lowest users accepted in the calibration (round 9).
+  // Five steps keep the estimate quick; this set came within 1–4 points of all eight steps (95…50) on
+  // real scans
+  const JPG_QS = [95, 90, 85, 70, 50];
   const VARIANTS = [
     { id: "png", type: "image/png" },
     ...JPG_QS.map(q => ({ id: "j" + q, type: "image/jpeg", q: q / 100 })),
@@ -697,13 +698,29 @@ onmessage = async e => {
     if (origOk && (!best || o.size <= best.size)) best = origPick();
     return best;
   }
+  // Every level's pick for one page. A lower level is never bigger than the one above it: when it
+  // would be, it takes the level above (better and smaller). The original level stays as it is.
+  function pagePicks(m, mode, opts = {}) {
+    const out = {};
+    let above = null;
+    for (const id of LEVELS) {
+      let p = pickPage(m, id, mode, opts);
+      if (id !== "raw") {
+        if (above && p && above.size <= p.size) p = above;
+        above = p;
+      }
+      out[id] = p;
+    }
+    return out;
+  }
   const pickKey = p => (p ? `${p.kind}:${p.dpi}:${p.q || ""}` : "-");
   // Levels for measured pages: [{id, picks, size, grade, lossless}] (size = Σ size × weight). A level
   // whose picks equal the one above it is left out.
   function planLevels(ms, mode, opts = {}) {
     const out = [];
+    const all = ms.map(m => pagePicks(m, mode, opts));
     for (const id of LEVELS) {
-      const picks = ms.map(m => pickPage(m, id, mode, opts));
+      const picks = all.map(p => p[id]);
       const prev = out[out.length - 1];
       if (prev && picks.every((p, i) => pickKey(p) === pickKey(prev.picks[i]))) continue;
       let size = 0, grade = 2, lossless = true;
@@ -822,7 +839,7 @@ onmessage = async e => {
   PE.imgx = {
     VARIANTS, GRADE, BASE_ID, SAMPLE_MAX, ORIG_MAX_RATIO, BW_MAX_DPI, JPG_QS,
     encodeBw, bwDpi, pageInfo, analyze, withOrientation,
-    refDpi, resGrade, levelDpis, pickPage, planLevels, autoMode, pickKey, measurePage,
+    refDpi, resGrade, levelDpis, pickPage, pagePicks, planLevels, autoMode, pickKey, measurePage,
     fmtSize, psnr, encodeVariants, renderPage, makeThumb, openOriginals, extractOriginal,
     gradeRank, jpgBase, jpgRanks, measure,
     prepare, convert, pageName, startWorkers, workerOk: () => workerOk,

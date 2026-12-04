@@ -127,13 +127,13 @@
   function picks(id, mode) {
     const p = prepFor(UI().scope()), out = new Array(p ? p.numPages : 0).fill(null);
     if (!fresh()) return out;
-    for (const m of est.ms.values()) out[m.n - 1] = X().pickPage(m, id, mode, opts());
+    for (const m of est.ms.values()) out[m.n - 1] = X().pagePicks(m, mode, opts())[id] || null;
     return out;
   }
   // one page's pick for a level, or null when it is not measured
   function pickFor(n, id, mode) {
     const m = fresh() ? est.ms.get(n) : null;
-    return m ? X().pickPage(m, id, mode, opts()) : null;
+    return m ? X().pagePicks(m, mode, opts())[id] || null : null;
   }
   // measure one page now (the tiles show a page the sample skipped)
   let oneJob = null;
