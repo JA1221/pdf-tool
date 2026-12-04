@@ -544,3 +544,122 @@ def test_status_retranslated_after_lang_switch_while_closed(app):
     txt = app.inner_text("#ixEstStatus")
     assert txt and not re.search(CJK, txt), txt
 
+
+# ---------- Task 5: four tiles and the page strip ----------
+
+def wait_tiles(app, page=None, timeout=120000):
+    cond = "document.querySelectorAll('#ixTiles .ix-tile').length >= 2 && [...document.querySelectorAll('#ixTiles .ix-tile .wait')].every(w => w.hidden)"
+    if page is not None:
+        cond += f" && document.getElementById('ixTiles').dataset.page === '{page}'"
+    app.wait_for_function(cond, timeout=timeout)
+
+
+def tile_sizes(app):
+    return app.eval_on_selector_all("#ixTiles .ix-tile", "els => els.map(e => [e.dataset.level, e.querySelector('.sz').textContent])")
+
+
+def test_tiles_four_with_sizes(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    wait_tiles(app, page=2)                         # the first JPG page is shown first
+    d = fitz.open(FX / "scan_mixed.pdf")
+    raw = len(d.xref_stream_raw(d[1].get_images()[0][0]))
+    sizes = tile_sizes(app)
+    assert [x[0] for x in sizes] == ["ref", "orig", "smaller", "smallest"]
+    assert sizes[0][1] == app.evaluate(f"() => PE.imgx.fmtSize({raw})")
+    want = app.evaluate("() => ['orig', 'smaller', 'smallest'].map(l => PE.imgx.fmtSize(PE.imgxCompare.pickFor(2, l, 'jpg').size))")
+    assert [x[1] for x in sizes[1:]] == want
+    assert "JPG" in app.inner_text("#ixTiles .ix-tile[data-level=orig] .lb")
+
+
+def test_tiles_pan_sync(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    wait_tiles(app)
+    before = app.get_attribute("#ixTiles .ix-tile[data-level=orig]", "data-cx")
+    bb = app.locator("#ixTiles .ix-tile[data-level=smaller]").bounding_box()
+    app.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2)
+    app.mouse.down()
+    app.mouse.move(bb["x"] + bb["width"] / 2 - 120, bb["y"] + bb["height"] / 2 - 40, steps=6)
+    app.mouse.up()
+    cx = app.eval_on_selector_all("#ixTiles .ix-tile", "els => els.map(e => e.dataset.cx + ',' + e.dataset.cy)")
+    assert len(set(cx)) == 1 and cx[0].split(",")[0] != before
+
+
+def test_tiles_hold_shows_original(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    wait_tiles(app)
+    bb = app.locator("#ixTiles .ix-tile[data-level=smallest]").bounding_box()
+    app.mouse.move(bb["x"] + 30, bb["y"] + 30)
+    app.mouse.down()
+    app.wait_for_timeout(350)
+    assert app.evaluate("() => document.querySelector('#ixTiles .ix-tile[data-level=smallest]').classList.contains('peek')")
+    app.mouse.up()
+    assert not app.evaluate("() => document.querySelector('#ixTiles .ix-tile[data-level=smallest]').classList.contains('peek')")
+
+
+def test_tiles_border_grades_and_selected(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    wait_tiles(app, page=2)
+    cls = lambda lv: app.get_attribute(f"#ixTiles .ix-tile[data-level={lv}]", "class")   # noqa: E731
+    assert " g2" in cls("orig") and " on" in cls("orig")
+    assert " g1" in cls("smaller") and " g0" in cls("smallest")
+    app.click("#ixLevels .ix-lv[data-level=smallest]")
+    app.wait_for_function("document.querySelector('#ixTiles .ix-tile[data-level=smallest]').classList.contains('on')")
+
+
+def test_strip_bars_and_click(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    wait_tiles(app)
+    assert app.eval_on_selector_all("#ixStrip button", "els => els.map(e => e.dataset.page)") == ["1", "2", "3", "4"]
+    bars = app.eval_on_selector_all("#ixStrip .m", "els => els.map(e => e.className.split(' ')[1])")
+    assert set(bars) <= {"dn", "eq", "up"} and "na" not in bars
+    app.click("#ixStrip button[data-page='3']")
+    wait_tiles(app, page=3)
+    assert app.get_attribute("#ixStrip button[data-page='3']", "aria-selected") == "true"
+
+
+def test_tiles_release_on_close(app):
+    imp(app, "scan_mixed.pdf")
+    wait_thumbs(app, 4)
+    open_panel(app)
+    wait_ready(app)
+    wait_tiles(app)
+    assert app.evaluate("() => PE.imgxTiles.state.bitmaps.size") == 4
+    app.click("#ixClose")                 # the dialog's close event comes a moment later
+    app.wait_for_function("PE.imgxTiles.state.bitmaps.size === 0", timeout=5000)
+
+
+def test_tiles_no_image_page(app):
+    imp(app, "a4_5p.pdf")
+    wait_thumbs(app, 5)
+    open_panel(app)
+    wait_ready(app)
+    wait_tiles(app, page=1)
+    assert tile_sizes(app)[0] == ["ref", ""]
+    assert "300 DPI" in app.inner_text("#ixTiles .ix-tile[data-level=ref] .lb")
+    assert app.get_attribute("#ixStrip button[data-page='1'] .m", "class") == "m na"
+
+
+def test_tiles_unmeasured_page_of_a_sample(app):
+    imp(app, "big_linked_50p.pdf")
+    wait_thumbs(app, 50, timeout=30000)
+    open_panel(app)
+    wait_ready(app, timeout=300000)
+    measured = app.evaluate("() => [...PE.imgxCompare.measures().keys()]")
+    n = next(i for i in range(1, 51) if i not in measured)
+    app.click(f"#ixStrip button[data-page='{n}']")
+    wait_tiles(app, page=n)
