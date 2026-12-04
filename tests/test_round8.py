@@ -82,8 +82,8 @@ def test_convert_rotated_originals_setting(hpage):
       const items = PE.sources.itemsFor(src).map(it => ({...it, rot: 90}));
       const prep = await PE.imgx.prepare(items), res = [];
       for (const rot of [false, true]) {
-        const r = await PE.imgx.convert({...prep, numbers: [1, 2, 3], total: 3, base: 'x',
-          settings: {fmt: 'orig', dpi: 200, q: 0.85, gray: false, bw: true, rot}});
+        const r = await PE.imgx.convert({...prep, numbers: [1, 2, 3], total: 3, base: 'x', rotOk: rot,
+          picks: [1, 2, 3].map(() => ({kind: 'orig', dpi: 150}))});
         res.push({orig: r.outputs.map(o => o.orig), rot: r.outputs.map(o => !!o.rotTag), count: r.origCount,
                   thumb: r.outputs[0].thumb && [r.outputs[0].thumb.width, r.outputs[0].thumb.height]});
       }

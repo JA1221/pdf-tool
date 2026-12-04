@@ -116,3 +116,83 @@ def test_auto_mode(hpage):
       return [X.autoMode([i(true), i(true)]), X.autoMode([i(true), i(false)]), X.autoMode([])];
     """)
     assert r == ["png", "jpg", "jpg"]
+
+
+# ---------- Task 2: measurement and conversion ----------
+import pymupdf as fitz  # noqa: E402
+
+from conftest import FX, fx, to_js_b64  # noqa: E402
+
+SCAN = to_js_b64(fx("scan_jpeg_3p.pdf"))
+MIXED = to_js_b64(fx("scan_mixed.pdf"))
+IMPORT = """
+  const src = await PE.sources.importFile({name: 's.pdf', bytes: PE.b64ToBytes(args.b64)}, async () => null);
+  const items = PE.sources.itemsFor(src);
+  const X = PE.imgx;
+"""
+
+
+def test_measure_page_scan(hpage):
+    m = evaljs(hpage, IMPORT + """
+      const prep = await X.prepare(items.slice(0, 1)), pdf = await PE.engine.open(prep.bytes.slice());
+      const mini = await X.openOriginals(prep.bytes, pdf), info = await X.pageInfo(mini, pdf, 1);
+      const m = await X.measurePage(pdf, mini, 1, info, {fixed: 'auto'});
+      pdf.destroy();
+      return {D: m.D, dpis: Object.keys(m.at), orig: m.orig, w: m.w, j70: m.at[150].j70.size > 0};
+    """, b64=SCAN)
+    d = fitz.open(FX / "scan_jpeg_3p.pdf")
+    assert m["D"] == 150 and m["dpis"] == ["150"] and m["w"] == 1 and m["j70"]
+    assert m["orig"]["size"] == len(d.xref_stream_raw(d[0].get_images()[0][0])) and m["orig"]["rot"] is False
+
+
+def test_measure_page_bw(hpage):
+    m = evaljs(hpage, IMPORT + """
+      const prep = await X.prepare(items.slice(0, 1)), pdf = await PE.engine.open(prep.bytes.slice());
+      const mini = await X.openOriginals(prep.bytes, pdf), info = await X.pageInfo(mini, pdf, 1);
+      const m = await X.measurePage(pdf, mini, 1, info, {fixed: 'auto'});
+      const f = await X.measurePage(pdf, mini, 1, info, {fixed: 96});
+      pdf.destroy();
+      return {D: m.D, bw1: Object.keys(m.bw1), at: Object.keys(m.at).sort(), fbw1: Object.keys(f.bw1), fat: Object.keys(f.at)};
+    """, b64=MIXED)
+    assert m["D"] == 300 and m["bw1"] == ["300"] and m["at"] == ["150", "200", "300"]
+    assert m["fbw1"] == ["96"] and m["fat"] == ["96"]
+
+
+def test_convert_picks_sizes_match(hpage):
+    r = evaljs(hpage, IMPORT + """
+      const prep = await X.prepare(items), pdf = await PE.engine.open(prep.bytes.slice());
+      const mini = await X.openOriginals(prep.bytes, pdf), ms = [];
+      for (let n = 1; n <= prep.numPages; n++) ms.push(await X.measurePage(pdf, mini, n, await X.pageInfo(mini, pdf, n), {fixed: 'auto'}));
+      pdf.destroy();
+      const out = {};
+      for (const mode of ['jpg', 'mix', 'png']) {
+        const lv = X.planLevels(ms, mode, {fixed: 'auto'}), picks = lv[lv.length - 1].picks;
+        const r = await X.convert({...prep, numbers: [1, 2, 3, 4], total: 4, base: 'x', picks}, {thumbs: false});
+        out[mode] = r.outputs.map((o, i) => [o.ext, o.kind, o.blob.size, picks[i].size]);
+      }
+      return out;
+    """, b64=MIXED)
+    for mode, rows in r.items():
+        for ext, kind, got, want in rows:
+            assert abs(got - want) <= want * 0.01, (mode, kind, got, want)
+    assert {x[0] for x in r["jpg"]} == {"jpg"} and {x[0] for x in r["png"]} == {"png"}
+    assert [x[0] for x in r["mix"]] == ["png", "jpg", "png", "png"]
+
+
+def test_convert_resolves_null_picks(hpage):
+    r = evaljs(hpage, IMPORT + """
+      const prep = await X.prepare(items.slice(0, 1)), seen = [];
+      const res = await X.convert({...prep, numbers: [1], total: 1, base: 'x', picks: [null]}, {thumbs: false,
+        resolve: async (n, pdf, mini, info) => { seen.push([n, info.kind]); return {kind: 'jpg', dpi: 72, q: 0.7}; }});
+      return {seen, out: res.outputs.map(o => [o.ext, o.dpi, o.q])};
+    """, b64=SCAN)
+    assert r["seen"] == [[1, "jpg"]] and r["out"] == [["jpg", 72, 0.7]]
+
+
+def test_orig_pick_fallback(hpage):
+    r = evaljs(hpage, IMPORT + """
+      const prep = await X.prepare([{...items[0], crop: {x0: 50, y0: 50, x1: 500, y1: 700}}]);
+      const res = await X.convert({...prep, numbers: [1], total: 1, base: 'x', picks: [{kind: 'orig', dpi: 150}]}, {thumbs: false});
+      return res.outputs.map(o => [o.ext, o.kind, o.orig]);
+    """, b64=SCAN)
+    assert r == [["jpg", "jpg", False]]

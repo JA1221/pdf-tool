@@ -205,14 +205,6 @@ onmessage = async e => {
     } catch { return null; } finally { if (full) full.close(); }
   }
 
-  async function encode(canvas, fmt, q) {
-    const PNG = { type: "image/png" }, JPG = { type: "image/jpeg", q };
-    const vs = fmt === "png" ? [PNG] : fmt === "jpg" ? [JPG] : [PNG, JPG];
-    const out = await encodeVariants(canvas, vs, { keep: true });
-    const i = out.length === 1 ? 0 : out[0].size <= out[1].size ? 0 : 1;
-    return { blob: out[i].blob, ext: vs[i] === PNG ? "png" : "jpg" };
-  }
-
   // ---------- black-and-white PNG ----------
   // A 1-bit grayscale PNG (luma < 128 → black). Browsers only write 8-bit PNGs, so the file is
   // assembled here: IHDR, one zlib IDAT (CompressionStream "deflate" is zlib, as PNG wants), IEND.
@@ -796,10 +788,35 @@ onmessage = async e => {
 
   const pageName = (base, page, total, ext) => `${PE.export.sanitize(base)}_p${String(page).padStart(Math.max(2, String(total).length), "0")}.${ext}`;
 
-  // Convert every page of a prepared job. hooks: onItem(output), onFail(page, err),
-  // onProgress(done, total), isCancelled(), thumbs (default true).
-  // output = {index, page, name, blob, ext, orig, origDpi, rotTag, bw, thumb}
-  async function convert({ bytes, numPages, numbers, total, base, settings: s }, hooks = {}) {
+  // One page measured for the levels: renders at each resolution the levels need and measures every
+  // JPG quality and PNG there; the original JPG (rotated ones too, the setting decides later) and,
+  // for black-and-white pages, the 1-bit PNG. fixed: "auto", a number or "orig".
+  async function measurePage(pdf, mini, n, info, { fixed = "auto", onStep } = {}) {
+    const D = refDpi(info), dpis = [...new Set(Object.values(levelDpis(D, fixed)))];
+    const m = { n, w: 1, info, D, orig: null, bw1: {}, at: {} };
+    if (info.kind === "jpg") {
+      const o = await extractOriginal(mini, pdf, n, false, true);
+      if (o) m.orig = { size: o.blob.size, dpi: o.dpi, rot: o.rotTag };
+    }
+    if (info.bw) {
+      const bd = fixed === "auto" ? bwDpi(info.dpi) : dpis[0], c = await renderPage(pdf, n, bd, false);
+      try { m.bw1[bd] = (await encodeBw(c)).size; } finally { c.width = c.height = 0; }
+    }
+    for (const dpi of dpis) {
+      const c = await renderPage(pdf, n, dpi, false);
+      try { m.at[dpi] = await measure(c, { onStep }); } finally { c.width = c.height = 0; }
+    }
+    return m;
+  }
+
+  const PNG_V = { type: "image/png" };
+  async function encodeOne(c, v) { return (await encodeVariants(c, [v], { keep: true }))[0].blob; }
+
+  // Convert every page of a prepared job from per-page picks (see pickPage). picks[n-1] may be null:
+  // hooks.resolve(n, pdf, mini, info) then supplies one (a page the estimate did not measure).
+  // Other hooks: onItem(output), onFail(page, err), onProgress(done, total), isCancelled(), thumbs.
+  // output = {index, page, name, blob, ext, kind, dpi, q, orig, origDpi, rotTag, bw, thumb}
+  async function convert({ bytes, numPages, numbers, total, base, picks, rotOk = false }, hooks = {}) {
     await startWorkers();
     const outputs = new Array(numPages), failed = [];
     let next = 0, done = 0, clamped = false, origCount = 0, miniP = null;
@@ -811,25 +828,27 @@ onmessage = async e => {
           const n = ++next, page = numbers[n - 1];
           let c = null;
           try {
-            let orig = null, blob, ext, info = null;
-            if (s.fmt === "orig" || s.bw) miniP ||= openOriginals(bytes, pdf);   // parse the structure once per job
-            if (s.bw) info = await pageInfo(await miniP, pdf, n);
-            if (s.fmt === "orig" && !(info && info.bw)) {
-              orig = await extractOriginal(await miniP, pdf, n, s.gray, !!s.rot);
-              if (orig && orig.dpi > s.dpi * ORIG_MAX_RATIO + 1) orig = null;
+            let pick = picks[n - 1], orig = null, blob, ext;
+            if (!pick || pick.kind === "orig") miniP ||= openOriginals(bytes, pdf);   // parse the structure once per job
+            if (!pick) {
+              const mini = await miniP;
+              pick = await hooks.resolve(n, pdf, mini, await pageInfo(mini, pdf, n));
             }
-            if (info && info.bw) {
-              c = await renderPage(pdf, n, bwDpi(info.dpi), false);
+            if (pick.kind === "orig") {
+              orig = await extractOriginal(await miniP, pdf, n, false, rotOk);
+              if (!orig) pick = { ...pick, kind: "jpg", q: 0.95 };   // edited since it was measured
+            }
+            if (orig) { blob = orig.blob; ext = "jpg"; origCount++; } else {
+              c = await renderPage(pdf, n, pick.dpi, false);
               clamped ||= c.clamped;
-              blob = await encodeBw(c); ext = "png";
-            } else if (orig) { blob = orig.blob; ext = "jpg"; origCount++; } else {
-              c = await renderPage(pdf, n, s.dpi, s.gray);
-              clamped ||= c.clamped;
-              ({ blob, ext } = await encode(c, s.fmt === "orig" ? "auto" : s.fmt, s.q));
+              if (pick.kind === "bw") { blob = await encodeBw(c); ext = "png"; }
+              else if (pick.kind === "png") { blob = await encodeOne(c, PNG_V); ext = "png"; }
+              else { blob = await encodeOne(c, { type: "image/jpeg", q: pick.q }); ext = "jpg"; }
             }
             const thumb = hooks.thumbs === false ? null : await makeThumb(c || blob);
-            const o = { index: n - 1, page, name: pageName(base, page, total, ext), blob, ext, orig: !!orig, origDpi: orig ? orig.dpi : 0,
-              rotTag: !!(orig && orig.rotTag), bw: !!(info && info.bw), thumb };
+            const o = { index: n - 1, page, name: pageName(base, page, total, ext), blob, ext, kind: pick.kind,
+              dpi: orig ? Math.round(orig.dpi) : pick.dpi, q: pick.kind === "jpg" ? pick.q : null,
+              orig: !!orig, origDpi: orig ? orig.dpi : 0, rotTag: !!(orig && orig.rotTag), bw: pick.kind === "bw", thumb };
             outputs[n - 1] = o;
             if (hooks.onItem) hooks.onItem(o);
           } catch (err) {
@@ -844,7 +863,8 @@ onmessage = async e => {
         }
       } finally { pdf.destroy(); }
     };
-    const conc = Math.min(numPages, workerOk ? (s.dpi > 200 ? Math.min(2, PE.engine.POOL) : PE.engine.POOL) : 1);
+    const maxDpi = Math.max(0, ...picks.map(p => (p ? p.dpi : 300)));
+    const conc = Math.min(numPages, workerOk ? (maxDpi > 200 ? Math.min(2, PE.engine.POOL) : PE.engine.POOL) : 1);
     await Promise.all(Array.from({ length: conc }, (_, i) => runner(i)));
     failed.sort((a, b) => a - b);
     return { outputs: outputs.filter(Boolean), failed, cancelled: cancelled(), clamped, origCount };
@@ -853,8 +873,8 @@ onmessage = async e => {
   PE.imgx = {
     DPIS, VARIANTS, AUTO_VARIANTS, GRADE, BASE_ID, SIZE_SLACK, SAMPLE_MAX, ORIG_MAX_RATIO, BW_MAX_DPI, JPG_QS,
     encodeBw, bwDpi, pageInfo, analyze, withOrientation,
-    refDpi, resGrade, levelDpis, pickPage, planLevels, autoMode, pickKey,
-    fmtSize, psnr, encodeVariants, renderPage, makeThumb, encode, openOriginals, extractOriginal,
+    refDpi, resGrade, levelDpis, pickPage, planLevels, autoMode, pickKey, measurePage,
+    fmtSize, psnr, encodeVariants, renderPage, makeThumb, openOriginals, extractOriginal,
     gradeRank, jpgBase, rankText, absNote, lossText, qualityScore, pickRec, jpgRanks, gradeReason, fmtDb, measure,
     prepare, convert, pageName, imageDpis, startWorkers, workerOk: () => workerOk,
   };

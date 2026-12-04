@@ -217,9 +217,11 @@ CONV = """
   const st = args.sig ? await PE.stamps.add({name: 'sig.png', bytes: PE.b64ToBytes(args.sig)}) : null;
   const items = eval(args.items);
   const prep = await PE.imgx.prepare(items);
+  // round 9: conversion takes one pick per page
+  const s = {fmt: 'orig', dpi: 150, q: 0.85, ...(args.settings || {})};
+  const picks = items.map(() => s.fmt === 'orig' ? {kind: 'orig', dpi: s.dpi} : s.fmt === 'png' ? {kind: 'png', dpi: s.dpi} : {kind: 'jpg', dpi: s.dpi, q: s.q});
   const r = await PE.imgx.convert({...prep, numbers: args.numbers || items.map((_, i) => i + 1),
-      total: args.total || items.length, base: args.base || 'x',
-      settings: {fmt: 'orig', dpi: 150, q: 0.85, gray: false, ...(args.settings || {})}}, {thumbs: false});
+      total: args.total || items.length, base: args.base || 'x', picks}, {thumbs: false});
   const info = [];
   for (const o of r.outputs) {
     const bmp = await createImageBitmap(o.blob), c = new OffscreenCanvas(bmp.width, bmp.height), ctx = c.getContext('2d');
@@ -270,21 +272,12 @@ def test_password_source_still_orig(hpage):
     assert r["info"][0]["orig"] and from_b64(r["info"][0]["b64"]) == fx("scan_p1.jpg")
 
 
-def test_formats_and_gray(hpage):
+def test_formats(hpage):
     a4 = {"a4_5p.pdf": to_js_b64(fx("a4_5p.pdf"))}
-    exts = {}
-    for f in ("png", "jpg", "auto", "orig"):
-        exts[f] = conv(hpage, a4, "[item('a4_5p.pdf', 0)]", settings={"fmt": f})["info"][0]["ext"]
-    assert exts["png"] == "png" and exts["jpg"] == "jpg" and exts["auto"] in ("png", "jpg") and exts["orig"] in ("png", "jpg")
-    g = conv(hpage, SCAN, "[item('scan_jpeg_3p.pdf', 0)]", settings={"fmt": "orig", "gray": True})["info"][0]
-    assert not g["orig"] and g["maxChroma"] <= 3                # colour original → rendered in gray
+    exts = {f: conv(hpage, a4, "[item('a4_5p.pdf', 0)]", settings={"fmt": f})["info"][0]["ext"] for f in ("png", "jpg", "orig")}
+    assert exts == {"png": "png", "jpg": "jpg", "orig": "jpg"}    # no original to hand out → JPG at the same resolution
     c = conv(hpage, SCAN, "[item('scan_jpeg_3p.pdf', 0)]", settings={"fmt": "png"})["info"][0]
     assert c["maxChroma"] > 3
-
-
-def test_orig_skipped_when_far_above_dpi(hpage):
-    r = conv(hpage, SCAN, "[item('scan_jpeg_3p.pdf', 0)]", settings={"dpi": 72})
-    assert not r["info"][0]["orig"]                                # 150 dpi original > 2 × 72
 
 
 def test_names_use_wall_numbers(hpage):

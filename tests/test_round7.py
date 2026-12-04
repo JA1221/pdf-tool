@@ -80,8 +80,10 @@ CONV = """
   const item = (i, extra = {}) => ({...PE.sources.itemsFor(src)[i], ...extra});
   const items = eval(args.items);
   const prep = await PE.imgx.prepare(items);
-  const r = await PE.imgx.convert({...prep, numbers: items.map((_, i) => i + 1), total: items.length, base: 'x',
-      settings: {fmt: 'jpg', dpi: 150, q: 0.85, gray: false, bw: true, ...(args.settings || {})}}, {thumbs: false});
+  // round 9: black-and-white pages get a 1-bit PNG pick at their own resolution, others JPG 85% at 150
+  const bwOn = (args.settings || {}).bw !== false, infos = (await PE.imgx.analyze(prep.bytes, prep.numPages)).pages;
+  const picks = infos.map(i => bwOn && i.bw ? {kind: 'bw', dpi: PE.imgx.bwDpi(i.dpi)} : {kind: 'jpg', dpi: 150, q: 0.85});
+  const r = await PE.imgx.convert({...prep, numbers: items.map((_, i) => i + 1), total: items.length, base: 'x', picks}, {thumbs: false});
   const out = [];
   for (const o of r.outputs) {
     const bytes = new Uint8Array(await o.blob.arrayBuffer());
